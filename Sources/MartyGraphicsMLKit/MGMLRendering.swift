@@ -218,6 +218,7 @@ final class MLBoard {
     let headerArea: CGRect
     let usesTextPlates: Bool
     private(set) var footerClearanceBand: Range<Double>?
+    private(set) var reviewedCards: [CardLayout] = []
     let unit: Double
     var modern: MGTheme.V2? { theme.boardV2 }
     var stage: CGColor { Self.color(theme.backgroundTop) }
@@ -389,6 +390,45 @@ final class MLBoard {
         return CGRect(x: panel.minX, y: panel.minY, width: panel.width, height: bottom - panel.minY)
     }
 
+    struct CardLayout {
+        let card: CGRect
+        let title: CGRect
+        let content: CGRect
+        let caption: CGRect?
+    }
+
+    func cardTextHeight(_ label: String, width: Double, size: Double, face: MLTextFace) -> Double {
+        let natural = textWidth(label, size: size, face: face)
+        let fitted = max(smallText, size * min(1, width / max(1, natural)))
+        let count = textLines(label, size: fitted, face: face, width: width, color: ink, tracking: 0).count
+        return Double(count) * fitted * 1.2 + 6 * unit
+    }
+
+    /// Reserve measured title and caption slots and return the rectangle left for artwork or chips.
+    func contentCard(_ box: CGRect, title: String, caption: String? = nil) -> CardLayout {
+        let inset = 12 * unit
+        let width = box.width - 2 * inset
+        let titleHeight = cardTextHeight(title, width: width, size: MLStyle.heading, face: .heading)
+        let titleBox = CGRect(x: box.minX + inset, y: box.minY + unit, width: width, height: titleHeight)
+        let captionBox = caption.map { label in
+            let height = cardTextHeight(label, width: width, size: smallText, face: .mono)
+            return CGRect(x: box.minX + inset, y: box.maxY - unit - height, width: width, height: height)
+        }
+        let top = titleBox.maxY + unit
+        let bottom = (captionBox?.minY ?? box.maxY) - unit
+        let area = CGRect(x: box.minX + inset, y: top, width: width, height: max(0, bottom - top))
+        let layout = CardLayout(card: box, title: titleBox, content: area, caption: captionBox)
+        reviewedCards.append(layout)
+        card(box)
+        text(title, x: titleBox.midX, y: titleBox.midY, size: MLStyle.heading,
+             maxWidth: width, face: .heading, lineSpacing: 1.2)
+        if let caption, let captionBox {
+            text(caption, x: captionBox.midX, y: captionBox.midY, size: smallText,
+                 maxWidth: width, face: .mono, lineSpacing: 1.2)
+        }
+        return layout
+    }
+
     func fill(_ rect: CGRect, color: CGColor, radius: Double = 0) {
         context.setFillColor(color)
         if radius > 0 {
@@ -506,7 +546,7 @@ final class MLBoard {
             let width = row.reduce(0) { $0 + $1.width } + Double(row.count - 1) * gap
             var x = rect.midX - width / 2
             for (token, width) in row {
-                let chip = CGRect(x: x, y: rect.minY + Double(index) * (MLStyle.tokenHeight + gap),
+                let chip = CGRect(x: x, y: rect.minY + inset + Double(index) * (MLStyle.tokenHeight + gap),
                                   width: width, height: MLStyle.tokenHeight)
                 card(chip, role: role)
                 if modern != nil {
@@ -522,7 +562,7 @@ final class MLBoard {
                 x += width + gap
             }
         }
-        return Double(rows.count) * (MLStyle.tokenHeight + gap) - gap
+        return Double(rows.count) * (MLStyle.tokenHeight + gap) - gap + 2 * inset
     }
 
     static func number(_ value: Double, precision: String = "%.4g") -> String {

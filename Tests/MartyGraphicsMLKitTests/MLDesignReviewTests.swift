@@ -289,6 +289,44 @@ final class MLDesignReviewTests: XCTestCase {
         XCTAssertGreaterThan(activeRows, Int(MLStyle.tokenHeight * scale), "Both token rows must render")
     }
 
+    func testReviewCardTitleContentAndCaptionSlotsDoNotOverlap() throws {
+        let vision = try fixture("vision-pipeline")
+        let picture = try fixture("picture-to-numbers")
+        let layouts: [(MGMLSize, MGMLComposition)] = [
+            (.portrait, .fullFrame), (.landscape, .fullFrame), (.landscape, .rightColumn),
+        ]
+        for (size, composition) in layouts {
+            for document in [vision, picture] {
+                let board = try MLBoard(size: size, theme: .studio, transparent: true, composition: composition)
+                let item = try XCTUnwrap(document.items.first)
+                let frame = document.frameCount - 1
+                switch item.content {
+                case .vision(let diagram):
+                    board.vision(diagram, frame: frame)
+                    XCTAssertEqual(board.reviewedCards.count, 7)
+                case .picture(let diagram):
+                    board.picture(diagram, frame: frame)
+                    XCTAssertEqual(board.reviewedCards.count, 1)
+                default: return XCTFail("Unexpected card fixture")
+                }
+                for slot in board.reviewedCards {
+                    XCTAssertTrue(board.panel.insetBy(dx: -0.01, dy: -0.01).contains(slot.card))
+                    if let gap = board.footerClearanceBand {
+                        XCTAssertLessThanOrEqual(slot.card.maxY, gap.lowerBound + 0.01)
+                    }
+                    XCTAssertTrue(slot.card.contains(slot.title))
+                    XCTAssertTrue(slot.card.contains(slot.content))
+                    XCTAssertFalse(slot.title.intersects(slot.content))
+                    if let caption = slot.caption {
+                        XCTAssertTrue(slot.card.contains(caption))
+                        XCTAssertFalse(slot.title.intersects(caption))
+                        XCTAssertFalse(slot.content.intersects(caption))
+                    }
+                }
+            }
+        }
+    }
+
     private func assertScopeClearance(_ image: CGImage, size: MGMLSize, composition: MGMLComposition,
                                       message: String) throws {
         let layout = try MLBoard(size: size, theme: .studio, transparent: true, composition: composition)

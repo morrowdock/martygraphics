@@ -22,22 +22,17 @@ enum MLStyle {
 
 extension MLBoard {
     func vision(_ vision: MLVision, frame: Int) {
-        let citation = vision.citation ?? "Illustrative image, patch size, projector and language model"
-        var notes = [vision.caption, "Illustrative layout · one visual token per patch in this diagram", citation]
-        if let source = vision.embeddingWidthCitation { notes.append("Embedding width · " + source) }
-        let content = modern != nil ? footer(notes) : panel
+        if modern != nil {
+            visionV2(vision, frame: frame)
+            return
+        }
         let narrow = size == .square || (size == .landscape && panel.width < 900)
         let snake = size == .portrait || narrow
         let gap = snake ? 40.0 / 1.5 : 26.0
         let width = (panel.width - (snake ? gap : 3 * gap)) / (snake ? 2 : 4)
-        let nominalHeight = (size == .portrait ? 230.0 : narrow ? 170.0 : 320.0) / 1.5
+        let cardHeight = (size == .portrait ? 230.0 : narrow ? 170.0 : 320.0) / 1.5
         let rowGap = (narrow ? 40.0 : 48.0) / 1.5
-        let top = content.minY + (modern != nil ? 24 * unit : 62)
-        let joinedHeight = 170.0 / 1.5
-        let available = snake
-            ? (content.maxY - top - 3 * rowGap - joinedHeight - 4 * unit) / 3
-            : (content.maxY - top - rowGap - 4 * unit) / 2
-        let cardHeight = modern != nil ? min(nominalHeight, available) : nominalHeight
+        let top = panel.minY + 62
         func box(_ column: Int, _ y: Double, width cardWidth: Double, height: Double) -> CGRect {
             CGRect(x: panel.minX + Double(column) * (width + gap), y: y, width: cardWidth, height: height)
         }
@@ -56,12 +51,9 @@ extension MLBoard {
         let cards = upper + [joined, model, output]
         let labels = ["Image", "Patch grid", "Patch embeddings", "Projector",
                       "Joined token sequence", "Language model", "Output tokens"]
-        context.saveGState()
-        if modern != nil { context.clip(to: content) }
-        let focus = vision.focus(at: frame)
         for (index, rect) in cards.enumerated() {
             card(rect)
-            if let focus, modern == nil {
+            if let focus = vision.focus(at: frame) {
                 let stage = index < 3 ? 0 : index < 5 ? 1 : 2
                 if focus.stage == stage || focus.stage >= 3 {
                     let tint = color(stage == 0 ? .teal : stage == 1 ? .yellow : .good)
@@ -99,13 +91,10 @@ extension MLBoard {
             horizontal(joined, model)
         }
         horizontal(model, output)
-        let showIcons = modern == nil || (!narrow && cardHeight >= 128 * unit)
-        if showIcons {
-            thumbnail(in: upper[0], vision: vision, grid: false)
-            thumbnail(in: upper[1], vision: vision, grid: true)
-        }
+        thumbnail(in: upper[0], vision: vision, grid: false)
+        thumbnail(in: upper[1], vision: vision, grid: true)
         foot("\(vision.imageSize[0]) × \(vision.imageSize[1]) px", in: upper[0], offset: 20)
-        if narrow && modern == nil {
+        if narrow {
             let grid = upper[1]
             text("\(vision.patchSize) px per edge", x: grid.midX + 27, y: grid.minY + 62,
                  size: MLStyle.detail, maxWidth: grid.width - 100, color: subtle, face: .mono)
@@ -113,50 +102,36 @@ extension MLBoard {
             foot("\(vision.patchSize) px per edge", in: upper[1], offset: snake ? 40 : 53)
         }
         foot("\(vision.columns) × \(vision.rows) = \(vision.patchCount) patches (derived)", in: upper[1], offset: snake ? 16 : 20, tracking: -1.3)
-        if showIcons { symbol(in: upper[2], count: 4, dot: false) }
+        symbol(in: upper[2], count: 4, dot: false)
         foot("Width \(vision.embeddingWidth) · \(vision.embeddingWidthCitation == nil ? "illustrative" : "cited")", in: upper[2], offset: 20)
-        if showIcons { symbol(in: upper[3], count: 3, dot: true) }
+        symbol(in: upper[3], count: 3, dot: true)
         foot(vision.projectorLabel ?? "Maps to token space", in: upper[3], offset: 20)
 
         let visual = "\(vision.patchCount) visual tokens · illustrative grouping"
-        let joinedAvailable = joined.width - 24
+        let available = joined.width - 24
         let tokenWidth = tokenGroupWidth(vision.textTokens)
-        let visualSize = modern == nil ? MLStyle.detail : smallText
-        let visualWidth = ceil(textWidth(visual, size: visualSize, face: .mono)) + 44 / 1.5
-        let sideBySide = snake && (modern == nil ? tokenWidth <= joinedAvailable * 0.47
-                                                : visualWidth + tokenWidth + 8 <= joinedAvailable)
-        let chipWidth = modern != nil ? visualWidth : min(visualWidth, sideBySide ? joinedAvailable - tokenWidth - 8 : joinedAvailable)
+        let sideBySide = snake && tokenWidth <= available * 0.47
+        let visualWidth = ceil(textWidth(visual, size: MLStyle.detail, face: .mono)) + 44 / 1.5
+        let chipWidth = min(visualWidth, sideBySide ? available - tokenWidth - 8 : available)
         let chipX = sideBySide ? joined.midX - (chipWidth + 8 + tokenWidth) / 2 : joined.midX - chipWidth / 2
-        let chipY = joined.minY + (modern == nil ? (sideBySide ? 48 : 44) : 30 * unit)
+        let chipY = joined.minY + (sideBySide ? 48 : 44)
         let chip = CGRect(x: chipX, y: chipY, width: chipWidth, height: MLStyle.tokenHeight)
         card(chip, role: .purple)
-        if modern != nil {
-            singleLine(visual, x: chip.midX, y: chip.midY, size: visualSize)
-        } else {
-            text(visual, x: chip.midX, y: chip.midY, size: MLStyle.detail, maxWidth: chip.width - 44 / 1.5, face: .mono, lineSpacing: 0.94)
-        }
+        text(visual, x: chip.midX, y: chip.midY, size: MLStyle.detail, maxWidth: chip.width - 44 / 1.5, face: .mono, lineSpacing: 0.94)
         let joinedTokens = CGRect(x: sideBySide ? chip.maxX + 8 : joined.minX + 12,
                                   y: sideBySide ? chipY : chip.maxY + 8,
-                                  width: sideBySide ? tokenWidth : joinedAvailable, height: MLStyle.tokenHeight)
+                                  width: sideBySide ? tokenWidth : available, height: MLStyle.tokenHeight)
         let tokenHeight = tokens(vision.textTokens, in: joinedTokens, role: .teal)
-        if modern == nil {
-            foot("Text tokens follow visual tokens", in: joined,
-                 offset: min(20, joined.maxY - joinedTokens.minY - tokenHeight - 12))
-        }
-        if showIcons { symbol(in: model, count: 3, dot: true) }
+        foot("Text tokens follow visual tokens", in: joined,
+             offset: min(20, joined.maxY - joinedTokens.minY - tokenHeight - 12))
+        symbol(in: model, count: 3, dot: true)
         foot(vision.languageModelLabel ?? "Processes the sequence", in: model, offset: 20)
-        if showIcons { symbol(in: output, count: 3, dot: false) }
-        if let focus, modern != nil {
-            let representative = [0, 3, 5, 6][min(focus.stage, 3)]
-            let outline = highlight.copy(alpha: focus.accent) ?? highlight
-            stroke(cards[representative], color: outline, width: 4 * unit, radius: MLStyle.radius)
-        }
-        context.restoreGState()
-        guard modern == nil else { return }
+        symbol(in: output, count: 3, dot: false)
 
         text(vision.caption, x: panel.midX, y: panel.maxY - 81, size: MLStyle.heading, maxWidth: panel.width)
         text("Illustrative layout · one visual token per patch in this diagram", x: panel.midX, y: panel.maxY - 55,
              size: MLStyle.detail, maxWidth: panel.width, color: subtle, face: .mono)
+        let citation = vision.citation ?? "Illustrative image, patch size, projector and language model"
         text(citation, x: panel.midX, y: panel.maxY - 29, size: MLStyle.detail, maxWidth: panel.width, color: subtle, face: .mono)
         if let citation = vision.embeddingWidthCitation {
             text("Embedding width · " + citation, x: panel.midX, y: panel.maxY - 9,
@@ -164,23 +139,117 @@ extension MLBoard {
         }
     }
 
+    private func visionV2(_ vision: MLVision, frame: Int) {
+        let citation = vision.citation ?? "Illustrative image, patch size, projector and language model"
+        var notes = [vision.caption, "Illustrative layout · one visual token per patch in this diagram", citation]
+        if let source = vision.embeddingWidthCitation { notes.append("Embedding width · " + source) }
+        let area = footer(notes)
+        let compact = size != .landscape || panel.width < 900
+        let presenter = size == .landscape && compact
+        let rows = compact ? [[0, 1], [3, 2], [4], [5, 6]] : [[0, 1, 2, 3], [6, 5, 4]]
+        let titles = ["Image", "Patch grid", "Patch embeddings", "Projector",
+                      "Joined token sequence", "Language model", "Output tokens"]
+        let grid = "\(vision.columns) × \(vision.rows)"
+        let patchCaption = presenter ? "\(grid) · \(vision.patchSize) px"
+                                     : "\(vision.patchSize) px per edge · \(grid) = \(vision.patchCount) patches"
+        let basis = vision.embeddingWidthCitation == nil ? "illustrative" : "cited"
+        let widthCaption = (presenter ? "" : "Width ") + "\(vision.embeddingWidth) · \(basis)"
+        let captions: [String?] = [
+            "\(vision.imageSize[0]) × \(vision.imageSize[1]) px", patchCaption, widthCaption,
+            vision.projectorLabel ?? "Maps to token space", nil,
+            vision.languageModelLabel ?? "Processes the sequence", nil,
+        ]
+        let gap = 24 * unit
+        let top = area.minY + 8 * unit
+        let totalHeight = area.maxY - top - 4 * unit - Double(rows.count - 1) * gap
+        func widths(_ row: [Int]) -> [Double] {
+            let weight = row.reduce(0) { $0 + ($1 == 4 && !compact ? 2 : 1) }
+            let standard = (area.width - Double(row.count - 1) * gap) / Double(weight)
+            return row.map { $0 == 4 && !compact ? 2 * standard : standard }
+        }
+        let minimums = rows.map { row -> Double in
+            zip(row, widths(row)).map { index, width -> Double in
+                let inner = width - 24 * unit
+                let title = cardTextHeight(titles[index], width: inner, size: MLStyle.heading, face: .heading)
+                let caption = captions[index].map { cardTextHeight($0, width: inner, size: smallText, face: .mono) } ?? 0
+                let chipSpace = index == 4 ? 2 * MLStyle.tokenHeight + 18 * unit : 0
+                return title + caption + chipSpace + 4 * unit
+            }.max() ?? 0
+        }
+        let extra = max(0, (totalHeight - minimums.reduce(0, +)) / Double(rows.count))
+        var cards = [Int: CardLayout]()
+        var y = top
+        context.saveGState()
+        context.clip(to: area)
+        for (rowIndex, row) in rows.enumerated() {
+            var x = area.minX
+            let height = minimums[rowIndex] + extra
+            for (index, width) in zip(row, widths(row)) {
+                let box = CGRect(x: x, y: y, width: width, height: height)
+                cards[index] = contentCard(box, title: titles[index], caption: captions[index])
+                x += width + gap
+            }
+            y += height + gap
+        }
+        for index in 0..<6 {
+            guard let a = cards[index]?.card, let b = cards[index + 1]?.card else { continue }
+            let clearance = 4 * unit
+            if a.minY == b.minY {
+                let right = a.midX < b.midX
+                let from = CGPoint(x: right ? a.maxX + clearance : a.minX - clearance, y: a.midY)
+                let to = CGPoint(x: right ? b.minX - clearance : b.maxX + clearance, y: b.midY)
+                arrow([from, to])
+            } else if a.maxY < b.minY {
+                let x = min(max(a.midX, b.minX + clearance), b.maxX - clearance)
+                arrow([CGPoint(x: x, y: a.maxY + clearance), CGPoint(x: x, y: b.minY - clearance)])
+            }
+        }
+        if !presenter {
+            if let image = cards[0]?.content { thumbnail(in: image, vision: vision, grid: false, slot: image) }
+            if let grid = cards[1]?.content { thumbnail(in: grid, vision: vision, grid: true, slot: grid) }
+            for index in [2, 3, 5, 6] {
+                if let slot = cards[index]?.content, slot.height >= 44 * unit {
+                    symbol(in: slot, count: 3, dot: index == 3 || index == 5, slot: slot)
+                }
+            }
+        }
+        if let joined = cards[4]?.content {
+            let visual = "\(vision.patchCount) visual tokens"
+            let n = ceil(textWidth(visual, size: smallText, face: .mono)) + 24 * unit
+            let chip = CGRect(x: joined.midX - n / 2, y: joined.minY, width: n, height: MLStyle.tokenHeight)
+            card(chip, role: .purple)
+            singleLine(visual, x: chip.midX, y: chip.midY, size: smallText)
+            let prompt = CGRect(x: joined.minX, y: chip.maxY + 8 * unit, width: joined.width,
+                                height: max(0, joined.maxY - chip.maxY - 8 * unit))
+            tokens(vision.textTokens, in: prompt, role: .teal)
+        }
+        if let focus = vision.focus(at: frame), let card = cards[[0, 3, 5, 6][min(focus.stage, 3)]] {
+            let outline = highlight.copy(alpha: focus.accent) ?? highlight
+            stroke(card.card, color: outline, width: 4 * unit, radius: MLStyle.radius)
+        }
+        context.restoreGState()
+    }
+
     private func foot(_ label: String, in rect: CGRect, offset: Double, tracking: Double = 0) {
         text(label, x: rect.midX, y: rect.maxY - offset, size: MLStyle.detail, maxWidth: rect.width - 10, color: subtle, face: .mono, tracking: tracking)
     }
 
-    private func thumbnail(in card: CGRect, vision: MLVision, grid: Bool) {
-        let availableWidth = card.width - 20
+    private func thumbnail(in card: CGRect, vision: MLVision, grid: Bool, slot: CGRect? = nil) {
+        let availableWidth = slot?.width ?? card.width - 20
         let artTop = 40.0 / 1.5 + MLStyle.heading / 2 + 18.0 / 1.5
         let compactGrid = grid && (size == .square || (size == .landscape && panel.width < 900))
         let originalHeight = compactGrid ? 36 : card.height - artTop - (grid ? (size == .landscape ? 70 : 52) : 32)
         let availableHeight = modern != nil && card.height < 112
             ? max(0, min(originalHeight > 0 ? originalHeight : card.height, card.height - artTop - 20))
             : originalHeight
-        guard availableHeight > 0 else { return }
-        let centerX = compactGrid ? card.minX + 52 : card.midX
-        let scale = min(availableWidth / Double(vision.columns), availableHeight / Double(vision.rows))
+        let heightLimit = slot?.height ?? availableHeight
+        guard heightLimit > 0 else { return }
+        let centerX = slot?.midX ?? (compactGrid ? card.minX + 52 : card.midX)
+        let scale = min(availableWidth / Double(vision.columns), heightLimit / Double(vision.rows))
         let width = Double(vision.columns) * scale, height = Double(vision.rows) * scale
-        let rect = CGRect(x: centerX - width / 2, y: card.minY + artTop + (availableHeight - height) / 2, width: width, height: height)
+        if slot != nil && min(width, height) < 44 * unit { return }
+        let top = slot.map { $0.midY - height / 2 } ?? (card.minY + artTop + (availableHeight - height) / 2)
+        let rect = CGRect(x: centerX - width / 2, y: top, width: width, height: height)
         fill(rect, color: color(.blue))
         let sun = min(width, height) * 0.19
         context.setFillColor(color(.yellow))
@@ -207,9 +276,9 @@ extension MLBoard {
         }
     }
 
-    private func symbol(in rect: CGRect, count: Int, dot: Bool) {
-        let artTop = rect.minY + 40 / 1.5 + MLStyle.heading / 2 + 18 / 1.5
-        let artBottom = rect.maxY - 32
+    private func symbol(in rect: CGRect, count: Int, dot: Bool, slot: CGRect? = nil) {
+        let artTop = slot?.minY ?? rect.minY + 40 / 1.5 + MLStyle.heading / 2 + 18 / 1.5
+        let artBottom = slot?.maxY ?? rect.maxY - 32
         let aspect = dot ? 1.0 : 2.15
         let side = min(rect.width * 0.13, 32, (artBottom - artTop) / aspect)
         let spacing = side * 1.35
@@ -317,7 +386,8 @@ extension MLBoard {
             }
             card(rect, role: state == .review ? .warn : .accent, emphasized: state == .stop,
                  radius: 20 / 1.5, review: state == .review)
-            text(label, x: rect.midX, y: rect.midY, size: MLStyle.heading, maxWidth: rect.width - 12)
+            let sidePadding = modern != nil && state == .review ? 32 * unit : 12
+            text(label, x: rect.midX, y: rect.midY, size: MLStyle.heading, maxWidth: rect.width - sidePadding)
         }
         for edge in agent.edges {
             guard let from = nodes[edge.from], let to = nodes[edge.to] else { continue }

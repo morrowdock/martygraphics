@@ -58,20 +58,48 @@ extension MLBoard {
         let tableBudget = max(312 * unit, 336 * unit + tableFooter + tableGap)
         let stackedHeight = modern == nil ? 252.0 : max(214 * unit, panel.maxY - top - tableBudget)
         let height = split ? 440 : together ? stackedHeight : min(495, panel.height - 190)
-        let artInset = modern == nil ? 100.0 : 64 * unit
-        let imageAspect = Double(item.image.width) / Double(item.image.height)
-        let cardWidth = modern == nil ? sectionWidth : min(sectionWidth, (height - artInset) * imageAspect + 32 * unit)
+        let title = display.gridOpacity == 0 ? "Input image" : "Patch grid"
+        let dimensions = "\(item.image.width) × \(item.image.height) px"
+        let grid = "\(item.columns) × \(item.rows) patches · \(item.patchSize) px per edge"
+        let captionLines: [String]
+        if display.gridOpacity < 1 {
+            captionLines = [dimensions]
+        } else if modern != nil && !split {
+            captionLines = ["\(item.columns) × \(item.rows) patches", "\(item.patchSize) px per edge"]
+        } else {
+            captionLines = [grid]
+        }
+        let caption = captionLines.joined(separator: "\n")
+        let cardWidth: Double
+        if modern != nil {
+            let inset = 24 * unit
+            let available = sectionWidth - inset
+            let titleHeight = cardTextHeight(title, width: available, size: MLStyle.heading, face: .heading)
+            let captionHeight = cardTextHeight(caption, width: available, size: smallText, face: .mono)
+            let artHeight = max(0, height - titleHeight - captionHeight - 4 * unit)
+            let aspect = Double(item.image.width) / Double(item.image.height)
+            let captionWidth = captionLines.map { textWidth($0, size: smallText, face: .mono) }.max() ?? 0
+            let titleWidth = textWidth(title, size: MLStyle.heading, face: .heading)
+            let innerWidth = max(ceil(max(titleWidth, captionWidth)), artHeight * aspect)
+            cardWidth = min(sectionWidth, innerWidth + inset)
+        } else {
+            cardWidth = sectionWidth
+        }
         let inputX = panel.minX + (sectionWidth - cardWidth) / 2
         let input = CGRect(x: inputX, y: top, width: cardWidth, height: height)
-        card(input)
-        text(display.gridOpacity == 0 ? "Input image" : "Patch grid", x: input.midX, y: input.minY + (modern == nil ? 27 : 19 * unit),
-             size: MLStyle.heading, maxWidth: input.width - 24)
-        let artHeight = input.height - artInset
-        let sideInsets = modern == nil ? 40.0 : 32 * unit
-        let scale = min((input.width - sideInsets) / Double(item.image.width), artHeight / Double(item.image.height))
-        let width = Double(item.image.width) * scale, art = Double(item.image.height) * scale
-        let image = CGRect(x: input.midX - width / 2, y: input.minY + (modern == nil ? 49 : 32 * unit) + (artHeight - art) / 2,
-                           width: width, height: art)
+        let artSlot: CGRect
+        if modern != nil {
+            artSlot = contentCard(input, title: title, caption: caption).content
+        } else {
+            card(input)
+            text(title, x: input.midX, y: input.minY + 27, size: MLStyle.heading, maxWidth: input.width - 24)
+            artSlot = CGRect(x: input.minX + 20, y: input.minY + 49, width: input.width - 40, height: input.height - 100)
+        }
+        let scale = min(artSlot.width / Double(item.image.width), artSlot.height / Double(item.image.height))
+        let width = Double(item.image.width) * scale
+        let artHeight = Double(item.image.height) * scale
+        let image = CGRect(x: artSlot.midX - width / 2, y: artSlot.midY - artHeight / 2,
+                           width: width, height: artHeight)
         pixelImage(item.image, in: image)
         let edge = Double(item.patchSize) * scale
         if modern != nil, display.gridOpacity > 0 {
@@ -98,10 +126,10 @@ extension MLBoard {
                 context.stroke(selected)
             }
         }
-        let dimensions = "\(item.image.width) × \(item.image.height) px"
-        let grid = "\(item.columns) × \(item.rows) patches · \(item.patchSize) px per edge"
-        text(display.gridOpacity == 1 ? grid : dimensions, x: input.midX, y: input.maxY - 24,
-             size: MLStyle.detail, maxWidth: modern == nil ? input.width - 24 : sectionWidth - 24, color: subtle, face: .mono)
+        if modern == nil {
+            text(caption, x: input.midX, y: input.maxY - 24,
+                 size: MLStyle.detail, maxWidth: input.width - 24, color: subtle, face: .mono)
+        }
 
         if together, let page = display.page {
             let y = split ? top : input.maxY + tableGap
@@ -118,7 +146,7 @@ extension MLBoard {
     }
 
     func pixelChannels(_ channels: [String], in cell: CGRect) {
-        let padding = 2 * unit
+        let padding = 2.5 * unit
         let inner = cell.insetBy(dx: padding, dy: padding)
         let joined = channels.joined(separator: " ")
         let width = textWidth(joined, size: smallText, face: .mono)
@@ -147,8 +175,8 @@ extension MLBoard {
         let cellWidth = modern == nil ? min(144, (table.width - 30) / Double(across))
                                       : (table.width - 24 * unit) / Double(across)
         let widest = modern == nil ? 0 : textWidth("255 255 255", size: smallText, face: .mono)
-        let gap = modern == nil ? 8 : max(0, min(8 * unit, cellWidth - widest - 4 * unit))
-        let needsStack = modern != nil && item.image.channels == 3 && cellWidth - gap - 4 * unit < widest
+        let gap = modern == nil ? 8 : max(0, min(8 * unit, cellWidth - widest - 5 * unit))
+        let needsStack = modern != nil && item.image.channels == 3 && cellWidth - gap - 5 * unit < widest
         let rowLimit = needsStack ? smallText * 3.45 + 8 : 44
         let pitch = min(rowLimit, (table.height - 102) / Double(down))
         let firstX = table.midX - Double(across - 1) * cellWidth / 2
