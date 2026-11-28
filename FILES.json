@@ -1343,7 +1343,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLRendering.swift",
-      "sha256": "c1081bb6574b1b58a3e815e2dff4e06ae5f6fd700372edccf6a0d4449cc06bc8"
+      "sha256": "676c8e89a982ba4ba88ee58e7dcdb8f5978fa3a4712279217b47c3756133c764"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLVision.swift",
@@ -1379,7 +1379,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MLPictureBoard.swift",
-      "sha256": "f60c8eb9e4d77341ab4f8a5998a8a75acbbdfc74d1341d0379bc11478ab3a73d"
+      "sha256": "529e9a4e882ff36189c59595d21b0df60123b51928e9d99720a91a8776bdf24d"
     },
     {
       "path": "Sources/MartyGraphicsPathTracer/MGRTEnvironment.swift",
@@ -1407,7 +1407,7 @@
     },
     {
       "path": "Tests/MartyGraphicsMLKitTests/MLDesignReviewTests.swift",
-      "sha256": "0f11c54c3847a962af864e6b76d5ab4b3ad064ec3b656f1888fac498e9ed4f9f"
+      "sha256": "f0d808abd52e92b9ab680c1244935acda4ddc87ac78237616c62331b98ae4763"
     },
     {
       "path": "Tests/MartyGraphicsMLKitTests/MLKitTests.swift",

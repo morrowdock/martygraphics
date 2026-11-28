@@ -327,6 +327,24 @@ final class MLDesignReviewTests: XCTestCase {
         }
     }
 
+    func testLandscapePictureRGBTextHasTwelveUnitSideInsets() throws {
+        let document = try fixture("picture-to-numbers")
+        guard case .picture(let picture) = document.items.first?.content else {
+            return XCTFail("Missing picture fixture")
+        }
+        let board = try MLBoard(size: .landscape, theme: .studio, transparent: true)
+        board.picture(picture, frame: document.frameCount - 1)
+        XCTAssertEqual(board.smallText, 30 * board.unit, accuracy: 0.001)
+        XCTAssertFalse(board.reviewedPixelCells.isEmpty)
+        let minimum = 12 * board.unit
+        for (cell, channels) in board.reviewedPixelCells {
+            let label = channels.joined(separator: " ")
+            let width = board.textWidth(label, size: board.smallText, face: .mono)
+            let inset = (Double(cell.width) - width) / 2
+            XCTAssertGreaterThanOrEqual(inset, minimum - 0.001, "Landscape RGB readout: \(label)")
+        }
+    }
+
     private func assertScopeClearance(_ image: CGImage, size: MGMLSize, composition: MGMLComposition,
                                       message: String) throws {
         let layout = try MLBoard(size: size, theme: .studio, transparent: true, composition: composition)

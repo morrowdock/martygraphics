@@ -219,6 +219,7 @@ final class MLBoard {
     let usesTextPlates: Bool
     private(set) var footerClearanceBand: Range<Double>?
     private(set) var reviewedCards: [CardLayout] = []
+    var reviewedPixelCells: [(CGRect, [String])] = []
     let unit: Double
     var modern: MGTheme.V2? { theme.boardV2 }
     var stage: CGColor { Self.color(theme.backgroundTop) }

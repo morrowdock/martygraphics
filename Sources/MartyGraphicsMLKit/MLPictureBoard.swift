@@ -52,7 +52,9 @@ extension MLBoard {
         let split = together && panel.width >= 900
         let top = panel.minY + (modern != nil ? 24 * unit : 104)
         let gap = 26.0
-        let sectionWidth = split ? (panel.width - gap) / 2 : panel.width
+        let splitWidth = Double(panel.width) - gap
+        let valuesWidth = split ? splitWidth * (modern == nil ? 0.5 : 0.55) : Double(panel.width)
+        let sectionWidth = split ? splitWidth - valuesWidth : Double(panel.width)
         let tableFooter = modern == nil ? 80.0 : 65.0
         let tableGap = 22.0
         let tableBudget = max(312 * unit, 336 * unit + tableFooter + tableGap)
@@ -137,7 +139,7 @@ extension MLBoard {
             let y = split ? top : input.maxY + tableGap
             let x = split ? panel.minX + sectionWidth + gap : panel.minX
             let height = split ? input.height : panel.maxY - y - tableFooter
-            let table = CGRect(x: x, y: y, width: sectionWidth, height: height)
+            let table = CGRect(x: x, y: y, width: valuesWidth, height: height)
             if split {
                 arrow([CGPoint(x: input.maxX + 5, y: input.midY), CGPoint(x: table.minX - 5, y: input.midY)])
             }
@@ -147,9 +149,10 @@ extension MLBoard {
              maxWidth: panel.width - 24, color: subtle, face: .mono)
     }
 
+    var pixelSidePadding: Double { (size == .landscape ? 12 : 2.5) * unit }
+
     func pixelChannels(_ channels: [String], in cell: CGRect) {
-        let padding = 2.5 * unit
-        let inner = cell.insetBy(dx: padding, dy: padding)
+        let inner = cell.insetBy(dx: pixelSidePadding, dy: 2.5 * unit)
         let joined = channels.joined(separator: " ")
         let width = textWidth(joined, size: smallText, face: .mono)
         let lines = width <= inner.width ? [joined] : channels
@@ -177,8 +180,8 @@ extension MLBoard {
         let cellWidth = modern == nil ? min(144, (table.width - 30) / Double(across))
                                       : (table.width - 24 * unit) / Double(across)
         let widest = modern == nil ? 0 : textWidth("255 255 255", size: smallText, face: .mono)
-        let gap = modern == nil ? 8 : max(0, min(8 * unit, cellWidth - widest - 5 * unit))
-        let needsStack = modern != nil && item.image.channels == 3 && cellWidth - gap - 5 * unit < widest
+        let gap = modern == nil ? 8 : max(0, min(8 * unit, cellWidth - widest - 2 * pixelSidePadding))
+        let needsStack = modern != nil && item.image.channels == 3 && cellWidth - gap - 2 * pixelSidePadding < widest
         let rowLimit = needsStack ? smallText * 3.45 + 8 : 44
         let pitch = min(rowLimit, (table.height - 102) / Double(down))
         let firstX = table.midX - Double(across - 1) * cellWidth / 2
@@ -192,6 +195,7 @@ extension MLBoard {
                                   width: cellWidth - gap, height: pitch - 6)
                 card(cell, role: .teal, radius: 6)
                 if modern != nil {
+                    reviewedPixelCells.append((cell, channels))
                     pixelChannels(channels, in: cell)
                 } else {
                     text(numbers, x: center.x, y: center.y, size: MLStyle.detail,
