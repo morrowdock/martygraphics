@@ -42,7 +42,9 @@ with numeric literals in a test assertion) can take the type checker a long time
   highest time, and gives the file, line and column in the log and as a PR annotation. The `Examples/` and `tools/`
   packages are not in scope.
 - Modes: `TYPECHECK_ENFORCE` in `.github/workflows/ci.yml` is `"false"` now, so hits are warnings and the step stays
-  green. A failed build always fails the step, including the #108 case where the type checker gave up.
+  green. A failed build always fails the step, and so does any "unable to type-check" error (the #108 case), even if
+  the build exits 0. A line with the target text in a location format the scanner does not know is reported as
+  unparsed; it is a warning now and fails the step when enforcing, so a format change cannot pass as zero hits.
 - Threshold: 200ms per expression or function body (`TYPECHECK_MS`). The #108-class expressions ran until the
   compiler gave up, far above 200ms, so the guard should see them while they are still only slow. 200ms is not
   measured on hosted runners yet (no Mac was used), and Linux cannot build the full package (`simd`, SwiftUI).

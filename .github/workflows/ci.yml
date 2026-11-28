@@ -183,59 +183,78 @@ jobs:
           echo "::endgroup::"
           # Scan the log: every "took <N>ms to type-check" warning (expressions,
           # function bodies, closures) and every "unable to type-check" error.
-          # Exit 0 = pass or report only, 1 = build failed or enforced hits,
-          # anything else (a scanner error) also fails the step.
+          # Untrusted text leaves this step only as escaped annotation data or
+          # inside a second stop-commands block (the runner's legacy parser
+          # also acts on "##[" anywhere in a line). A line with the target text
+          # in a location format the scanner does not know is "unparsed".
+          # Fails (exit 1): build failed, type checker gave up (any build exit),
+          # or, when enforcing, any hit or unparsed line. A scanner error also
+          # fails the step (non-zero exit).
           python3 - logs/root-build.log "$ms" "$TYPECHECK_ENFORCE" "$rc" <<'PY'
-          import os, re, sys
+          import os, re, secrets, sys
           log, ms, enforce, rc = sys.argv[1], int(sys.argv[2]), sys.argv[3] == "true", int(sys.argv[4])
           ws = os.environ["GITHUB_WORKSPACE"].rstrip("/") + "/"
           # Greedy file: line and column are the LAST ":<digits>:<digits>: " before the severity.
           diag = re.compile(r"^(?P<file>.+):(?P<line>[0-9]+):(?P<col>[0-9]+): (?P<sev>warning|error): (?P<msg>.*)$")
           slow = re.compile(r"took ([0-9]+)ms to type-check")
-          def data(s): return s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          GAVE_UP = "unable to type-check"
+          # "##[" is also broken up, in case the legacy parser reads an annotation line.
+          def data(s): return s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A").replace("##[", "# #[")
           def prop(s): return data(s).replace(":", "%3A").replace(",", "%2C")
-          hits, gave_up = {}, {}
+          hits, gave_up, unparsed = {}, {}, []
           with open(log, encoding="utf-8", errors="replace", newline="\n") as f:
               for raw in f:
-                  m = diag.match(raw.rstrip("\n").rstrip("\r"))
-                  if not m:
+                  text = raw.rstrip("\n").rstrip("\r")
+                  if not (slow.search(text) or GAVE_UP in text):
+                      continue
+                  m = diag.match(text)
+                  t = slow.search(m["msg"]) if m else None
+                  if m and m["sev"] == "warning" and t:
+                      kind = slow.sub("took <N>ms to type-check", m["msg"])
+                  elif m and m["sev"] == "error" and GAVE_UP in m["msg"]:
+                      kind = None
+                  else:
+                      unparsed.append(text)
                       continue
                   path = m["file"][len(ws):] if m["file"].startswith(ws) else m["file"]
                   site = (path, int(m["line"]), int(m["col"]))
-                  t = slow.search(m["msg"])
-                  if m["sev"] == "warning" and t:
-                      kind = slow.sub("took <N>ms to type-check", m["msg"])
-                      key = site + (kind,)
-                      if key not in hits or int(t[1]) > hits[key][0]:
-                          hits[key] = (int(t[1]), m["msg"])
-                  elif m["sev"] == "error" and "unable to type-check" in m["msg"]:
+                  if kind is None:
                       gave_up[site + (m["msg"],)] = m["msg"]
-          def note(level, key, text):
-              path, line, col = key[:3]
-              # Plain line first ("hit:" prefix, so it never starts with "::").
-              print(f"hit: {path}:{line}:{col}: {text}".replace("\r", " ").replace("\n", " "))
-              print(f"::{level} file={prop(path)},line={line},col={col}::{data(text)}")
+                  elif site + (kind,) not in hits or int(t[1]) > hits[site + (kind,)][0]:
+                      hits[site + (kind,)] = (int(t[1]), m["msg"])
+          fix = " Split it into typed let steps (CONTRIBUTING.md)."
+          notes = []  # (level, site or None, text)
           for key in sorted(gave_up):
-              note("error", key, "The type checker gave up: " + gave_up[key].rstrip(".") + ". Split it into typed let steps (CONTRIBUTING.md).")
+              notes.append(("error", key[:3], "The type checker gave up: " + gave_up[key].rstrip(".") + "." + fix))
           for key in sorted(hits):
-              n, msg = hits[key]
-              note("error" if enforce else "warning", key, f"Slow type-check: {msg}. Split it into typed let steps (CONTRIBUTING.md).")
-          lines = []
-          if rc:
-              lines.append(f"FAIL root-build (exit {rc}; {len(gave_up)} site(s) where the type checker gave up)")
-          else:
-              lines.append("PASS root-build")
-          if not hits:
+              notes.append(("error" if enforce else "warning", key[:3], "Slow type-check: " + hits[key][1] + "." + fix))
+          for text in unparsed:
+              notes.append(("error" if enforce else "warning", None, "Unparsed type-check diagnostic (unknown location format): " + text))
+          for level, site, text in notes:
+              loc = f" file={prop(site[0])},line={site[1]},col={site[2]}" if site else ""
+              print(f"::{level}{loc}::{data(text)}")
+          if notes:
+              # Readable list, with workflow commands stopped again.
+              token = secrets.token_hex(16)
+              print(f"::stop-commands::{token}")
+              for level, site, text in notes:
+                  where = f"{site[0]}:{site[1]}:{site[2]}: " if site else ""
+                  print(f"{level}: {where}{text}")
+              print(f"::{token}::")
+          lines = [f"FAIL root-build (exit {rc})" if rc else "PASS root-build"]
+          if gave_up:
+              lines.append(f"FAIL type-check-guard: the type checker gave up at {len(gave_up)} site(s)")
+          if not hits and not unparsed and not gave_up:
               lines.append(f"PASS type-check-guard: nothing over {ms}ms")
-          elif enforce:
-              lines.append(f"FAIL type-check-guard: {len(hits)} site(s) over {ms}ms")
-          else:
-              lines.append(f"REPORT type-check-guard: {len(hits)} site(s) over {ms}ms (TYPECHECK_ENFORCE is false)")
+          elif hits or unparsed:
+              state = "FAIL" if enforce else "REPORT"
+              lines.append(f"{state} type-check-guard: {len(hits)} site(s) over {ms}ms, {len(unparsed)} unparsed line(s)"
+                           + ("" if enforce else " (TYPECHECK_ENFORCE is false)"))
           with open("logs/summary.txt", "a", encoding="utf-8") as s:
               for l in lines:
                   print(l)
                   s.write(l + "\n")
-          sys.exit(1 if rc or (hits and enforce) else 0)
+          sys.exit(1 if rc or gave_up or (enforce and (hits or unparsed)) else 0)
           PY
       # After a guard hit the tests still run, so one red step does not hide
       # test results; the shard (and so `macos`) is red either way.
