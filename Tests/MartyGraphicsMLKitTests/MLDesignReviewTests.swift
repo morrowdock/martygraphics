@@ -234,6 +234,61 @@ final class MLDesignReviewTests: XCTestCase {
         }
     }
 
+    func testNarrowRGBCellsStackAtTheTypeFloorWithoutOverlapping() throws {
+        let board = try MLBoard(size: .landscape, theme: .studio, transparent: true)
+        let expected = try MLBoard(size: .landscape, theme: .studio, transparent: true)
+        let channels = [["255", "254", "253"], ["100", "200", "123"]]
+        for (index, rgb) in channels.enumerated() {
+            let cell = CGRect(x: 200 + Double(index) * 80, y: 220, width: 72, height: 94)
+            let fullWidth = board.textWidth(rgb.joined(separator: " "), size: board.smallText, face: .mono)
+            XCTAssertGreaterThan(fullWidth, cell.width)
+            board.pixelChannels(rgb, in: cell)
+            let pitch = expected.smallText * 1.15
+            for (line, channel) in rgb.enumerated() {
+                let y = cell.midY + Double(line - 1) * pitch
+                expected.singleLine(channel, x: cell.midX, y: y, size: expected.smallText)
+            }
+        }
+        func pixels(_ board: MLBoard) throws -> Data {
+            let image = try XCTUnwrap(board.context.makeImage())
+            return try XCTUnwrap(image.dataProvider?.data) as Data
+        }
+        let expectedPixels = try pixels(expected)
+        XCTAssertTrue(expectedPixels.contains(where: { $0 > 0 }))
+        XCTAssertTrue(try pixels(board) == expectedPixels, "All RGB channels must fit without touching the adjacent cell")
+    }
+
+    func testWideTokenChipsWrapInsideTheCard() throws {
+        let board = try MLBoard(size: .landscape, theme: .studio, transparent: true)
+        let card = CGRect(x: 230, y: 210, width: 86, height: 150)
+        let token = "a token wider than the entire card"
+        XCTAssertGreaterThan(board.chipWidth(token), card.width)
+        let used = board.tokens([token, "yes"], in: card, role: .accent)
+        XCTAssertGreaterThan(used, MLStyle.tokenHeight)
+        XCTAssertLessThanOrEqual(used, card.height)
+        let image = try XCTUnwrap(board.context.makeImage())
+        let bytes = try XCTUnwrap(image.dataProvider?.data) as Data
+        let scale = Double(image.height) / MLStyle.shortSide
+        let left = Int((card.minX * scale).rounded(.down))
+        let right = Int((card.maxX * scale).rounded(.up))
+        let top = Int((card.minY * scale).rounded(.down))
+        let bottom = Int((card.maxY * scale).rounded(.up))
+        var activeRows = 0
+        for y in 0..<image.height {
+            let row = y * image.bytesPerRow
+            for x in 0..<image.width where bytes[row + x * 4 + 3] != 0 {
+                guard (left..<right).contains(x), (top..<bottom).contains(y) else {
+                    return XCTFail("A token painted outside the card at \(x), \(y)")
+                }
+                activeRows += 1
+                break
+            }
+            let outsideRight = bytes[(row + right * 4)..<(row + image.width * 4)]
+            XCTAssertTrue(outsideRight.allSatisfy { $0 == 0 }, "A token crossed the right edge at row \(y)")
+        }
+        XCTAssertGreaterThan(activeRows, Int(MLStyle.tokenHeight * scale), "Both token rows must render")
+    }
+
     private func assertScopeClearance(_ image: CGImage, size: MGMLSize, composition: MGMLComposition,
                                       message: String) throws {
         let layout = try MLBoard(size: size, theme: .studio, transparent: true, composition: composition)

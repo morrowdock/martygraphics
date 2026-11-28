@@ -340,9 +340,18 @@ final class MLBoard {
         fill(box, color: stage.copy(alpha: 0.85) ?? stage, radius: 4 * unit)
     }
 
-    func singleLine(_ label: String, x: Double, y: Double, size: Double, face: MLTextFace = .mono) {
+    func singleLine(_ label: String, x: Double, y: Double, size: Double, face: MLTextFace = .mono,
+                    maxWidth: Double? = nil) {
         let content = attributed(label, size: size, face: face, color: ink)
-        paint(CTLineCreateWithAttributedString(content), x: x, y: y, alignment: .center)
+        let line = CTLineCreateWithAttributedString(content)
+        if let maxWidth, CTLineGetTypographicBounds(line, nil, nil, nil) > maxWidth {
+            let ellipsis = attributed("…", size: size, face: face, color: ink)
+            let marker = CTLineCreateWithAttributedString(ellipsis)
+            guard let truncated = CTLineCreateTruncatedLine(line, maxWidth, .end, marker) else { return }
+            paint(truncated, x: x, y: y, alignment: .center)
+        } else {
+            paint(line, x: x, y: y, alignment: .center)
+        }
     }
 
     func text(_ label: String, x: Double, y: Double, size: Double, maxWidth: Double, color: CGColor? = nil,
@@ -480,11 +489,13 @@ final class MLBoard {
     @discardableResult
     func tokens(_ tokens: [String], in rect: CGRect, role: MGColorRole) -> Double {
         let gap = Self.chipGap, padding = Self.chipPadding
+        let inset = modern == nil ? 0 : unit
+        let available = max(0, rect.width - 2 * inset)
         var rows: [[(label: String, width: Double)]] = [[]]
         var used = 0.0
         for token in tokens {
-            let width = modern == nil ? min(rect.width, chipWidth(token)) : chipWidth(token)
-            if used + gap + width > rect.width, used > 0 {
+            let width = min(available, chipWidth(token))
+            if used + gap + width > available, used > 0 {
                 rows.append([])
                 used = 0
             }
@@ -499,7 +510,12 @@ final class MLBoard {
                                   width: width, height: MLStyle.tokenHeight)
                 card(chip, role: role)
                 if modern != nil {
-                    singleLine(token, x: chip.midX, y: chip.midY, size: smallText, face: .label)
+                    let innerWidth = max(0, width - 2 * min(padding, width * 0.1))
+                    context.saveGState()
+                    context.clip(to: chip)
+                    singleLine(token, x: chip.midX, y: chip.midY, size: smallText, face: .label,
+                               maxWidth: innerWidth)
+                    context.restoreGState()
                 } else {
                     text(token, x: chip.midX, y: chip.midY, size: MLStyle.detail, maxWidth: width - 2 * padding)
                 }

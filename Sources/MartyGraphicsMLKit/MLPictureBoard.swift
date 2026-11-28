@@ -53,21 +53,24 @@ extension MLBoard {
         let top = panel.minY + (modern != nil ? 24 * unit : 104)
         let gap = 26.0
         let sectionWidth = split ? (panel.width - gap) / 2 : panel.width
-        let stackedHeight = modern == nil ? 252.0 : max(214, panel.maxY - top - 312)
+        let tableFooter = modern == nil ? 80.0 : 65.0
+        let tableGap = 22.0
+        let tableBudget = max(312 * unit, 336 * unit + tableFooter + tableGap)
+        let stackedHeight = modern == nil ? 252.0 : max(214 * unit, panel.maxY - top - tableBudget)
         let height = split ? 440 : together ? stackedHeight : min(495, panel.height - 190)
-        let artInset = modern == nil ? 100.0 : 64.0
+        let artInset = modern == nil ? 100.0 : 64 * unit
         let imageAspect = Double(item.image.width) / Double(item.image.height)
         let cardWidth = modern == nil ? sectionWidth : min(sectionWidth, (height - artInset) * imageAspect + 32 * unit)
         let inputX = panel.minX + (sectionWidth - cardWidth) / 2
         let input = CGRect(x: inputX, y: top, width: cardWidth, height: height)
         card(input)
-        text(display.gridOpacity == 0 ? "Input image" : "Patch grid", x: input.midX, y: input.minY + (modern == nil ? 27 : 19),
+        text(display.gridOpacity == 0 ? "Input image" : "Patch grid", x: input.midX, y: input.minY + (modern == nil ? 27 : 19 * unit),
              size: MLStyle.heading, maxWidth: input.width - 24)
         let artHeight = input.height - artInset
         let sideInsets = modern == nil ? 40.0 : 32 * unit
         let scale = min((input.width - sideInsets) / Double(item.image.width), artHeight / Double(item.image.height))
         let width = Double(item.image.width) * scale, art = Double(item.image.height) * scale
-        let image = CGRect(x: input.midX - width / 2, y: input.minY + (modern == nil ? 49 : 32) + (artHeight - art) / 2,
+        let image = CGRect(x: input.midX - width / 2, y: input.minY + (modern == nil ? 49 : 32 * unit) + (artHeight - art) / 2,
                            width: width, height: art)
         pixelImage(item.image, in: image)
         let edge = Double(item.patchSize) * scale
@@ -101,10 +104,9 @@ extension MLBoard {
              size: MLStyle.detail, maxWidth: modern == nil ? input.width - 24 : sectionWidth - 24, color: subtle, face: .mono)
 
         if together, let page = display.page {
-            let y = split ? top : input.maxY + 22
+            let y = split ? top : input.maxY + tableGap
             let x = split ? panel.minX + sectionWidth + gap : panel.minX
-            let footer = modern != nil ? 65.0 : 80.0
-            let height = split ? input.height : panel.maxY - y - footer
+            let height = split ? input.height : panel.maxY - y - tableFooter
             let table = CGRect(x: x, y: y, width: sectionWidth, height: height)
             if split {
                 arrow([CGPoint(x: input.maxX + 5, y: input.midY), CGPoint(x: table.minX - 5, y: input.midY)])
@@ -113,6 +115,22 @@ extension MLBoard {
         }
         text(item.caption, x: panel.midX, y: panel.maxY - 35, size: MLStyle.detail,
              maxWidth: panel.width - 24, color: subtle, face: .mono)
+    }
+
+    func pixelChannels(_ channels: [String], in cell: CGRect) {
+        let padding = 2 * unit
+        let inner = cell.insetBy(dx: padding, dy: padding)
+        let joined = channels.joined(separator: " ")
+        let width = textWidth(joined, size: smallText, face: .mono)
+        let lines = width <= inner.width ? [joined] : channels
+        let pitch = smallText * 1.15
+        context.saveGState()
+        context.clip(to: inner)
+        for (index, line) in lines.enumerated() {
+            let y = inner.midY + (Double(index) - Double(lines.count - 1) / 2) * pitch
+            singleLine(line, x: inner.midX, y: y, size: smallText)
+        }
+        context.restoreGState()
     }
 
     private func pictureValues(_ item: MLPicture, page: Int, flattened: Bool, in table: CGRect) {
@@ -128,20 +146,23 @@ extension MLBoard {
              size: MLStyle.heading, maxWidth: table.width - 24)
         let cellWidth = modern == nil ? min(144, (table.width - 30) / Double(across))
                                       : (table.width - 24 * unit) / Double(across)
-        let pitch = min(44, (table.height - 102) / Double(down))
+        let widest = modern == nil ? 0 : textWidth("255 255 255", size: smallText, face: .mono)
+        let gap = modern == nil ? 8 : max(0, min(8 * unit, cellWidth - widest - 4 * unit))
+        let needsStack = modern != nil && item.image.channels == 3 && cellWidth - gap - 4 * unit < widest
+        let rowLimit = needsStack ? smallText * 3.45 + 8 : 44
+        let pitch = min(rowLimit, (table.height - 102) / Double(down))
         let firstX = table.midX - Double(across - 1) * cellWidth / 2
         let firstY = table.minY + 52 + (table.height - 102 - Double(down - 1) * pitch) / 2
         for y in 0..<down {
             for x in 0..<across {
                 let center = CGPoint(x: firstX + Double(x) * cellWidth, y: firstY + Double(y) * pitch)
-                let numbers = item.patchPixel(x: pageColumn + x, y: pageRow + y).map(String.init).joined(separator: " ")
-                let widest = modern == nil ? 0 : textWidth("255 255 255", size: smallText, face: .mono)
-                let gap = modern == nil ? 8 : max(0, min(8 * unit, cellWidth - widest - 2 * unit))
+                let channels = item.patchPixel(x: pageColumn + x, y: pageRow + y).map(String.init)
+                let numbers = channels.joined(separator: " ")
                 let cell = CGRect(x: center.x - (cellWidth - gap) / 2, y: center.y - pitch / 2 + 3,
                                   width: cellWidth - gap, height: pitch - 6)
                 card(cell, role: .teal, radius: 6)
                 if modern != nil {
-                    singleLine(numbers, x: center.x, y: center.y, size: smallText)
+                    pixelChannels(channels, in: cell)
                 } else {
                     text(numbers, x: center.x, y: center.y, size: MLStyle.detail,
                          maxWidth: cell.width - 6, face: .mono)

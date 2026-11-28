@@ -325,7 +325,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphicsMLKit/MGMLExport.swift` | CoreGraphics | CoreGraphics, Foundation, ImageIO, UniformTypeIdentifiers | — | CoreGraphics: `CGImage`, `CGImageDestinationAddImage`, `CGImageDestinationCreateWithURL` +1; AVFoundation/ImageIO/UTType: `CGImageDestinationAddImage`, `CGImageDestinationCreateWithURL`, `CGImageDestinationFinalize` +1 |
 | `Sources/MartyGraphicsMLKit/MGMLKit.swift` | Foundation-only | Foundation, MartyGraphics | — | — |
 | `Sources/MartyGraphicsMLKit/MGMLProbabilities.swift` | Foundation-only | Foundation, MartyGraphics | — | — |
-| `Sources/MartyGraphicsMLKit/MGMLRendering.swift` | SwiftUI | CoreGraphics, CoreText, Foundation, SwiftUI | — | CoreGraphics: `CGAffineTransform`, `CGColor`, `CGColorSpace` +9; SwiftUI: `Color`; CoreText: `CTFont`, `CTFontCreateWithFontDescriptor`, `CTFontCreateWithName` +14 |
+| `Sources/MartyGraphicsMLKit/MGMLRendering.swift` | SwiftUI | CoreGraphics, CoreText, Foundation, SwiftUI | — | CoreGraphics: `CGAffineTransform`, `CGColor`, `CGColorSpace` +9; SwiftUI: `Color`; CoreText: `CTFont`, `CTFontCreateWithFontDescriptor`, `CTFontCreateWithName` +15 |
 | `Sources/MartyGraphicsMLKit/MGMLVision.swift` | other | MartyGraphics | — | — |
 | `Sources/MartyGraphicsMLKit/MLAttention.swift` | Foundation-only | Foundation, MartyGraphics | — | — |
 | `Sources/MartyGraphicsMLKit/MLAttentionBoard.swift` | CoreGraphics | CoreGraphics | — | CoreGraphics: `CGColor`, `CGPoint`, `CGRect` |

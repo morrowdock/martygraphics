@@ -127,7 +127,7 @@ extension MLBoard {
                                                 : visualWidth + tokenWidth + 8 <= joinedAvailable)
         let chipWidth = modern != nil ? visualWidth : min(visualWidth, sideBySide ? joinedAvailable - tokenWidth - 8 : joinedAvailable)
         let chipX = sideBySide ? joined.midX - (chipWidth + 8 + tokenWidth) / 2 : joined.midX - chipWidth / 2
-        let chipY = joined.minY + (modern == nil ? (sideBySide ? 48 : 44) : 30)
+        let chipY = joined.minY + (modern == nil ? (sideBySide ? 48 : 44) : 30 * unit)
         let chip = CGRect(x: chipX, y: chipY, width: chipWidth, height: MLStyle.tokenHeight)
         card(chip, role: .purple)
         if modern != nil {
