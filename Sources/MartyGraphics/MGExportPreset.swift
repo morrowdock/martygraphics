@@ -222,13 +222,17 @@ enum MGVideoPixels {
     /// A transparent pixel becomes 0, 0, 0, 0; an opaque one is unchanged.
     static func unpremultiply(_ bytes: UnsafeMutablePointer<UInt8>, width: Int, height: Int, bytesPerRow: Int) {
         for y in 0..<height {
-            let row = bytes + y * bytesPerRow
+            let row: UnsafeMutablePointer<UInt8> = bytes + y * bytesPerRow
             for x in 0..<width {
-                let p = row + 4 * x
-                let a = Int(p[3])
+                let p: UnsafeMutablePointer<UInt8> = row + 4 * x
+                let a: Int = Int(p[3])
                 if a == 255 { continue }
                 if a == 0 { p[0] = 0; p[1] = 0; p[2] = 0; continue }
-                for k in 0..<3 { p[k] = UInt8(min(255, (Int(p[k]) * 255 + a / 2) / a)) }
+                for k in 0..<3 {
+                    let scaled: Int = Int(p[k]) * 255 + a / 2
+                    let straight: Int = min(255, scaled / a)
+                    p[k] = UInt8(straight)
+                }
             }
         }
     }

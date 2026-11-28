@@ -254,8 +254,18 @@ public enum MGSolidReasons {
     }()
     private static let text = "valid text (not empty after trimming, no `<`, `>`, `://` or control characters)"
 
-    /// Every stable reason, grouped as in docs/REASONS.md.
-    public static let catalog: [MGSolidReason] = [
+    /// Every stable reason, grouped as in docs/REASONS.md. The groups are separate arrays: one long array literal
+    /// is slow to type-check.
+    public static let catalog: [MGSolidReason] = {
+        let groups: [[MGSolidReason]] = [
+            documentReasons, partReasons, shapeReasons, constraintReasons,
+            stepReasons, claimReasons, annotationReasons, patchReasons,
+            reportReasons, explainerReasons, explainerReasons2
+        ]
+        return groups.flatMap { $0 }
+    }()
+
+    private static let documentReasons: [MGSolidReason] = [
         // Input text and document shape.
         r("json", [.assembly, .component], "The bytes are not UTF-8 JSON text (invalid UTF-8, a raw NUL byte, or text the JSON parser rejects)."),
         r("unknown", [.assembly, .component], "An unexpected internal error. Please report it with the input."),
@@ -279,6 +289,9 @@ public enum MGSolidReasons {
         r("text.grapheme", [.assembly], "An annotation's text (label, arrow or dimension) has a character (grapheme cluster) of more than 8 Unicode scalars. `part` names the annotation."),
         r("component.use.explode", [.assembly], "A top-level `use` entry's `explode` (v2) is not three coordinates in -4000...4000 mm, or a root part's own explode is not."),
         r("tier.key", [.assembly, .explainer], "A v2 document has a key named `tier` somewhere (tiers are computed by the engine, never authored)."),
+    ]
+
+    private static let partReasons: [MGSolidReason] = [
         // Parameters.
         r("params", [.assembly], "`params` is not an object."),
         r("params.input", [.assembly], "`params.input` is not a number in -1e6...1e6."),
@@ -316,6 +329,9 @@ public enum MGSolidReasons {
         r("part.repeat.count", [.assembly], "`repeat.count` is not a whole number in 2...12."),
         r("part.repeat.axis", [.assembly], "`repeat.axis` is not a non-zero direction of three coordinates."),
         r("part.repeat.angle", [.assembly], "`repeat.angle` is not in -360...360 degrees."),
+    ]
+
+    private static let shapeReasons: [MGSolidReason] = [
         // Shapes.
         r("part.<shape>", [.assembly], "A shape's body is not an object."),
         r("part.<shape>.<field>", [.assembly], "A shape field is missing, not a number, out of its range, or not a whole number where one is needed (teeth, arms, counts), or a size derived from it fails (a ring gear's teeth: tip radius not above base radius; a box `size`)."),
@@ -353,6 +369,9 @@ public enum MGSolidReasons {
         r("part.drive.crankSlider.joint", [.assembly], "A `crankSlider` part does not have a prismatic joint."),
         r("part.drive.unknown.<name>", [.assembly], "Unknown drive kind (input, follow, crankSlider, crankRod)."),
         r("part.drive.cycle", [.assembly], "Drives depend on each other in a cycle."),
+    ]
+
+    private static let constraintReasons: [MGSolidReason] = [
         // Constraints.
         r("constraints.count", [.assembly, .component], "`constraints` is not an array of at most 128 entries (component constraints included)."),
         r("constraint.object", [.assembly], "A constraint is not an object with exactly one kind."),
@@ -380,6 +399,9 @@ public enum MGSolidReasons {
         r("constraint.ratio", [.assembly], "A solved joint ratio exceeds 1000 per input radian."),
         r("constraint.conflict", [.assembly], "Inputs, `fixed` constraints and meshes contradict each other."),
         r("constraint.conflict.drive", [.assembly], "A part that the mesh solve moves also has its own drive."),
+    ]
+
+    private static let stepReasons: [MGSolidReason] = [
         // Steps.
         r("steps.count", [.assembly], "`steps` is not an array of at most 16 entries."),
         r("step.object", [.assembly], "A step is not an object."),
@@ -407,6 +429,9 @@ public enum MGSolidReasons {
         r("step.section.normal", [.assembly], "`section.normal` is not a non-zero direction of three coordinates."),
         r("step.section.offset", [.assembly], "`section.offset` is not in -4000...4000 mm."),
         r("step.section.parts", [.assembly], "`section.parts` is not 1–16 part id strings."),
+    ]
+
+    private static let claimReasons: [MGSolidReason] = [
         // Claim checks and text.
         r("check.object", [.assembly, .explainer], "A claim check is not an object."),
         r("check.value", [.assembly, .explainer], "A claim check's `value` is not a fact name."),
@@ -483,6 +508,9 @@ public enum MGSolidReasons {
         MGSolidReason(pattern: "unit.small.<id>",
                       meaning: "A unit (a component instance, or a plain part) that a shown label or arrow rides on, or that a step or beat highlights, covers fewer than 0.05 % of a 1280 × 800 frame's pixels (512 px) in every still that shows it solid, measured on a quarter-size depth raster (`MGSmallUnitRules`). The report's `smallUnits` gives the most pixels, the still and the repair: a focused view, a larger size or a closer camera.",
                       formats: [.check, .explainer], kind: .warning, strict: false),
+    ]
+
+    private static let annotationReasons: [MGSolidReason] = [
         // Annotations (v2).
         r("annotations.object", [.assembly], "`annotations` is not an object (v2)."),
         r("labels.count", [.assembly], "`labels` is not an array of at most 32 labels."),
@@ -549,6 +577,9 @@ public enum MGSolidReasons {
         r("step.annotate", [.assembly], "A step's `annotate` is not an array of strings (v2)."),
         r("step.annotate.count", [.assembly], "A step's `annotate` lists more than 12 annotations. The report's `visibility` names the step (1-based), the 13th id, the count and the limit (cause `step`)."),
         r("step.annotate.ref.<id>", [.assembly], "A step's `annotate` names no annotation."),
+    ]
+
+    private static let patchReasons: [MGSolidReason] = [
         // Patches.
         r("patch.bytes", [.patch], "The patch text is over 64 KiB."),
         r("patch.json", [.patch], "The patch bytes are not UTF-8 JSON text (invalid UTF-8, a raw NUL byte, or text the JSON parser rejects)."),
@@ -610,6 +641,9 @@ public enum MGSolidReasons {
         r("ref.component.<id>", [.assembly], "A part reference names a component instance (a group); only steps may name an instance."),
         r("component.duplicate.<id>", [.component], "The library already has a component with this id."),
         r("component.library.count", [.component], "The library already holds 128 components."),
+    ]
+
+    private static let reportReasons: [MGSolidReason] = [
         // Check report.
         r("check.meshOpen", [.check], "A part mesh or a step cut is not closed (`checks.openMeshes` lists them; a cut as `step.<n>.<part>`)."),
         r("check.gearsInterpenetrate", [.check], "The gear tooth sweep over one input turn overlaps more than `checks.toleranceMM` (0.01 of the smallest module)."),
@@ -623,6 +657,9 @@ public enum MGSolidReasons {
         r("report.encoding", [.check, .cli], "A value given to `MGSolidReport.text` or as render manifest outputs is not finite or nests too deep, so it is not encoded (reports the engine builds never are)."),
         r("report.engine", [.check, .explainer], "The host's `engine` value is not finite, nests deeper than 8 levels or is larger than 4,096 bytes (`MGSolidReport.engineDepth`, `engineBytes`)."),
 
+    ]
+
+    private static let explainerReasons: [MGSolidReason] = [
         // Explainer documents (docs/EXPLAINER.md).
         x("explainer.json", "The document bytes are not UTF-8 JSON text."),
         x("explainer.object", "The document, or a header statement's value, is not a JSON object."),
@@ -684,6 +721,9 @@ public enum MGSolidReasons {
         x("lesson.depth", "A statement other than `solid` nests deeper than 59 levels (the lesson statement cap)."),
         x("view.object", "A beat `view` is not an object."),
         x("view.unknown.<keys>", "A beat `view` has keys that are not view keys (focus, explode, camera, orbit, spin, section, ghost, annotate, pose, hide, show)."),
+    ]
+
+    private static let explainerReasons2: [MGSolidReason] = [
         x("view.focus", "A beat view's `focus` is not an array of at most 16 strings."),
         x("view.camera", "A beat view's `camera` is not a camera preset name (\(cameraNames))."),
         x("view.explode", "A beat view's `explode` is not a number in 0...1."),

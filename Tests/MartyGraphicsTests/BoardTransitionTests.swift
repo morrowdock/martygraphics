@@ -339,9 +339,12 @@ final class BoardTransitionHostTests: XCTestCase {
         let selectionOnly = try renderedBoard(withoutFocus)
         XCTAssertTrue(selectedPixels != selectionOnly, "the step focus must remain visible alongside selection")
         func hasAmber(_ pixels: [UInt8]) -> Bool {
-            stride(from: 0, to: pixels.count, by: 4).contains { index in
-                pixels[index] > 220 && (140...220).contains(pixels[index + 1]) && pixels[index + 2] < 100
+            let green: ClosedRange<UInt8> = 140...220
+            func isAmber(_ index: Int) -> Bool {
+                let r: UInt8 = pixels[index], g: UInt8 = pixels[index + 1], b: UInt8 = pixels[index + 2]
+                return r > 220 && green.contains(g) && b < 100
             }
+            return stride(from: 0, to: pixels.count, by: 4).contains(where: isAmber)
         }
         XCTAssertTrue(hasAmber(selectedPixels), "the settled focused arrow is amber")
         XCTAssertFalse(hasAmber(selectionOnly), "selection alone uses ink")
@@ -554,11 +557,15 @@ final class BoardTransitionHostTests: XCTestCase {
     static func rgba(_ image: CGImage, over: CGImage? = nil) throws -> [UInt8] {
         let w = image.width, h = image.height
         var out = [UInt8](repeating: 0, count: w * h * 4)
-        try out.withUnsafeMutableBytes { buf in
-            let ctx = try XCTUnwrap(CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
-                                              space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-            if let over { ctx.draw(over, in: CGRect(x: 0, y: 0, width: w, height: h)) }
-            ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let space: CGColorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+        let info: UInt32 = CGImageAlphaInfo.premultipliedLast.rawValue
+        let rect = CGRect(x: 0, y: 0, width: w, height: h)
+        try out.withUnsafeMutableBytes { (buf: UnsafeMutableRawBufferPointer) throws -> Void in
+            let made: CGContext? = CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                             space: space, bitmapInfo: info)
+            let ctx: CGContext = try XCTUnwrap(made)
+            if let over { ctx.draw(over, in: rect) }
+            ctx.draw(image, in: rect)
         }
         return out
     }

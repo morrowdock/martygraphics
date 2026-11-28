@@ -478,9 +478,15 @@ final class AnnotationLayoutTests: XCTestCase {
             let view = d.view(step: i)
             // The engine proves this without sampling; the test samples the range densely as an outside check.
             let (u0, spin, explode) = MGSolidAnnotationEngine.domain(d, step: i)
-            let n = spin == 0 ? 0 : Int((abs(spin) * 1440).rounded(.up))
-            let u1 = u0 + spin * 2 * .pi
-            let inputs = (0...n).map { k in k == n ? u1 : u0 + 2 * .pi * spin * Double(k) / Double(n) }.filter { $0 >= min(u0, u1) && $0 <= max(u0, u1) }
+            let n: Int = spin == 0 ? 0 : Int((abs(spin) * 1440).rounded(.up))
+            let u1: Double = u0 + spin * 2 * Double.pi
+            let lo: Double = min(u0, u1), hi: Double = max(u0, u1)
+            func sample(_ k: Int) -> Double {
+                if k == n { return u1 }
+                let turned: Double = 2 * Double.pi * spin * Double(k)
+                return u0 + turned / Double(n)
+            }
+            let inputs: [Double] = (0...n).map(sample).filter { (u: Double) -> Bool in u >= lo && u <= hi }
             for u in inputs {
                 XCTAssertEqual(d.checkedAnnotations(view, params: MGPoseParameters(input: u, explode: explode)), view.annotations)
                 let params = MGPoseParameters(input: u, explode: explode)

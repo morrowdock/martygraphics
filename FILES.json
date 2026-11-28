@@ -51,7 +51,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "a95cc7902786f34df3197a31c988132f0f10c166b8ca10c6ee25ff9a9f1f0aba"
+      "sha256": "6ac5c5bcf8c4d5b261fbe0cb19458b25e02d3f759cb3569a810975883f2d0919"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -995,7 +995,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGExportPreset.swift",
-      "sha256": "d953a5db36dd7a35abefbed6452bff83fc283ccc81a50f9e415e7f822f889c15"
+      "sha256": "2715ced228cc51f0a2574f746d44d7ac6a41719b0ade7341f8be4c4868dcd5e4"
     },
     {
       "path": "Sources/MartyGraphics/MGExpression.swift",
@@ -1183,7 +1183,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGProfile.swift",
-      "sha256": "ba57fcbfe9d29ee5a0ca03cc766d37f91b3eef8a13d15ebf0bb8be3659cba132"
+      "sha256": "3eafb89ff101a07a33e9faa1d15aa69b7af3f5aac64b68cdece5bd48b9483406"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidAnchorCheck.swift",
@@ -1271,7 +1271,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidReasons.swift",
-      "sha256": "13040238378e681293c327ca4098480f23bd5977262840925bfa2c04b01a8b54"
+      "sha256": "9fb3cc98975beade77a4391f0879b14f02255dc119acffa6fc834b7ddf01a81f"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidRenderPlan.swift",
@@ -1435,7 +1435,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/AnnotationLayoutTests.swift",
-      "sha256": "ab8740e1074eac5eecbc44e20110a90aa0ebcb4b74808788657333ad24a81781"
+      "sha256": "2c384306fa69fe4a4abe6cdbca150c1e8ccf5141acf453bc1f246c8ad0fbfa2e"
     },
     {
       "path": "Tests/MartyGraphicsTests/AnnotationVisibilityDetailTests.swift",
@@ -1459,7 +1459,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardTransitionTests.swift",
-      "sha256": "e997aaf014c7fc0387ddd1a3609d3729f9bd208f76564313552c783e792fcc57"
+      "sha256": "61382618d965377d476fd26fa8b6ad6e2fffeb751dcc7d05766f6ee911b71589"
     },
     {
       "path": "Tests/MartyGraphicsTests/CaptionExportTests.swift",

@@ -301,10 +301,13 @@ public enum MGTriangulator {
                 k = (k + 1) % n; guardCount += 1
                 if guardCount > n {
                     // Degenerate input: drop the flattest vertex to guarantee progress.
-                    let flat = (0..<n).min { x, y in
-                        abs((points[poly[x]] - points[poly[(x + n - 1) % n]]).cross(points[poly[(x + 1) % n]] - points[poly[x]])) <
-                        abs((points[poly[y]] - points[poly[(y + n - 1) % n]]).cross(points[poly[(y + 1) % n]] - points[poly[y]]))
-                    }!
+                    func flatness(_ v: Int) -> Double {
+                        let here: MGVec2 = points[poly[v]]
+                        let before: MGVec2 = points[poly[(v + n - 1) % n]]
+                        let after: MGVec2 = points[poly[(v + 1) % n]]
+                        return abs((here - before).cross(after - here))
+                    }
+                    let flat: Int = (0..<n).min { (x: Int, y: Int) -> Bool in flatness(x) < flatness(y) }!
                     tris.append((poly[(flat + n - 1) % n], poly[flat], poly[(flat + 1) % n]))
                     poly.remove(at: flat); guardCount = 0; k = 0
                 }

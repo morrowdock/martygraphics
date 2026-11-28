@@ -98,6 +98,10 @@
   its file and line. It starts in report-only mode (`TYPECHECK_ENFORCE: "false"`): hits are warnings until hosted
   baselines set an enforcing threshold. A build where the type checker gave up fails in either mode. Build output is
   printed with workflow commands stopped. See CONTRIBUTING.md, "Slow type-checking".
+- Faster type-checking; no behaviour change. The solid reason catalog is built from eleven smaller arrays in the
+  same order instead of one long array literal. The triangulator's flattest-vertex pick, the video writer's
+  unpremultiply loop and three test helpers are split into typed steps. `MGSolidParser.compile` is still over
+  200ms as a whole body.
 - CI: the hosted `macos-engine-rest` shard now also runs the `Examples/LessonDemo` tests on macOS.
 - **Dry packing without blinded-key access (2026-11-13, A-19).** Use only the
   reviewed bicycle key with dedicated `DRY-BICYCLE` ID in dry mode, preserve
