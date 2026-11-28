@@ -53,16 +53,21 @@ extension MLBoard {
         let top = panel.minY + (modern != nil ? 24 * unit : 104)
         let gap = 26.0
         let sectionWidth = split ? (panel.width - gap) / 2 : panel.width
-        let stackedHeight = modern != nil && size == .landscape ? 214.0 : 252.0
+        let stackedHeight = modern == nil ? 252.0 : max(214, panel.maxY - top - 312)
         let height = split ? 440 : together ? stackedHeight : min(495, panel.height - 190)
-        let input = CGRect(x: panel.minX, y: top, width: sectionWidth, height: Double(height))
+        let artInset = modern == nil ? 100.0 : 64.0
+        let imageAspect = Double(item.image.width) / Double(item.image.height)
+        let cardWidth = modern == nil ? sectionWidth : min(sectionWidth, (height - artInset) * imageAspect + 32 * unit)
+        let inputX = panel.minX + (sectionWidth - cardWidth) / 2
+        let input = CGRect(x: inputX, y: top, width: cardWidth, height: height)
         card(input)
-        text(display.gridOpacity == 0 ? "Input image" : "Patch grid", x: input.midX, y: input.minY + 27,
+        text(display.gridOpacity == 0 ? "Input image" : "Patch grid", x: input.midX, y: input.minY + (modern == nil ? 27 : 19),
              size: MLStyle.heading, maxWidth: input.width - 24)
-        let artHeight = input.height - 100
-        let scale = min((input.width - 40) / Double(item.image.width), artHeight / Double(item.image.height))
+        let artHeight = input.height - artInset
+        let sideInsets = modern == nil ? 40.0 : 32 * unit
+        let scale = min((input.width - sideInsets) / Double(item.image.width), artHeight / Double(item.image.height))
         let width = Double(item.image.width) * scale, art = Double(item.image.height) * scale
-        let image = CGRect(x: input.midX - width / 2, y: input.minY + 49 + (artHeight - art) / 2,
+        let image = CGRect(x: input.midX - width / 2, y: input.minY + (modern == nil ? 49 : 32) + (artHeight - art) / 2,
                            width: width, height: art)
         pixelImage(item.image, in: image)
         let edge = Double(item.patchSize) * scale
@@ -93,11 +98,11 @@ extension MLBoard {
         let dimensions = "\(item.image.width) × \(item.image.height) px"
         let grid = "\(item.columns) × \(item.rows) patches · \(item.patchSize) px per edge"
         text(display.gridOpacity == 1 ? grid : dimensions, x: input.midX, y: input.maxY - 24,
-             size: MLStyle.detail, maxWidth: input.width - 24, color: subtle, face: .mono)
+             size: MLStyle.detail, maxWidth: modern == nil ? input.width - 24 : sectionWidth - 24, color: subtle, face: .mono)
 
         if together, let page = display.page {
             let y = split ? top : input.maxY + 22
-            let x = split ? input.maxX + gap : input.minX
+            let x = split ? panel.minX + sectionWidth + gap : panel.minX
             let footer = modern != nil ? 65.0 : 80.0
             let height = split ? input.height : panel.maxY - y - footer
             let table = CGRect(x: x, y: y, width: sectionWidth, height: height)
@@ -121,7 +126,8 @@ extension MLBoard {
         let pageLabel = pageCount > 1 ? " · \(page + 1)/\(pageCount)" : ""
         text("Actual pixel values · " + mode + pageLabel, x: table.midX, y: table.minY + 27,
              size: MLStyle.heading, maxWidth: table.width - 24)
-        let cellWidth = min(144, (table.width - 30) / Double(across))
+        let cellWidth = modern == nil ? min(144, (table.width - 30) / Double(across))
+                                      : (table.width - 24 * unit) / Double(across)
         let pitch = min(44, (table.height - 102) / Double(down))
         let firstX = table.midX - Double(across - 1) * cellWidth / 2
         let firstY = table.minY + 52 + (table.height - 102 - Double(down - 1) * pitch) / 2
@@ -129,11 +135,17 @@ extension MLBoard {
             for x in 0..<across {
                 let center = CGPoint(x: firstX + Double(x) * cellWidth, y: firstY + Double(y) * pitch)
                 let numbers = item.patchPixel(x: pageColumn + x, y: pageRow + y).map(String.init).joined(separator: " ")
-                let cell = CGRect(x: center.x - cellWidth / 2 + 4, y: center.y - pitch / 2 + 3,
-                                  width: cellWidth - 8, height: pitch - 6)
+                let widest = modern == nil ? 0 : textWidth("255 255 255", size: smallText, face: .mono)
+                let gap = modern == nil ? 8 : max(0, min(8 * unit, cellWidth - widest - 2 * unit))
+                let cell = CGRect(x: center.x - (cellWidth - gap) / 2, y: center.y - pitch / 2 + 3,
+                                  width: cellWidth - gap, height: pitch - 6)
                 card(cell, role: .teal, radius: 6)
-                text(numbers, x: center.x, y: center.y, size: MLStyle.detail,
-                     maxWidth: cell.width - 6, face: .mono)
+                if modern != nil {
+                    singleLine(numbers, x: center.x, y: center.y, size: smallText)
+                } else {
+                    text(numbers, x: center.x, y: center.y, size: MLStyle.detail,
+                         maxWidth: cell.width - 6, face: .mono)
+                }
             }
         }
         if flattened {

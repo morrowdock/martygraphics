@@ -216,6 +216,8 @@ final class MLBoard {
     let size: MGMLSize
     private let theme: MGTheme
     let headerArea: CGRect
+    let usesTextPlates: Bool
+    private(set) var footerClearanceBand: Range<Double>?
     let unit: Double
     var modern: MGTheme.V2? { theme.boardV2 }
     var stage: CGColor { Self.color(theme.backgroundTop) }
@@ -234,6 +236,7 @@ final class MLBoard {
         self.context = context
         self.size = size
         self.theme = theme
+        usesTextPlates = transparent && theme.boardV2 != nil
         ink = Self.color(theme.ink)
         subtle = Self.color(theme.subtleInk)
         let scale = Double(min(size.width, size.height)) / MLStyle.shortSide
@@ -299,6 +302,49 @@ final class MLBoard {
         return CTLineGetTypographicBounds(CTLineCreateWithAttributedString(content), nil, nil, nil)
     }
 
+    private func textLines(_ label: String, size: Double, face: MLTextFace, width: Double,
+                           color: CGColor, tracking: Double) -> [CTLine] {
+        let content = attributed(label, size: size, face: face, color: color, tracking: tracking)
+        let typesetter = CTTypesetterCreateWithAttributedString(content)
+        var lines: [CTLine] = []
+        var offset = 0
+        while offset < content.length {
+            let count = max(1, CTTypesetterSuggestLineBreak(typesetter, offset, width + 0.01))
+            lines.append(CTTypesetterCreateLine(typesetter, CFRange(location: offset, length: count)))
+            offset += count
+        }
+        return lines
+    }
+
+    private func paint(_ line: CTLine, x: Double, y: Double, alignment: MLTextAlignment) {
+        var ascent: CGFloat = 0, descent: CGFloat = 0
+        let width = CTLineGetTypographicBounds(line, &ascent, &descent, nil) - CTLineGetTrailingWhitespaceWidth(line)
+        let left = x - (alignment == .left ? 0 : alignment == .right ? width : width / 2)
+        context.saveGState()
+        context.translateBy(x: left, y: y + (ascent - descent) / 2)
+        context.scaleBy(x: 1, y: -1)
+        context.textMatrix = .identity
+        context.textPosition = .zero
+        CTLineDraw(line, context)
+        context.restoreGState()
+    }
+
+    private func textPlate(lines: [CTLine], x: Double, y: Double, pitch: Double, alignment: MLTextAlignment) {
+        guard usesTextPlates, !lines.isEmpty else { return }
+        let width = lines.map { CTLineGetTypographicBounds($0, nil, nil, nil) }.max() ?? 0
+        let height = Double(lines.count) * pitch
+        let leading = alignment == .left ? x : alignment == .right ? x - width : x - width / 2
+        let pad = 3 * unit
+        let box = CGRect(x: leading - pad, y: y - height / 2 - pad,
+                         width: width + 2 * pad, height: height + 2 * pad)
+        fill(box, color: stage.copy(alpha: 0.85) ?? stage, radius: 4 * unit)
+    }
+
+    func singleLine(_ label: String, x: Double, y: Double, size: Double, face: MLTextFace = .mono) {
+        let content = attributed(label, size: size, face: face, color: ink)
+        paint(CTLineCreateWithAttributedString(content), x: x, y: y, alignment: .center)
+    }
+
     func text(_ label: String, x: Double, y: Double, size: Double, maxWidth: Double, color: CGColor? = nil,
               face: MLTextFace? = nil, alignment: MLTextAlignment = .center, tracking: Double = 0,
               lineSpacing: Double = 1.12) {
@@ -306,29 +352,32 @@ final class MLBoard {
         let naturalWidth = textWidth(label, size: size, face: face, tracking: tracking)
         let minimum = modern == nil ? MLStyle.minimumText : smallText
         let fittedSize = max(minimum, size * min(1, maxWidth / max(1, naturalWidth)))
-        let content = attributed(label, size: fittedSize, face: face, color: modern != nil ? ink : (color ?? ink), tracking: tracking)
-        let typesetter = CTTypesetterCreateWithAttributedString(content)
-        var lines: [CTLine] = []
-        var offset = 0
-        while offset < content.length {
-            let count = max(1, CTTypesetterSuggestLineBreak(typesetter, offset, maxWidth + 0.01))
-            lines.append(CTTypesetterCreateLine(typesetter, CFRange(location: offset, length: count)))
-            offset += count
-        }
+        let lines = textLines(label, size: fittedSize, face: face, width: maxWidth,
+                              color: modern != nil ? ink : (color ?? ink), tracking: tracking)
         let pitch = fittedSize * lineSpacing
+        textPlate(lines: lines, x: x, y: y, pitch: pitch, alignment: alignment)
         for (index, line) in lines.enumerated() {
-            var ascent: CGFloat = 0, descent: CGFloat = 0
-            let width = CTLineGetTypographicBounds(line, &ascent, &descent, nil) - CTLineGetTrailingWhitespaceWidth(line)
-            let left = x - (alignment == .left ? 0 : alignment == .right ? width : width / 2)
             let center = y + (Double(index) - Double(lines.count - 1) / 2) * pitch
-            context.saveGState()
-            context.translateBy(x: left, y: center + (ascent - descent) / 2)
-            context.scaleBy(x: 1, y: -1)
-            context.textMatrix = .identity
-            context.textPosition = .zero
-            CTLineDraw(line, context)
-            context.restoreGState()
+            paint(line, x: x, y: center, alignment: alignment)
         }
+    }
+
+    /// Wrap footer copy inside its own band and return the remaining diagram rectangle.
+    func footer(_ captions: [String]) -> CGRect {
+        let width = panel.width - 32 * unit
+        let lines = captions.flatMap {
+            textLines($0, size: smallText, face: .label, width: width, color: ink, tracking: 0)
+        }
+        let pitch = smallText * 1.4
+        let y = panel.maxY - 12 * unit - Double(lines.count) * pitch
+        let center = y + Double(lines.count) * pitch / 2
+        textPlate(lines: lines, x: panel.midX, y: center, pitch: pitch, alignment: .center)
+        for (index, line) in lines.enumerated() {
+            paint(line, x: panel.midX, y: y + (Double(index) + 0.5) * pitch, alignment: .center)
+        }
+        let bottom = y - 24 * unit
+        footerClearanceBand = bottom..<(y - 3 * unit)
+        return CGRect(x: panel.minX, y: panel.minY, width: panel.width, height: bottom - panel.minY)
     }
 
     func fill(_ rect: CGRect, color: CGColor, radius: Double = 0) {
@@ -378,16 +427,15 @@ final class MLBoard {
              maxWidth: area.width, alignment: .left)
         context.restoreGState()
 
-        let padding = 16 * unit
-        let size = smallText
-        let width = min(area.width, ceil(textWidth(scope, size: size, face: .mono)) + 2 * padding)
-        let chip = CGRect(x: area.minX + unit, y: scopeTop, width: width - unit, height: scopeHeight)
+        let chip = scopeChip(scope)
         fill(chip, color: surface, radius: scopeHeight / 2)
         stroke(chip, color: rule, width: 2 * unit, radius: scopeHeight / 2)
-        context.saveGState()
-        context.clip(to: chip)
-        text(scope, x: chip.midX, y: chip.midY, size: size, maxWidth: chip.width - 2 * padding, face: .mono)
-        context.restoreGState()
+        singleLine(scope, x: chip.midX, y: chip.midY, size: smallText)
+    }
+
+    func scopeChip(_ scope: String) -> CGRect {
+        let width = ceil(textWidth(scope, size: smallText, face: .mono)) + 32 * unit
+        return CGRect(x: headerArea.minX + unit, y: scopeTop, width: width, height: scopeHeight)
     }
 
     func line(_ points: [CGPoint], color: CGColor, width: Double = MLStyle.stroke) {
@@ -400,9 +448,9 @@ final class MLBoard {
         context.strokePath()
     }
 
-    func arrow(_ points: [CGPoint], role: MGColorRole = .muted) {
+    func arrow(_ points: [CGPoint], role: MGColorRole = .muted, tint customTint: CGColor? = nil) {
         guard points.count >= 2, let end = points.last else { return }
-        let tint = color(role)
+        let tint = customTint ?? color(role)
         line(points, color: tint)
         let before = points[points.count - 2]
         let angle = atan2(end.y - before.y, end.x - before.x)
@@ -421,7 +469,8 @@ final class MLBoard {
     private static let chipPadding = 22.0 / 1.5
 
     func chipWidth(_ token: String) -> Double {
-        ceil(textWidth(token, size: MLStyle.detail, face: .label)) + 2 * Self.chipPadding
+        let size = modern == nil ? MLStyle.detail : smallText
+        return ceil(textWidth(token, size: size, face: .label)) + 2 * Self.chipPadding
     }
 
     func tokenGroupWidth(_ tokens: [String]) -> Double {
@@ -434,7 +483,7 @@ final class MLBoard {
         var rows: [[(label: String, width: Double)]] = [[]]
         var used = 0.0
         for token in tokens {
-            let width = min(rect.width, chipWidth(token))
+            let width = modern == nil ? min(rect.width, chipWidth(token)) : chipWidth(token)
             if used + gap + width > rect.width, used > 0 {
                 rows.append([])
                 used = 0
@@ -449,7 +498,11 @@ final class MLBoard {
                 let chip = CGRect(x: x, y: rect.minY + Double(index) * (MLStyle.tokenHeight + gap),
                                   width: width, height: MLStyle.tokenHeight)
                 card(chip, role: role)
-                text(token, x: chip.midX, y: chip.midY, size: MLStyle.detail, maxWidth: width - 2 * padding)
+                if modern != nil {
+                    singleLine(token, x: chip.midX, y: chip.midY, size: smallText, face: .label)
+                } else {
+                    text(token, x: chip.midX, y: chip.midY, size: MLStyle.detail, maxWidth: width - 2 * padding)
+                }
                 x += width + gap
             }
         }

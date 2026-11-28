@@ -99,7 +99,7 @@ final class MLDesignReviewTests: XCTestCase {
         let agent = try fixture("agent-loop")
         for frame in [0, agent.frameCount - 1] {
             let image = try agent.frame(frame, size: .landscape, theme: .studio, transparent: true)
-            XCTAssertEqual(try amberComponents(image), 1, "agent frame \(frame)")
+            XCTAssertEqual(try amberComponents(image, includingRejectOrange: true), 1, "agent frame \(frame)")
         }
 
         let vision = try fixture("vision-pipeline")
@@ -167,7 +167,7 @@ final class MLDesignReviewTests: XCTestCase {
     }
 
     /// Count disconnected amber regions. Eight-neighbor traversal includes rounded corners.
-    private func amberComponents(_ image: CGImage) throws -> Int {
+    private func amberComponents(_ image: CGImage, includingRejectOrange: Bool = false) throws -> Int {
         let bytes = try XCTUnwrap(image.dataProvider?.data) as Data
         var amber: Set<Int> = []
         let width = image.width
@@ -176,7 +176,9 @@ final class MLDesignReviewTests: XCTestCase {
             for x in 0..<width {
                 let start = row + x * 4
                 let red = bytes[start], green = bytes[start + 1], blue = bytes[start + 2]
-                if red > 213, (150...212).contains(green), blue < 68 { amber.insert(y * width + x) }
+                let focus = red > 213 && (150...212).contains(green) && blue < 68
+                let reject = includingRejectOrange && red > 218 && (105...149).contains(green) && blue < 45
+                if focus || reject { amber.insert(y * width + x) }
             }
         }
         var count = 0
@@ -196,6 +198,40 @@ final class MLDesignReviewTests: XCTestCase {
             }
         }
         return count
+    }
+
+    func testFooterBandsStayClearAndScopeFitsItsSingleLine() throws {
+        let agent = try fixture("agent-loop")
+        let vision = try fixture("vision-pipeline")
+        let scope = "Simplified attention · illustrative scores"
+        let layouts: [(MGMLSize, MGMLComposition)] = [
+            (.portrait, .fullFrame), (.landscape, .fullFrame), (.landscape, .rightColumn),
+        ]
+        for (size, composition) in layouts {
+            for document in [agent, vision] {
+                let board = try MLBoard(size: size, theme: .studio, transparent: true, composition: composition)
+                let chip = board.scopeChip(scope)
+                let text = board.textWidth(scope, size: board.smallText, face: .mono)
+                XCTAssertLessThanOrEqual(text, chip.width - 32 * board.unit)
+                XCTAssertLessThanOrEqual(chip.maxX, board.headerArea.maxX)
+                let item = try XCTUnwrap(document.items.first)
+                switch item.content {
+                case .agent(let state): board.agent(state)
+                case .vision(let state): board.vision(state, frame: document.frameCount - 1)
+                default: return XCTFail("Unexpected footer fixture")
+                }
+                let gap = try XCTUnwrap(board.footerClearanceBand)
+                let image = try XCTUnwrap(board.context.makeImage())
+                let bytes = try XCTUnwrap(image.dataProvider?.data) as Data
+                let scale = Double(min(size.width, size.height)) / MLStyle.shortSide
+                // Skip the antialiased boundary pixel of each adjacent area.
+                let start = Int((gap.lowerBound * scale).rounded(.up)) + 1
+                let end = Int((gap.upperBound * scale).rounded(.down)) - 1
+                XCTAssertGreaterThan(end, start)
+                let sample = bytes[(start * image.bytesPerRow)..<(end * image.bytesPerRow)]
+                XCTAssertTrue(sample.allSatisfy { $0 == 0 }, "Diagram and footer must be separated")
+            }
+        }
     }
 
     private func assertScopeClearance(_ image: CGImage, size: MGMLSize, composition: MGMLComposition,
