@@ -1263,7 +1263,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidParser.swift",
-      "sha256": "e4fce782033ee493586b34b304bb0e4f363442319e6ff565bdaea737f7da72dc"
+      "sha256": "d7224019db18f8938e87f4374589e89fd5c5be704bdc05d0b69c3cb49c44bafc"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPoses.swift",

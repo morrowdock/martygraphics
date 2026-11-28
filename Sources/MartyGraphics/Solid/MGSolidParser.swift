@@ -656,37 +656,7 @@ public enum MGSolidParser {
             }
         }
 
-        // Constraints.
-        var meshes: [Mesh] = [], fixed: [String] = []
-        if let c = o["constraints"] {
-            guard case .array(let list) = c else { throw MGSolidIssue("constraints.count") }
-            if let l = countDetail("constraints", list.count, 0...MGSolidLimits.constraints) { throw MGSolidIssue("constraints.count", limit: l) }
-            for entry in list {
-                guard case .object(let co) = entry, co.count == 1, let (kind, body) = co.first else { throw MGSolidIssue("constraint.object") }
-                switch kind {
-                case "fixed":
-                    guard case .string(let id) = body else { throw MGSolidIssue("constraint.fixed") }
-                    fixed += try expand(id, "constraint.fixed")
-                case "gearMesh":
-                    guard case .object(let g) = body else { throw MGSolidIssue("constraint.gearMesh") }
-                    try closed(g, ["a", "b"], ["a", "b", "carrier"], "constraint.gearMesh")
-                    guard case .string(let a)? = g["a"], case .string(let b)? = g["b"] else { throw MGSolidIssue("constraint.gearMesh.ref") }
-                    var carrier: String?
-                    if let cv = g["carrier"] {
-                        guard case .string(let cid) = cv, byID[cid] != nil else { throw MGSolidIssue("constraint.gearMesh.carrier") }
-                        carrier = cid
-                    }
-                    let la = try expand(a, "constraint.gearMesh.a"), lb = try expand(b, "constraint.gearMesh.b")
-                    let pairs: [(String, String)]
-                    if la.count == lb.count { pairs = Array(zip(la, lb)) }
-                    else if la.count == 1 { pairs = lb.map { (la[0], $0) } }
-                    else if lb.count == 1 { pairs = la.map { ($0, lb[0]) } }
-                    else { throw MGSolidIssue("constraint.gearMesh.repeat") }
-                    for (x, y) in pairs { meshes.append(Mesh(a: x, b: y, carrier: carrier)) }
-                default: throw MGSolidIssue("constraint.unknown.\(token(kind))")
-                }
-            }
-        }
+        let (meshes, fixed) = try meshConstraints(o["constraints"], byID: byID, expand: expand)
 
         // Rest pose (all joints 0, explode 0): frames used for mesh geometry checks.
         let restAssembly = MGAssembly(name: title, parts: parts.map {
@@ -699,39 +669,9 @@ public enum MGSolidParser {
             return (rest.world[id] ?? .identity).applyVector(axis).normalized
         }
 
-        // Explicit drives.
-        var drives: [String: MGDrive] = [:]
-        var inputs: [String: Double] = [:]
-        for p in parts {
-            guard let d = p.drive else { continue }
-            guard p.joint != .fixed else { throw MGSolidIssue("part.drive.joint", part: p.id) }
-            guard case .object(let dobj) = d, dobj.count == 1, let (kind, body) = dobj.first else { throw MGSolidIssue("part.drive", part: p.id) }
-            switch kind {
-            case "input":
-                inputs[p.id] = try num(body, -1000...1000, "part.drive.input")
-            case "follow":
-                guard case .object(let f) = body else { throw MGSolidIssue("part.drive.follow", part: p.id) }
-                try closed(f, ["source", "ratio"], ["source", "ratio"], "part.drive.follow")
-                guard case .string(let s)? = f["source"], s != p.id else { throw MGSolidIssue("part.drive.follow.source", part: p.id) }
-                guard byID[s] != nil else { throw MGSolidIssue("ref.unknown.\(token(s))", part: p.id) }
-                drives[p.id] = .follow(source: s, ratio: try num(f["ratio"], -1000...1000, "part.drive.follow.ratio"), offset: 0)
-            case "crankSlider", "crankRod":
-                guard case .object(let f) = body else { throw MGSolidIssue("part.drive.\(kind)", part: p.id) }
-                try closed(f, ["crank", "radius", "rod"], ["crank", "radius", "rod"], "part.drive.\(kind)")
-                guard case .string(let s)? = f["crank"], s != p.id else { throw MGSolidIssue("part.drive.\(kind).crank", part: p.id) }
-                guard byID[s] != nil else { throw MGSolidIssue("ref.unknown.\(token(s))", part: p.id) }
-                let r = try num(f["radius"], MGSolidLimits.length, "part.drive.\(kind).radius")
-                let l = try num(f["rod"], MGSolidLimits.length, "part.drive.\(kind).rod")
-                guard l > r else { throw MGSolidIssue("part.drive.\(kind).rod", part: p.id) }
-                if kind == "crankSlider" {
-                    guard case .prismatic = p.joint else { throw MGSolidIssue("part.drive.crankSlider.joint", part: p.id) }
-                    drives[p.id] = .crankSlider(crank: s, crankRadius: r, rodLength: l, offset: 0)
-                } else {
-                    drives[p.id] = .crankRod(crank: s, crankRadius: r, rodLength: l)
-                }
-            default: throw MGSolidIssue("part.drive.unknown.\(token(kind))", part: p.id)
-            }
-        }
+        let authoredMotion = try explicitDrives(parts, byID: byID)
+        var drives = authoredMotion.drives
+        let inputs = authoredMotion.inputs
 
         let (meshAxis, meshTerms) = try checkMeshGeometry(
             meshes, gears: gears, byID: byID, fixed: fixed, drives: drives, rest: rest,
@@ -772,30 +712,10 @@ public enum MGSolidParser {
             if let b = budgetIssue(triangles, vertices) { throw b }
         }
 
-        // Meshes (reused when the shape list is unchanged). A gear without a joint keeps its tooth phase in its shape.
-        var assemblyParts: [MGPart] = []
-        var shapes: [String: [MGShapeSpec]] = [:]
-        for p in parts {
-            var list = p.shapes
-            if p.joint == .fixed, let phase = knob[p.id], phase != 0,
-               let i = list.firstIndex(where: { $0.kind == "gear" || $0.kind == "ringGear" }) {
-                let s = list[i]
-                list[i] = MGShapeSpec(kind: s.kind, fields: s.fields, offset: s.offset * .rotation(axis: .unitZ, angle: phase))
-                gears[p.id]?.local = list[i].offset
-            }
-            shapes[p.id] = list
-            let mesh: MGMesh
-            if let prev = previous, prev.shapes[p.id] == list, let old = prev.assembly.part(p.id) { mesh = old.mesh }
-            else { mesh = MGMesh.merged(list.map { $0.mesh() }) }
-            assemblyParts.append(MGPart(id: p.id, name: p.name, mesh: mesh, material: p.material, placement: p.placement, parent: p.parent,
-                                        joint: p.joint, drive: drives[p.id], explode: p.explode, explodeWindow: p.window, creaseAngle: p.crease,
-                                        opacity: p.opacity, emission: p.emission))
-        }
-        let pairs = meshes.enumerated().map { k, m in
-            MGGearPair(a: m.a, b: m.b, teethA: gears[m.a]!.teeth, teethB: gears[m.b]!.teeth, isInternal: gears[m.a]!.ring != nil,
-                       carrier: m.carrier, axis: meshAxis[k])
-        }
-        let assembly = MGAssembly(name: title, parts: assemblyParts, gearPairs: pairs)
+        let (assembly, shapes) = buildAssembly(
+            title, parts: parts, previous: previous, knob: knob, drives: drives,
+            meshes: meshes, meshAxis: meshAxis, gears: &gears)
+
         if let issue = assembly.validate().first { throw MGSolidIssue(issue == "drive cycle" ? "part.drive.cycle" : "assembly.invalid") }
         try MGSolidSections.compile(&steps, assembly, defaults: defaults, budget: (triangles, vertices), shapes: shapes, previous: previous)
 
@@ -848,6 +768,111 @@ public enum MGSolidParser {
     private struct Mesh { var a: String, b: String, carrier: String? }
 
     private typealias MeshTerms = (a: [(String, Double)], b: [(String, Double)])
+
+    private static func meshConstraints(
+        _ constraints: MGJSON?, byID: [String: RawPart], expand: (String, String) throws -> [String]
+    ) throws -> ([Mesh], [String]) {
+        var meshes: [Mesh] = [], fixed: [String] = []
+        if let c = constraints {
+            guard case .array(let list) = c else { throw MGSolidIssue("constraints.count") }
+            if let l = countDetail("constraints", list.count, 0...MGSolidLimits.constraints) { throw MGSolidIssue("constraints.count", limit: l) }
+            for entry in list {
+                guard case .object(let co) = entry, co.count == 1, let (kind, body) = co.first else { throw MGSolidIssue("constraint.object") }
+                switch kind {
+                case "fixed":
+                    guard case .string(let id) = body else { throw MGSolidIssue("constraint.fixed") }
+                    fixed += try expand(id, "constraint.fixed")
+                case "gearMesh":
+                    guard case .object(let g) = body else { throw MGSolidIssue("constraint.gearMesh") }
+                    try closed(g, ["a", "b"], ["a", "b", "carrier"], "constraint.gearMesh")
+                    guard case .string(let a)? = g["a"], case .string(let b)? = g["b"] else { throw MGSolidIssue("constraint.gearMesh.ref") }
+                    var carrier: String?
+                    if let cv = g["carrier"] {
+                        guard case .string(let cid) = cv, byID[cid] != nil else { throw MGSolidIssue("constraint.gearMesh.carrier") }
+                        carrier = cid
+                    }
+                    let la = try expand(a, "constraint.gearMesh.a"), lb = try expand(b, "constraint.gearMesh.b")
+                    let pairs: [(String, String)]
+                    if la.count == lb.count { pairs = Array(zip(la, lb)) }
+                    else if la.count == 1 { pairs = lb.map { (la[0], $0) } }
+                    else if lb.count == 1 { pairs = la.map { ($0, lb[0]) } }
+                    else { throw MGSolidIssue("constraint.gearMesh.repeat") }
+                    for (x, y) in pairs { meshes.append(Mesh(a: x, b: y, carrier: carrier)) }
+                default: throw MGSolidIssue("constraint.unknown.\(token(kind))")
+                }
+            }
+        }
+        return (meshes, fixed)
+    }
+
+    private static func explicitDrives(
+        _ parts: [RawPart], byID: [String: RawPart]
+    ) throws -> (drives: [String: MGDrive], inputs: [String: Double]) {
+        var drives: [String: MGDrive] = [:]
+        var inputs: [String: Double] = [:]
+        for p in parts {
+            guard let d = p.drive else { continue }
+            guard p.joint != .fixed else { throw MGSolidIssue("part.drive.joint", part: p.id) }
+            guard case .object(let dobj) = d, dobj.count == 1, let (kind, body) = dobj.first else { throw MGSolidIssue("part.drive", part: p.id) }
+            switch kind {
+            case "input":
+                inputs[p.id] = try num(body, -1000...1000, "part.drive.input")
+            case "follow":
+                guard case .object(let f) = body else { throw MGSolidIssue("part.drive.follow", part: p.id) }
+                try closed(f, ["source", "ratio"], ["source", "ratio"], "part.drive.follow")
+                guard case .string(let s)? = f["source"], s != p.id else { throw MGSolidIssue("part.drive.follow.source", part: p.id) }
+                guard byID[s] != nil else { throw MGSolidIssue("ref.unknown.\(token(s))", part: p.id) }
+                drives[p.id] = .follow(source: s, ratio: try num(f["ratio"], -1000...1000, "part.drive.follow.ratio"), offset: 0)
+            case "crankSlider", "crankRod":
+                guard case .object(let f) = body else { throw MGSolidIssue("part.drive.\(kind)", part: p.id) }
+                try closed(f, ["crank", "radius", "rod"], ["crank", "radius", "rod"], "part.drive.\(kind)")
+                guard case .string(let s)? = f["crank"], s != p.id else { throw MGSolidIssue("part.drive.\(kind).crank", part: p.id) }
+                guard byID[s] != nil else { throw MGSolidIssue("ref.unknown.\(token(s))", part: p.id) }
+                let r = try num(f["radius"], MGSolidLimits.length, "part.drive.\(kind).radius")
+                let l = try num(f["rod"], MGSolidLimits.length, "part.drive.\(kind).rod")
+                guard l > r else { throw MGSolidIssue("part.drive.\(kind).rod", part: p.id) }
+                if kind == "crankSlider" {
+                    guard case .prismatic = p.joint else { throw MGSolidIssue("part.drive.crankSlider.joint", part: p.id) }
+                    drives[p.id] = .crankSlider(crank: s, crankRadius: r, rodLength: l, offset: 0)
+                } else {
+                    drives[p.id] = .crankRod(crank: s, crankRadius: r, rodLength: l)
+                }
+            default: throw MGSolidIssue("part.drive.unknown.\(token(kind))", part: p.id)
+            }
+        }
+        return (drives, inputs)
+    }
+
+    private static func buildAssembly(
+        _ title: String, parts: [RawPart], previous: MGSolidDocument?, knob: [String: Double],
+        drives: [String: MGDrive], meshes: [Mesh], meshAxis: [Int: MGVec3], gears: inout [String: MGSolidGear]
+    ) -> (MGAssembly, [String: [MGShapeSpec]]) {
+        // Meshes (reused when the shape list is unchanged). A gear without a joint keeps its tooth phase in its shape.
+        var assemblyParts: [MGPart] = []
+        var shapes: [String: [MGShapeSpec]] = [:]
+        for p in parts {
+            var list = p.shapes
+            if p.joint == .fixed, let phase = knob[p.id], phase != 0,
+               let i = list.firstIndex(where: { $0.kind == "gear" || $0.kind == "ringGear" }) {
+                let s = list[i]
+                list[i] = MGShapeSpec(kind: s.kind, fields: s.fields, offset: s.offset * .rotation(axis: .unitZ, angle: phase))
+                gears[p.id]?.local = list[i].offset
+            }
+            shapes[p.id] = list
+            let mesh: MGMesh
+            if let prev = previous, prev.shapes[p.id] == list, let old = prev.assembly.part(p.id) { mesh = old.mesh }
+            else { mesh = MGMesh.merged(list.map { $0.mesh() }) }
+            assemblyParts.append(MGPart(id: p.id, name: p.name, mesh: mesh, material: p.material, placement: p.placement, parent: p.parent,
+                                        joint: p.joint, drive: drives[p.id], explode: p.explode, explodeWindow: p.window, creaseAngle: p.crease,
+                                        opacity: p.opacity, emission: p.emission))
+        }
+        let pairs = meshes.enumerated().map { k, m in
+            MGGearPair(a: m.a, b: m.b, teethA: gears[m.a]!.teeth, teethB: gears[m.b]!.teeth, isInternal: gears[m.a]!.ring != nil,
+                       carrier: m.carrier, axis: meshAxis[k])
+        }
+        let assembly = MGAssembly(name: title, parts: assemblyParts, gearPairs: pairs)
+        return (assembly, shapes)
+    }
 
     private static func checkMeshGeometry(
         _ meshes: [Mesh], gears: [String: MGSolidGear], byID: [String: RawPart], fixed: [String],
