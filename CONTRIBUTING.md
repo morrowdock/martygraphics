@@ -46,11 +46,15 @@ with numeric literals in a test assertion) can take the type checker a long time
   the build exits 0. A line with the target text in a location format the scanner does not know is reported as
   unparsed; it is a warning now and fails the step when enforcing, so a format change cannot pass as zero hits.
 - Threshold: 200ms per expression or function body (`TYPECHECK_MS`). The #108-class expressions ran until the
-  compiler gave up, far above 200ms, so the guard should see them while they are still only slow. 200ms is not
-  measured on hosted runners yet (no Mac was used), and Linux cannot build the full package (`simd`, SwiftUI).
-- Plan: collect the reported times from a few hosted runs of `main` and of PRs. Then set `TYPECHECK_MS` above the
-  slowest current site with headroom for runner noise, and set `TYPECHECK_ENFORCE` to `"true"`. Lower the value as
-  slow sites are fixed. Do not raise it to pass a new hit; fix the hit.
+  compiler gave up, far above 200ms, so the guard should see them while they are still only slow. Linux cannot build
+  the full package (`simd`, SwiftUI), so only hosted runs measure it.
+- Baseline: the first hosted run (CI run 46175934369 on PR #117, whose Swift sources are the same as `main` at
+  216fa2b) reported 14 sites over 200ms. The slowest were `MGSolidReasons.swift:268` (1408ms),
+  `AnnotationLayoutTests.swift:475` (1126ms) and `:483` (1073ms); the others were 204–493ms. One run is not a stable
+  baseline; hosted times vary from run to run.
+- Plan: fix those sites first, collect the reported times from a few more hosted runs, then set `TYPECHECK_MS` above
+  the slowest remaining site with headroom for runner noise and set `TYPECHECK_ENFORCE` to `"true"`. Until then the
+  guard stays report-only. Lower the value as slow sites are fixed. Do not raise it to pass a new hit; fix the hit.
 - How to fix a hit: split the expression into typed `let` steps, so each step has one known type. For example,
   instead of `XCTAssertEqual(a * 2 + b * 0.5 - c / 3, d, accuracy: 1e-6)` with `Float` values, write
   `let twoA: Float = a * 2`, `let halfB: Float = b * 0.5`, `let thirdC: Float = c / 3` and

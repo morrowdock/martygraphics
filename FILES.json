@@ -35,7 +35,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "e32fa061b5b80deb41d387939425c3ec250db9250a5d49d4babf6c8ae3538bb1"
+      "sha256": "99c7e09ad42215372e054de5c933ec5d0e5b875cc37d260b81556dba6dd9a46b"
     },
     {
       "path": ".github/workflows/design-review.yml",
@@ -59,7 +59,7 @@
     },
     {
       "path": "CONTRIBUTING.md",
-      "sha256": "2f767be34fdbebda5de6353bc4f27bbafaf5983a7476b6d2b88e6cb4007b4156"
+      "sha256": "2e6b736196e85c48d5fcbf6ea51fc83b7f57eae31c33a28bb6d31a7ad02f4dca"
     },
     {
       "path": "DCO",

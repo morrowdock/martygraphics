@@ -198,6 +198,10 @@ jobs:
           diag = re.compile(r"^(?P<file>.+):(?P<line>[0-9]+):(?P<col>[0-9]+): (?P<sev>warning|error): (?P<msg>.*)$")
           slow = re.compile(r"took ([0-9]+)ms to type-check")
           GAVE_UP = "unable to type-check"
+          # Swift's source excerpt under each diagnostic: "268 |   code" and
+          # "    |   `- warning: ..." (a gutter repeat of the line above). Ignored;
+          # the located diagnostic line carries the hit.
+          excerpt = re.compile(r"^ *[0-9]* *\|")
           # "##[" is also broken up, in case the legacy parser reads an annotation line.
           def data(s): return s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A").replace("##[", "# #[")
           def prop(s): return data(s).replace(":", "%3A").replace(",", "%2C")
@@ -205,7 +209,7 @@ jobs:
           with open(log, encoding="utf-8", errors="replace", newline="\n") as f:
               for raw in f:
                   text = raw.rstrip("\n").rstrip("\r")
-                  if not (slow.search(text) or GAVE_UP in text):
+                  if not (slow.search(text) or GAVE_UP in text) or excerpt.match(text):
                       continue
                   m = diag.match(text)
                   t = slow.search(m["msg"]) if m else None
