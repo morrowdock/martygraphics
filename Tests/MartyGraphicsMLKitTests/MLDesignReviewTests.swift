@@ -95,6 +95,77 @@ final class MLDesignReviewTests: XCTestCase {
         }
     }
 
+    func testAgentAndStagedVisionEachUseOneAmberFocus() throws {
+        let agent = try fixture("agent-loop")
+        for frame in [0, agent.frameCount - 1] {
+            let image = try agent.frame(frame, size: .landscape, theme: .studio, transparent: true)
+            XCTAssertEqual(try amberComponents(image), 1, "agent frame \(frame)")
+        }
+
+        let vision = try fixture("vision-pipeline")
+        let plain = try vision.frame(9, size: .landscape, theme: .studio, transparent: true)
+        XCTAssertEqual(try amberComponents(plain), 0)
+        let staged = try fixture("vision-pipeline") { $0["stageFocus"] = true }
+        // Nine frames into each stage the outline reaches full opacity.
+        for frame in [9, 49, 89] {
+            let image = try staged.frame(frame, size: .landscape, theme: .studio, transparent: true)
+            XCTAssertEqual(try amberComponents(image), 1, "vision frame \(frame)")
+        }
+    }
+
+    func testAttentionCutoffTiesKeepRowOrderAndRenderTheOverflowNote() throws {
+        let document = try fixture("attention") {
+            $0["scores"] = [2, 1, 0, 0, 0] + Array(repeating: -1, count: 10)
+        }
+        let actual = try document.frame(document.frameCount - 1, size: .landscape, theme: .studio, transparent: true)
+        let expected = try MLBoard(size: .landscape, theme: .studio, transparent: true)
+        let unit = expected.unit
+        let x = expected.panel.minX + expected.panel.width * 0.60 + 20 * unit
+        let y = expected.panel.minY + 120 * unit
+        let width = expected.panel.maxX - x - 12 * unit
+        let rows = [
+            "1  Row 1, col 1  44.02%", "2  Row 1, col 2  16.19%",
+            "3  Row 1, col 3  5.96%", "and 2 more tied",
+        ]
+        // Render the expected labels independently, in the summary region only.
+        for (index, label) in rows.enumerated() {
+            let centerY = y + (57 + Double(index) * 40) * unit
+            expected.text(label, x: x, y: centerY, size: expected.smallText, maxWidth: width,
+                          face: .mono, alignment: .left)
+        }
+        let reference = try XCTUnwrap(expected.context.makeImage())
+        let scale = Double(actual.height) / MLStyle.shortSide
+        let left = Int((x * scale).rounded(.down))
+        let top = Int(((y + 38 * unit) * scale).rounded(.down))
+        let bottom = Int(((y + 200 * unit) * scale).rounded(.up))
+        func readout(_ image: CGImage) throws -> Data {
+            let pixels = try XCTUnwrap(image.dataProvider?.data) as Data
+            var result = Data()
+            for row in top..<bottom {
+                let start = row * image.bytesPerRow + left * 4
+                let end = row * image.bytesPerRow + image.width * 4
+                result.append(pixels[start..<end])
+            }
+            return result
+        }
+        let referencePixels = try readout(reference)
+        XCTAssertTrue(referencePixels.contains(where: { $0 > 0 }))
+        XCTAssertTrue(try readout(actual) == referencePixels, "the rendered readout must preserve row order and include the tie note")
+    }
+
+    private func fixture(_ name: String, edit: ((inout [String: Any]) -> Void)? = nil) throws -> MGMLDocument {
+        let source = fixtures.appendingPathComponent("ml-\(name).json")
+        let original = try Data(contentsOf: source)
+        guard let edit else { return try MGMLKit.check(data: original, mlKit: true).get() }
+        var root = try XCTUnwrap(JSONSerialization.jsonObject(with: original) as? [String: Any])
+        var items = try XCTUnwrap(root["items"] as? [[String: Any]])
+        XCTAssertEqual(items.count, 1)
+        edit(&items[0])
+        root["items"] = items
+        let data = try JSONSerialization.data(withJSONObject: root)
+        return try MGMLKit.check(data: data, mlKit: true).get()
+    }
+
     /// Count disconnected amber regions. Eight-neighbor traversal includes rounded corners.
     private func amberComponents(_ image: CGImage) throws -> Int {
         let bytes = try XCTUnwrap(image.dataProvider?.data) as Data
