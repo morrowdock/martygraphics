@@ -113,11 +113,11 @@ extension MLBoard {
         foot(vision.projectorLabel ?? "Maps to token space", in: upper[3], offset: 20)
 
         let visual = "\(vision.patchCount) visual tokens · illustrative grouping"
-        let available = joined.width - 24
+        let joinedAvailable = joined.width - 24
         let tokenWidth = tokenGroupWidth(vision.textTokens)
-        let sideBySide = snake && tokenWidth <= available * 0.47
+        let sideBySide = snake && tokenWidth <= joinedAvailable * 0.47
         let visualWidth = ceil(textWidth(visual, size: MLStyle.detail, face: .mono)) + 44 / 1.5
-        let chipWidth = min(visualWidth, sideBySide ? available - tokenWidth - 8 : available)
+        let chipWidth = min(visualWidth, sideBySide ? joinedAvailable - tokenWidth - 8 : joinedAvailable)
         let chipX = sideBySide ? joined.midX - (chipWidth + 8 + tokenWidth) / 2 : joined.midX - chipWidth / 2
         let chipY = joined.minY + (sideBySide ? 48 : 44)
         let chip = CGRect(x: chipX, y: chipY, width: chipWidth, height: MLStyle.tokenHeight)
@@ -125,7 +125,7 @@ extension MLBoard {
         text(visual, x: chip.midX, y: chip.midY, size: MLStyle.detail, maxWidth: chip.width - 44 / 1.5, face: .mono, lineSpacing: 0.94)
         let joinedTokens = CGRect(x: sideBySide ? chip.maxX + 8 : joined.minX + 12,
                                   y: sideBySide ? chipY : chip.maxY + 8,
-                                  width: sideBySide ? tokenWidth : available, height: MLStyle.tokenHeight)
+                                  width: sideBySide ? tokenWidth : joinedAvailable, height: MLStyle.tokenHeight)
         let tokenHeight = tokens(vision.textTokens, in: joinedTokens, role: .teal)
         foot("Text tokens follow visual tokens", in: joined,
              offset: min(20, joined.maxY - joinedTokens.minY - tokenHeight - 12))
