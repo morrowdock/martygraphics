@@ -39,7 +39,7 @@
     },
     {
       "path": ".github/workflows/design-review.yml",
-      "sha256": "e1c4327ea76cd6715ee21dcd9101d305f09338934695758295c22fee2352375f"
+      "sha256": "a34c9e4ebd37ff15d8b443abe97cbce82a7aeb62daf962979adbbd27590ebb8b"
     },
     {
       "path": ".github/workflows/showcase.yml",
@@ -51,7 +51,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "7c12c5072d5784f6b3cdf559e7b459006b279f78d589456b52f9447e0c069b3b"
+      "sha256": "a95cc7902786f34df3197a31c988132f0f10c166b8ca10c6ee25ff9a9f1f0aba"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1327,7 +1327,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLDrawItems.swift",
-      "sha256": "b640d06f7515c7f5c224963b2a13183caf5502ef261147ec5deb9182ef7e31b3"
+      "sha256": "5081a1b7966169bf9e0d309c013b19c505027fc349a942cdc5fe4ae24477840b"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLExport.swift",
@@ -1343,7 +1343,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLRendering.swift",
-      "sha256": "0ee2e6572215653eeb0311f6e3ce25a5a45de59a775e0541a8db38a7b7984f8d"
+      "sha256": "284d693f385d8e34fcf3456ec4649b98b28ed6eb8c299793b8ae5eb9db60bbf3"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLVision.swift",
@@ -1355,7 +1355,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MLAttentionBoard.swift",
-      "sha256": "44e906bce1ed4cacab095a0c1d3ba77b6cbc0beb7a3870c68a9adfa99a107f95"
+      "sha256": "98be80bfae8715ea47b4563f1a84434af8cd2ada78cf9837efd70fe7b969e788"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MLGeneration.swift",
@@ -1363,7 +1363,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MLGenerationBoard.swift",
-      "sha256": "4804669b66c7174c8c4a45297593e28cb9b9468b10ed1ed11e01906333619ecc"
+      "sha256": "eec76cd0b369bcbcf413eb83eb7faa1def058dd7fcd7ffa92a8875fb87e04c4d"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MLMeaningBoard.swift",
@@ -1407,15 +1407,15 @@
     },
     {
       "path": "Tests/MartyGraphicsMLKitTests/MLDesignReviewTests.swift",
-      "sha256": "bbedbad462abcfeaf00f37e099858894c7c333004e9754ff301da68a63b58f76"
+      "sha256": "817d868aadd0356f9afa61abe7900501b67a0061bc039b993ee6249bc7c00448"
     },
     {
       "path": "Tests/MartyGraphicsMLKitTests/MLKitTests.swift",
-      "sha256": "44c192df024e1aec2ea0487a52b0149462d1ac13a77b7fba879a379eed0b827a"
+      "sha256": "876e416aa32068be2c1c98480f54b8fdaea5c2ef9b4ec1c34359648f38f66046"
     },
     {
       "path": "Tests/MartyGraphicsMLKitTests/MLKitV2Tests.swift",
-      "sha256": "2d49d0060af7b0b24731d147f19a47c460ef7e186c01b1bffda527114a6fc60c"
+      "sha256": "dc6f1b29723674f80738ca8f34b2575d49aa6fe1386010f1061a9051cbffb01c"
     },
     {
       "path": "Tests/MartyGraphicsMLKitTests/MLRepairHintCorpusTests.swift",
@@ -2599,7 +2599,7 @@
     },
     {
       "path": "docs/VISUAL-STYLE.md",
-      "sha256": "f1ecc163cd4eba90d06982b8b48923f714e65574f48d9289bad399dde104d0bd"
+      "sha256": "bd8e0b2e921677278efb1b2d1992a5663ba553972326542ef866aeb6c1bed8c0"
     },
     {
       "path": "docs/assets/STUDIO-RERENDER.md",

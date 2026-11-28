@@ -149,9 +149,9 @@ final class MLKitTests: XCTestCase {
         XCTAssertEqual(settled.values, settled.stage.probabilities)
 
         let document = try MGMLKit.check(data: data([input]), mlKit: true).get()
-        let before = try document.frame(start - 1, size: .portrait)
-        let during = try document.frame(start + MLProbabilities.transitionFrames / 2, size: .portrait)
-        let after = try document.frame(start + MLProbabilities.transitionFrames - 1, size: .portrait)
+        let before = try document.frame(start - 1, size: .portrait, theme: .mlClassic)
+        let during = try document.frame(start + MLProbabilities.transitionFrames / 2, size: .portrait, theme: .mlClassic)
+        let after = try document.frame(start + MLProbabilities.transitionFrames - 1, size: .portrait, theme: .mlClassic)
         let percentageColumn = CGRect(x: 850, y: 490, width: 166, height: 325)
         func pixels(_ image: CGImage) throws -> Data {
             let crop = try XCTUnwrap(image.cropping(to: percentageColumn))

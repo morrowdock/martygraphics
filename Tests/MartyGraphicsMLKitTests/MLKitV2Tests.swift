@@ -297,8 +297,8 @@ final class MLKitV2Tests: XCTestCase {
         XCTAssertEqual(document.frameCount, 180)
         guard case .vision(let vision) = document.items[0].content else { return XCTFail("Expected vision") }
         XCTAssertEqual([0, 40, 80, 120].compactMap { vision.focus(at: $0)?.stage }, [0, 1, 2, 3])
-        let first = try document.frame(12, size: .landscape, transparent: true, composition: .rightColumn)
-        let second = try document.frame(52, size: .landscape, transparent: true, composition: .rightColumn)
+        let first = try document.frame(12, size: .landscape, theme: .mlClassic, transparent: true, composition: .rightColumn)
+        let second = try document.frame(52, size: .landscape, theme: .mlClassic, transparent: true, composition: .rightColumn)
         XCTAssertNotEqual(try XCTUnwrap(first.dataProvider?.data) as Data,
                           try XCTUnwrap(second.dataProvider?.data) as Data)
         try expect(.visionFocus, base.merging(["stageFocus": "true"]) { _, new in new }, "stageFocus")

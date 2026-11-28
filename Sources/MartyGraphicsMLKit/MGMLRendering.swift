@@ -304,7 +304,7 @@ final class MLBoard {
               lineSpacing: Double = 1.12) {
         let face = face ?? (size >= MLStyle.heading ? .heading : .label)
         let naturalWidth = textWidth(label, size: size, face: face, tracking: tracking)
-        let minimum = modern == nil ? MLStyle.minimumText : 28 * unit
+        let minimum = modern == nil ? MLStyle.minimumText : smallText
         let fittedSize = max(minimum, size * min(1, maxWidth / max(1, naturalWidth)))
         let content = attributed(label, size: fittedSize, face: face, color: modern != nil ? ink : (color ?? ink), tracking: tracking)
         let typesetter = CTTypesetterCreateWithAttributedString(content)
@@ -341,10 +341,11 @@ final class MLBoard {
         }
     }
 
-    func card(_ rect: CGRect, role: MGColorRole = .accent, emphasized: Bool = false, radius: Double = MLStyle.radius, review: Bool = false) {
+    func card(_ rect: CGRect, role: MGColorRole = .accent, emphasized: Bool = false, focused: Bool = false, radius: Double = MLStyle.radius, review: Bool = false) {
         if modern != nil {
             fill(rect, color: surface, radius: radius)
-            stroke(rect, color: emphasized ? highlight : rule, width: 2 * unit, radius: radius)
+            let outline = focused ? highlight : emphasized ? ink : rule
+            stroke(rect, color: outline, width: 2 * unit, radius: radius)
             return
         }
         let tint = color(role)
@@ -363,6 +364,7 @@ final class MLBoard {
         context.strokePath()
     }
 
+    var smallText: Double { (size == .landscape ? 30 : 28) * unit }
     var scopeTop: Double { headerArea.minY + 66 * unit }
     var scopeHeight: Double { 44 * unit }
     var scopeClearance: Double { 24 * unit }
@@ -377,7 +379,7 @@ final class MLBoard {
         context.restoreGState()
 
         let padding = 16 * unit
-        let size = 28 * unit
+        let size = smallText
         let width = min(area.width, ceil(textWidth(scope, size: size, face: .mono)) + 2 * padding)
         let chip = CGRect(x: area.minX + unit, y: scopeTop, width: width - unit, height: scopeHeight)
         fill(chip, color: surface, radius: scopeHeight / 2)

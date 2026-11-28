@@ -6,6 +6,7 @@ extension MLBoard {
         let token: String
         let width: Double
         let generated: Bool
+        let newest: Bool
     }
 
     func generation(_ item: MLGeneration, frame: Int) {
@@ -52,7 +53,9 @@ extension MLBoard {
                 rows.append([])
                 used = 0
             }
-            rows[rows.count - 1].append(GenerationChip(token: token, width: width, generated: index >= promptCount))
+            let generated = index >= promptCount
+            let newest = generated && index == strip.count - 1
+            rows[rows.count - 1].append(GenerationChip(token: token, width: width, generated: generated, newest: newest))
             used += used > 0 ? gap + width : width
         }
         let height = rows.count > 5 ? 27.0 : 34.0
@@ -63,7 +66,7 @@ extension MLBoard {
             let y = top + Double(index) * pitch
             for chip in row {
                 let box = CGRect(x: x, y: y, width: chip.width, height: height)
-                card(box, role: chip.generated ? .good : .teal, emphasized: chip.generated, radius: 8)
+                card(box, role: chip.generated ? .good : .teal, emphasized: chip.generated, focused: chip.newest, radius: 8)
                 text(chip.token, x: box.midX, y: box.midY, size: MLStyle.detail, maxWidth: chip.width - 12)
                 x += chip.width + gap
             }

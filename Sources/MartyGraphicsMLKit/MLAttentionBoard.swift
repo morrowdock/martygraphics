@@ -129,7 +129,7 @@ extension MLBoard {
         for (rank, index) in topThree.enumerated() where edge >= 44 * unit {
             let cell = rect(item.targets[index])
             let value = Self.number(weights[index] * 100, precision: "%.1f") + "%"
-            let fontSize = 28 * unit
+            let fontSize = smallText
             let valueWidth = ceil(textWidth(value, size: fontSize, face: .mono)) + 12 * unit
             let hasRoom = valueWidth <= edge - 10 * unit
             let label = hasRoom ? value : String(rank + 1)
@@ -151,7 +151,16 @@ extension MLBoard {
             let percent = Self.number(weights[index] * 100, precision: "%.2f")
             let label = "\(rank + 1)  Row \(cell.row + 1), col \(cell.column + 1)  \(percent)%"
             let y = summaryY + (57 + Double(rank) * 40) * unit
-            text(label, x: summaryX, y: y, size: 28 * unit, maxWidth: summaryWidth, face: .mono, alignment: .left)
+            text(label, x: summaryX, y: y, size: smallText, maxWidth: summaryWidth, face: .mono, alignment: .left)
+        }
+        if let cutoff = topThree.last {
+            let tied = ranked.dropFirst(topThree.count).prefix { weights[$0] == weights[cutoff] }.count
+            if tied > 0 {
+                let note = "and \(tied) more tied"
+                let y = summaryY + 177 * unit
+                text(note, x: summaryX, y: y, size: smallText, maxWidth: summaryWidth,
+                     face: .mono, alignment: .left)
+            }
         }
     }
 

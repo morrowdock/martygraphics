@@ -28,7 +28,7 @@ extension MLBoard {
         let width = (panel.width - (snake ? gap : 3 * gap)) / (snake ? 2 : 4)
         let nominalHeight = (size == .portrait ? 230.0 : narrow ? 170.0 : 320.0) / 1.5
         let rowGap = (narrow ? 40.0 : 48.0) / 1.5
-        let top = panel.minY + 62
+        let top = panel.minY + (modern != nil ? 24 * unit : 62)
         let joinedHeight = 170.0 / 1.5
         let available = (panel.maxY - top - 3 * rowGap - joinedHeight - 100) / 3
         let cardHeight = modern != nil && snake ? min(nominalHeight, available) : nominalHeight
@@ -54,7 +54,13 @@ extension MLBoard {
             card(rect)
             if let focus = vision.focus(at: frame) {
                 let stage = index < 3 ? 0 : index < 5 ? 1 : 2
-                if focus.stage == stage || focus.stage >= 3 {
+                if modern != nil {
+                    let representative = [0, 3, 5, 6][min(focus.stage, 3)]
+                    if index == representative {
+                        let outline = highlight.copy(alpha: focus.accent) ?? highlight
+                        stroke(rect, color: outline, width: 4 * unit, radius: MLStyle.radius)
+                    }
+                } else if focus.stage == stage || focus.stage >= 3 {
                     let tint = color(stage == 0 ? .teal : stage == 1 ? .yellow : .good)
                     let fillColor = tint.copy(alpha: focus.accent * 0.20) ?? tint
                     fill(rect, color: fillColor, radius: MLStyle.radius)
@@ -146,7 +152,11 @@ extension MLBoard {
         let availableWidth = card.width - 20
         let artTop = 40.0 / 1.5 + MLStyle.heading / 2 + 18.0 / 1.5
         let compactGrid = grid && (size == .square || (size == .landscape && panel.width < 900))
-        let availableHeight = compactGrid ? 36 : card.height - artTop - (grid ? (size == .landscape ? 70 : 52) : 32)
+        let originalHeight = compactGrid ? 36 : card.height - artTop - (grid ? (size == .landscape ? 70 : 52) : 32)
+        let availableHeight = modern != nil && card.height < 112
+            ? max(0, min(originalHeight > 0 ? originalHeight : card.height, card.height - artTop - 20))
+            : originalHeight
+        guard availableHeight > 0 else { return }
         let centerX = compactGrid ? card.minX + 52 : card.midX
         let scale = min(availableWidth / Double(vision.columns), availableHeight / Double(vision.rows))
         let width = Double(vision.columns) * scale, height = Double(vision.rows) * scale
@@ -277,7 +287,7 @@ extension MLBoard {
             case .revise: label = "Revise"
             case .stop: label = "Stop"
             }
-            card(rect, role: state == .review ? .warn : .accent, emphasized: state == .stop,
+            card(rect, role: state == .review ? .warn : .accent, emphasized: state == .stop, focused: state == .stop,
                  radius: 20 / 1.5, review: state == .review)
             text(label, x: rect.midX, y: rect.midY, size: MLStyle.heading, maxWidth: rect.width - 12)
         }

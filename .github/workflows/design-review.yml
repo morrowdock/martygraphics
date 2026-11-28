@@ -32,7 +32,7 @@ jobs:
           MG_ML_REVIEW_DIR: ${{ github.workspace }}/design-review/ml
         run: |
           swift test --jobs 2 --filter MLDesignReviewTests/testReviewFramesAndScopeClearance
-          test "$(find design-review/ml -name '*.png' | wc -l | tr -d ' ')" -eq 24
+          test "$(find design-review/ml -name '*.png' | wc -l | tr -d ' ')" -eq 60
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: design-v2-stills

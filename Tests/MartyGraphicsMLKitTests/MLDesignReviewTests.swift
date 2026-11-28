@@ -20,7 +20,7 @@ final class MLDesignReviewTests: XCTestCase {
             ("portrait", .portrait, .fullFrame), ("landscape", .landscape, .fullFrame),
             ("presenter", .landscape, .rightColumn),
         ]
-        let names = ["picture-to-numbers", "attention"]
+        let names = ["picture-to-numbers", "attention", "generation-loop", "agent-loop", "vision-pipeline"]
         for name in names {
             let source = fixtures.appendingPathComponent("ml-\(name).json")
             let document = try MGMLKit.check(data: Data(contentsOf: source), mlKit: true).get()
@@ -61,6 +61,70 @@ final class MLDesignReviewTests: XCTestCase {
         XCTAssertTrue(classicBytes != studioBytes)
         XCTAssertTrue(try bytes(alias) == classicBytes)
         XCTAssertEqual(MGMLKit.report(result), report)
+    }
+
+    func testClassicPictureFramePinsSourcePixelBytesAndPlacement() throws {
+        let source = fixtures.appendingPathComponent("ml-picture-to-numbers.json")
+        let document = try MGMLKit.check(data: Data(contentsOf: source), mlKit: true).get()
+        let image = try document.frame(0, size: .landscape, theme: .mlClassic, transparent: true)
+        let data = try XCTUnwrap(image.dataProvider?.data) as Data
+        // Frame zero paints the ungridded source at the Classic input-image position.
+        let pins: [(Int, Int, [UInt8])] = [
+            (282, 269, [140, 193, 221, 255]),
+            (489, 477, [109, 63, 46, 255]),
+            (569, 492, [193, 128, 79, 255]),
+            (20, 20, [0, 0, 0, 0]),
+        ]
+        for (x, y, expected) in pins {
+            let offset = y * image.bytesPerRow + x * 4
+            XCTAssertEqual(Array(data[offset..<(offset + 4)]), expected, "Classic frame zero at \(x),\(y)")
+        }
+    }
+
+    func testGenerationOnlyHighlightsTheNewestGeneratedToken() throws {
+        let source = fixtures.appendingPathComponent("ml-generation-loop.json")
+        let document = try MGMLKit.check(data: Data(contentsOf: source), mlKit: true).get()
+        guard case .generation(let generation) = document.items.first?.content else { return XCTFail("Missing generation") }
+        XCTAssertGreaterThanOrEqual(generation.steps.count, 2)
+        let frames = (1...generation.steps.count).map { count in
+            MLGeneration.introFrames + count * MLGeneration.stepFrames - 1
+        }
+        for frame in frames {
+            let image = try document.frame(frame, size: .landscape, theme: .studio, transparent: true)
+            XCTAssertEqual(try amberComponents(image), 1, "generation frame \(frame)")
+        }
+    }
+
+    /// Count disconnected amber regions. Eight-neighbor traversal includes rounded corners.
+    private func amberComponents(_ image: CGImage) throws -> Int {
+        let bytes = try XCTUnwrap(image.dataProvider?.data) as Data
+        var amber: Set<Int> = []
+        let width = image.width
+        for y in 0..<image.height {
+            let row = y * image.bytesPerRow
+            for x in 0..<width {
+                let start = row + x * 4
+                let red = bytes[start], green = bytes[start + 1], blue = bytes[start + 2]
+                if red > 213, (150...212).contains(green), blue < 68 { amber.insert(y * width + x) }
+            }
+        }
+        var count = 0
+        while let start = amber.first {
+            count += 1
+            amber.remove(start)
+            var pending = [start]
+            while let pixel = pending.popLast() {
+                let x = pixel % width
+                let y = pixel / width
+                for row in max(0, y - 1)...min(image.height - 1, y + 1) {
+                    for column in max(0, x - 1)...min(width - 1, x + 1) {
+                        let index = row * width + column
+                        if amber.remove(index) != nil { pending.append(index) }
+                    }
+                }
+            }
+        }
+        return count
     }
 
     private func assertScopeClearance(_ image: CGImage, size: MGMLSize, composition: MGMLComposition,
