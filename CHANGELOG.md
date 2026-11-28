@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- Enforced the 200 ms hosted Swift type-check guard after splitting the canvas renderer and Solid gear-mesh compiler into smaller functions.
 - **Visible default change:** ML boards now default to Studio with shared fonts, scope chips and safe areas.
   Select Paper for a light canvas. For the original look, use `theme: .mlClassic`, `MGMLTheme.classic`
   or `--theme classic`. The existing `.mlBoard` alias still selects the original look. Patch and attention boards show tile

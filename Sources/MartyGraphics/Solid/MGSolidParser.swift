@@ -657,7 +657,6 @@ public enum MGSolidParser {
         }
 
         // Constraints.
-        struct Mesh { var a: String, b: String, carrier: String? }
         var meshes: [Mesh] = [], fixed: [String] = []
         if let c = o["constraints"] {
             guard case .array(let list) = c else { throw MGSolidIssue("constraints.count") }
@@ -734,6 +733,127 @@ public enum MGSolidParser {
             }
         }
 
+        let (meshAxis, meshTerms) = try checkMeshGeometry(
+            meshes, gears: gears, byID: byID, fixed: fixed, drives: drives, rest: rest,
+            ancestors: ancestors, gearFrame: gearFrame, jointAxisWorld: jointAxisWorld)
+
+        let knob = try phaseMeshes(meshes, gears: gears, byID: byID, meshAxis: meshAxis, ancestors: ancestors,
+                                   gearFrame: gearFrame, jointAxisWorld: jointAxisWorld)
+
+        let (ratios, sources, ownTiers) = try solveMeshMotion(
+            meshes, gears: gears, meshTerms: meshTerms, fixed: fixed, parts: parts, byID: byID,
+            inputs: inputs, knob: knob, jointAxisWorld: jointAxisWorld, drives: &drives)
+
+        // Steps.
+        var steps: [MGSolidStep] = []
+        if let s = o["steps"] {
+            guard case .array(let list) = s else { throw MGSolidIssue("steps.count") }
+            if let l = countDetail("steps", list.count, 0...MGSolidLimits.steps) { throw MGSolidIssue("steps.count", limit: l) }
+            for (i, entry) in list.enumerated() {
+                // A visibility refusal of one step names the step; a limit detail gets the step's path.
+                do { steps.append(try step(entry, expand, format, grouped: !expansion.generated.isEmpty)) }
+                catch let e as MGSolidIssue where e.visibility != nil { throw MGSolidIssue(e.reason, visibility: e.visibility!.at(i, cause: .step)) }
+                catch let e as MGSolidIssue where e.limit != nil { throw e.prefixed("steps[\(i)].") }
+            }
+        }
+        let showOnly = try MGSolidStepVisibility.check(steps, order: parts.map(\.id))
+        // v2 annotations: parsed and resolved before any mesh is built; their arrow and dimension pieces join the mesh
+        // budget with exact counts.
+        var annotations = MGSolidAnnotations()
+        if format.isV2 {
+            if let a = o["annotations"] {
+                annotations = try MGSolidAnnotations.parse(a, .init(ids: ids, repeated: repeated, aliases: expansion.aliases))
+            }
+            try MGSolidAnnotationEngine.checkVisibility(&annotations, steps, perStep: perStepAnnotations, stepped: steppedAnnotations)
+            // Poses stay exact enough: a document with annotations keeps its default input within 10,000 turns.
+            if !annotations.isEmpty, abs(defaults.input) > MGSolidAnnotationLimits.input { throw MGSolidIssue("annotations.input") }
+            let e = annotations.meshEstimate
+            triangles += e.triangles; vertices += e.vertices
+            if let b = budgetIssue(triangles, vertices) { throw b }
+        }
+
+        // Meshes (reused when the shape list is unchanged). A gear without a joint keeps its tooth phase in its shape.
+        var assemblyParts: [MGPart] = []
+        var shapes: [String: [MGShapeSpec]] = [:]
+        for p in parts {
+            var list = p.shapes
+            if p.joint == .fixed, let phase = knob[p.id], phase != 0,
+               let i = list.firstIndex(where: { $0.kind == "gear" || $0.kind == "ringGear" }) {
+                let s = list[i]
+                list[i] = MGShapeSpec(kind: s.kind, fields: s.fields, offset: s.offset * .rotation(axis: .unitZ, angle: phase))
+                gears[p.id]?.local = list[i].offset
+            }
+            shapes[p.id] = list
+            let mesh: MGMesh
+            if let prev = previous, prev.shapes[p.id] == list, let old = prev.assembly.part(p.id) { mesh = old.mesh }
+            else { mesh = MGMesh.merged(list.map { $0.mesh() }) }
+            assemblyParts.append(MGPart(id: p.id, name: p.name, mesh: mesh, material: p.material, placement: p.placement, parent: p.parent,
+                                        joint: p.joint, drive: drives[p.id], explode: p.explode, explodeWindow: p.window, creaseAngle: p.crease,
+                                        opacity: p.opacity, emission: p.emission))
+        }
+        let pairs = meshes.enumerated().map { k, m in
+            MGGearPair(a: m.a, b: m.b, teethA: gears[m.a]!.teeth, teethB: gears[m.b]!.teeth, isInternal: gears[m.a]!.ring != nil,
+                       carrier: m.carrier, axis: meshAxis[k])
+        }
+        let assembly = MGAssembly(name: title, parts: assemblyParts, gearPairs: pairs)
+        if let issue = assembly.validate().first { throw MGSolidIssue(issue == "drive cycle" ? "part.drive.cycle" : "assembly.invalid") }
+        try MGSolidSections.compile(&steps, assembly, defaults: defaults, budget: (triangles, vertices), shapes: shapes, previous: previous)
+
+        try replayMeshMotion(assembly, meshes: meshes, gears: gears, meshAxis: meshAxis, ratios: ratios, inputs: inputs)
+
+        var copies: [String: String] = [:]
+        for p in parts where repeated[p.base] != nil && p.id != p.base { copies[p.id] = p.base }
+        var doc = MGSolidDocument(title: title, assembly: assembly, steps: steps, defaults: defaults, gears: gears, shapes: shapes,
+                                  ratios: ratios, source: json, library: library)
+        doc.version = format.version
+        doc.names = names
+        doc.copies = copies
+        doc.aliases = expansion.aliases
+        doc.motionSources = sources
+        doc.offAxis = Set(parts.filter(\.offAxis).map(\.base))
+        doc.annotations = annotations
+        doc.showOnly = showOnly
+        (doc.facts, doc.driveTiers) = MGSolidFacts.table(assembly, gears: gears, sources: sources, ownTiers: ownTiers,
+                                                         copies: copies, aliases: expansion.aliases)
+        if format.isV2 {
+            // Step poses: each posed step is checked against a compile of the document with that pose applied.
+            try MGSolidPoses.compile(&doc, authored: authored)
+            var expects: [String: (axis: MGVec3?, up: MGVec3?)] = [:]
+            for p in parts where p.expectAxis != nil || p.expectUp != nil { expects[p.base] = (p.expectAxis, p.expectUp) }
+            try MGSolidFrames.checkExpectations(assembly, expects, copies: copies)
+            try MGSolidAnnotationEngine.prepare(&doc)
+            try fillText(&doc)
+            try MGSolidAnnotationEngine.finish(&doc)
+            try MGSolidStepVisibility.checkClaims(doc)
+            try MGSolidPoses.checkFacts(doc)
+            try MGSolidAnnotationEngine.checkViews(doc)
+        } else {
+            // v1 text is never filled. A caption or title with a number in it makes a claim the engine did not check.
+            for i in doc.steps.indices where doc.steps[i].say.contains(where: MGSolidFacts.isNumber) { doc.steps[i].tier = .described }
+            if doc.title.contains(where: MGSolidFacts.isNumber) { doc.titleTier = .described }
+        }
+        doc.warnings = MGSolidFrames.lints(doc) + MGSolidAnnotationEngine.warnings(doc)
+        // Frame lints at each step's pose (a posed child far from its parent), each reason once.
+        for i in doc.steps.indices where !doc.steps[i].pose.isEmpty {
+            for w in MGSolidFrames.lints(doc, placements: doc.steps[i].pose) where !doc.warnings.contains(where: { $0.reason == w.reason }) {
+                doc.warnings.append(w)
+            }
+        }
+        // Binds views and annotation output to this compiled document (`checkedAnnotations`).
+        doc.checkedFingerprint = doc.annotationFingerprint
+        if format.isV2, !perStepAnnotations { doc.undrawnArrows = doc.computeUndrawnArrows() }
+        return doc
+    }
+
+    private struct Mesh { var a: String, b: String, carrier: String? }
+
+    private typealias MeshTerms = (a: [(String, Double)], b: [(String, Double)])
+
+    private static func checkMeshGeometry(
+        _ meshes: [Mesh], gears: [String: MGSolidGear], byID: [String: RawPart], fixed: [String],
+        drives: [String: MGDrive], rest: MGPose, ancestors: (String) -> [String],
+        gearFrame: (String) -> MGTransform, jointAxisWorld: (String) -> MGVec3?
+    ) throws -> ([Int: MGVec3], [Int: MeshTerms]) {
         // Gear-mesh geometry checks.
         func axisLine(_ id: String) -> (point: MGVec3, dir: MGVec3)? {
             guard let dir = jointAxisWorld(id) else { return nil }
@@ -758,7 +878,7 @@ public enum MGSolidParser {
             return terms
         }
         var meshAxis: [Int: MGVec3] = [:]
-        var meshTerms: [Int: (a: [(String, Double)], b: [(String, Double)])] = [:]
+        var meshTerms: [Int: MeshTerms] = [:]
         var interference: [String: Double] = [:]
         for (k, m) in meshes.enumerated() {
             guard let ga = gears[m.a], let gb = gears[m.b] else { throw MGSolidIssue("constraint.gearMesh.gear", part: gears[m.a] == nil ? m.a : m.b) }
@@ -819,7 +939,40 @@ public enum MGSolidParser {
             meshAxis[k] = n
             meshTerms[k] = (ta, tb)
         }
+        return (meshAxis, meshTerms)
+    }
 
+    /// World tooth phase `b` needs to mesh with `a` (both in the basis e1, e2 about n).
+    private static func requiredPhase(
+        _ m: Mesh, from cur: String, _ phaseOf: (String) -> Double, _ e1: MGVec3, _ e2: MGVec3,
+        centres: (MGVec3, MGVec3), gears: [String: MGSolidGear]
+    ) -> Double {
+        let d = centres.1 - centres.0
+        let beta = atan2(d.dot(e2), d.dot(e1))
+        let ga = gears[m.a]!, gb = gears[m.b]!
+        if ga.ring != nil {
+            if cur == m.a { return beta + Double(ga.teeth) * (phaseOf(m.a) - beta) / Double(gb.teeth) }
+            return MGGearPhase.ringSpaces(zRing: ga.teeth, zPlanet: gb.teeth, phasePlanet: phaseOf(m.b), beta: beta)
+        }
+        if cur == m.a { return MGGearPhase.external(zA: ga.teeth, phaseA: phaseOf(m.a), zB: gb.teeth, beta: beta) }
+        return MGGearPhase.external(zA: gb.teeth, phaseA: phaseOf(m.b), zB: ga.teeth, beta: beta + .pi)
+    }
+    private static func basis(_ n: MGVec3) -> (MGVec3, MGVec3) {
+        let helper = abs(n.x) < 0.9 ? MGVec3.unitX : MGVec3.unitY
+        let e1 = (helper - n * n.dot(helper)).normalized
+        return (e1, n.cross(e1))
+    }
+    private static func pitchOffset(_ required: Double, _ current: Double, _ teeth: Int) -> Double {
+        let pitch = 2 * Double.pi / Double(teeth)
+        var diff = (required - current).truncatingRemainder(dividingBy: pitch)
+        if diff < 0 { diff += pitch }
+        return min(diff, pitch - diff) / pitch
+    }
+
+    private static func phaseMeshes(
+        _ meshes: [Mesh], gears: [String: MGSolidGear], byID: [String: RawPart], meshAxis: [Int: MGVec3],
+        ancestors: (String) -> [String], gearFrame: (String) -> MGTransform, jointAxisWorld: (String) -> MGVec3?
+    ) throws -> [String: Double] {
         // Tooth phasing over the mesh graph, starting from gears with an authored phase (default 0). Every meshed gear
         // has a phase knob: an offset on its own revolute joint (which also turns its children, so phased descendants
         // are compensated), or for a gear without a joint a turn of its gear shape (children stay put).
@@ -845,30 +998,6 @@ public enum MGSolidParser {
                 knob[y, default: 0] -= (knobAxis(id).dot(knobAxis(y)) >= 0 ? 1 : -1) * d
             }
         }
-        /// World tooth phase `b` needs to mesh with `a` (both in the basis e1, e2 about n).
-        func requiredPhase(_ m: Mesh, from cur: String, _ phaseOf: (String) -> Double, _ e1: MGVec3, _ e2: MGVec3,
-                           centres: (MGVec3, MGVec3)) -> Double {
-            let d = centres.1 - centres.0
-            let beta = atan2(d.dot(e2), d.dot(e1))
-            let ga = gears[m.a]!, gb = gears[m.b]!
-            if ga.ring != nil {
-                if cur == m.a { return beta + Double(ga.teeth) * (phaseOf(m.a) - beta) / Double(gb.teeth) }
-                return MGGearPhase.ringSpaces(zRing: ga.teeth, zPlanet: gb.teeth, phasePlanet: phaseOf(m.b), beta: beta)
-            }
-            if cur == m.a { return MGGearPhase.external(zA: ga.teeth, phaseA: phaseOf(m.a), zB: gb.teeth, beta: beta) }
-            return MGGearPhase.external(zA: gb.teeth, phaseA: phaseOf(m.b), zB: ga.teeth, beta: beta + .pi)
-        }
-        func basis(_ n: MGVec3) -> (MGVec3, MGVec3) {
-            let helper = abs(n.x) < 0.9 ? MGVec3.unitX : MGVec3.unitY
-            let e1 = (helper - n * n.dot(helper)).normalized
-            return (e1, n.cross(e1))
-        }
-        func pitchOffset(_ required: Double, _ current: Double, _ teeth: Int) -> Double {
-            let pitch = 2 * Double.pi / Double(teeth)
-            var diff = (required - current).truncatingRemainder(dividingBy: pitch)
-            if diff < 0 { diff += pitch }
-            return min(diff, pitch - diff) / pitch
-        }
         var order: [String] = []
         for m in meshes { for id in [m.a, m.b] where !order.contains(id) { order.append(id) } }
         for start in order where !visited.contains(start) {
@@ -882,7 +1011,7 @@ public enum MGSolidParser {
                     let n = meshAxis[k]!
                     let (e1, e2) = basis(n)
                     let required = requiredPhase(m, from: cur, { worldPhase($0, n, e1, e2) }, e1, e2,
-                                                 centres: (gearFrame(m.a).translation, gearFrame(m.b).translation))
+                                                 centres: (gearFrame(m.a).translation, gearFrame(m.b).translation), gears: gears)
                     let current = worldPhase(other, n, e1, e2)
                     if visited.contains(other) {
                         guard pitchOffset(required, current, gears[other]!.teeth) < 1e-6 else { throw MGSolidIssue("constraint.gearMesh.phase", part: other) }
@@ -893,7 +1022,14 @@ public enum MGSolidParser {
                 }
             }
         }
+        return knob
+    }
 
+    private static func solveMeshMotion(
+        _ meshes: [Mesh], gears: [String: MGSolidGear], meshTerms: [Int: MeshTerms], fixed: [String],
+        parts: [RawPart], byID: [String: RawPart], inputs: [String: Double], knob: [String: Double],
+        jointAxisWorld: (String) -> MGVec3?, drives: inout [String: MGDrive]
+    ) throws -> ([String: Double], [String: String], [String: MGSolidTier]) {
         // Linear velocity solve: inputs, fixed joints and mesh equations give d(q)/d(input) for every gear joint.
         var unknown: [String] = []
         func col(_ id: String) -> Int {
@@ -949,62 +1085,13 @@ public enum MGSolidParser {
             componentTier[find(i)] = min(componentTier[find(i)] ?? .solved, ownTiers[id] ?? .solved)
         }
         for (i, id) in unknown.enumerated() where inputs[id] == nil { ownTiers[id] = componentTier[find(i)] ?? .solved }
+        return (ratios, sources, ownTiers)
+    }
 
-        // Steps.
-        var steps: [MGSolidStep] = []
-        if let s = o["steps"] {
-            guard case .array(let list) = s else { throw MGSolidIssue("steps.count") }
-            if let l = countDetail("steps", list.count, 0...MGSolidLimits.steps) { throw MGSolidIssue("steps.count", limit: l) }
-            for (i, entry) in list.enumerated() {
-                // A visibility refusal of one step names the step; a limit detail gets the step's path.
-                do { steps.append(try step(entry, expand, format, grouped: !expansion.generated.isEmpty)) }
-                catch let e as MGSolidIssue where e.visibility != nil { throw MGSolidIssue(e.reason, visibility: e.visibility!.at(i, cause: .step)) }
-                catch let e as MGSolidIssue where e.limit != nil { throw e.prefixed("steps[\(i)].") }
-            }
-        }
-        let showOnly = try MGSolidStepVisibility.check(steps, order: parts.map(\.id))
-        // v2 annotations: parsed and resolved before any mesh is built; their arrow and dimension pieces join the mesh
-        // budget with exact counts.
-        var annotations = MGSolidAnnotations()
-        if format.isV2 {
-            if let a = o["annotations"] {
-                annotations = try MGSolidAnnotations.parse(a, .init(ids: ids, repeated: repeated, aliases: expansion.aliases))
-            }
-            try MGSolidAnnotationEngine.checkVisibility(&annotations, steps, perStep: perStepAnnotations, stepped: steppedAnnotations)
-            // Poses stay exact enough: a document with annotations keeps its default input within 10,000 turns.
-            if !annotations.isEmpty, abs(defaults.input) > MGSolidAnnotationLimits.input { throw MGSolidIssue("annotations.input") }
-            let e = annotations.meshEstimate
-            triangles += e.triangles; vertices += e.vertices
-            if let b = budgetIssue(triangles, vertices) { throw b }
-        }
-
-        // Meshes (reused when the shape list is unchanged). A gear without a joint keeps its tooth phase in its shape.
-        var assemblyParts: [MGPart] = []
-        var shapes: [String: [MGShapeSpec]] = [:]
-        for p in parts {
-            var list = p.shapes
-            if p.joint == .fixed, let phase = knob[p.id], phase != 0,
-               let i = list.firstIndex(where: { $0.kind == "gear" || $0.kind == "ringGear" }) {
-                let s = list[i]
-                list[i] = MGShapeSpec(kind: s.kind, fields: s.fields, offset: s.offset * .rotation(axis: .unitZ, angle: phase))
-                gears[p.id]?.local = list[i].offset
-            }
-            shapes[p.id] = list
-            let mesh: MGMesh
-            if let prev = previous, prev.shapes[p.id] == list, let old = prev.assembly.part(p.id) { mesh = old.mesh }
-            else { mesh = MGMesh.merged(list.map { $0.mesh() }) }
-            assemblyParts.append(MGPart(id: p.id, name: p.name, mesh: mesh, material: p.material, placement: p.placement, parent: p.parent,
-                                        joint: p.joint, drive: drives[p.id], explode: p.explode, explodeWindow: p.window, creaseAngle: p.crease,
-                                        opacity: p.opacity, emission: p.emission))
-        }
-        let pairs = meshes.enumerated().map { k, m in
-            MGGearPair(a: m.a, b: m.b, teethA: gears[m.a]!.teeth, teethB: gears[m.b]!.teeth, isInternal: gears[m.a]!.ring != nil,
-                       carrier: m.carrier, axis: meshAxis[k])
-        }
-        let assembly = MGAssembly(name: title, parts: assemblyParts, gearPairs: pairs)
-        if let issue = assembly.validate().first { throw MGSolidIssue(issue == "drive cycle" ? "part.drive.cycle" : "assembly.invalid") }
-        try MGSolidSections.compile(&steps, assembly, defaults: defaults, budget: (triangles, vertices), shapes: shapes, previous: previous)
-
+    private static func replayMeshMotion(
+        _ assembly: MGAssembly, meshes: [Mesh], gears: [String: MGSolidGear], meshAxis: [Int: MGVec3],
+        ratios: [String: Double], inputs: [String: Double]
+    ) throws {
         // The compiled motion must match what the solver assumed: replay the posed assembly and check every mesh keeps
         // its axis, centre distance, tooth phase and tooth ratio.
         let scale = max(1, ratios.values.map(abs).max() ?? 1, inputs.values.map(abs).max() ?? 1)
@@ -1025,7 +1112,7 @@ public enum MGSolidParser {
                 }
                 let (e1, e2) = basis(n)
                 func phase(_ id: String) -> Double { let x = frame(w, id).c0; return atan2(x.dot(e2), x.dot(e1)) }
-                let required = requiredPhase(m, from: m.a, phase, e1, e2, centres: (fa.translation, fb.translation))
+                let required = requiredPhase(m, from: m.a, phase, e1, e2, centres: (fa.translation, fb.translation), gears: gears)
                 guard pitchOffset(required, phase(m.b), gb.teeth) < 1e-6 else { throw MGSolidIssue("constraint.gearMesh.motion", part: m.b) }
             }
             // Tooth ratio over a small input step, measured relative to the carrier frame.
@@ -1039,48 +1126,6 @@ public enum MGSolidParser {
             let ta = Double(ga.teeth) * turn(m.a), tb = sign * Double(gb.teeth) * turn(m.b)
             guard abs(ta + tb) <= 1e-6 * (abs(ta) + abs(tb)) + 1e-9 else { throw MGSolidIssue("constraint.gearMesh.motion", part: m.b) }
         }
-        var copies: [String: String] = [:]
-        for p in parts where repeated[p.base] != nil && p.id != p.base { copies[p.id] = p.base }
-        var doc = MGSolidDocument(title: title, assembly: assembly, steps: steps, defaults: defaults, gears: gears, shapes: shapes,
-                                  ratios: ratios, source: json, library: library)
-        doc.version = format.version
-        doc.names = names
-        doc.copies = copies
-        doc.aliases = expansion.aliases
-        doc.motionSources = sources
-        doc.offAxis = Set(parts.filter(\.offAxis).map(\.base))
-        doc.annotations = annotations
-        doc.showOnly = showOnly
-        (doc.facts, doc.driveTiers) = MGSolidFacts.table(assembly, gears: gears, sources: sources, ownTiers: ownTiers,
-                                                         copies: copies, aliases: expansion.aliases)
-        if format.isV2 {
-            // Step poses: each posed step is checked against a compile of the document with that pose applied.
-            try MGSolidPoses.compile(&doc, authored: authored)
-            var expects: [String: (axis: MGVec3?, up: MGVec3?)] = [:]
-            for p in parts where p.expectAxis != nil || p.expectUp != nil { expects[p.base] = (p.expectAxis, p.expectUp) }
-            try MGSolidFrames.checkExpectations(assembly, expects, copies: copies)
-            try MGSolidAnnotationEngine.prepare(&doc)
-            try fillText(&doc)
-            try MGSolidAnnotationEngine.finish(&doc)
-            try MGSolidStepVisibility.checkClaims(doc)
-            try MGSolidPoses.checkFacts(doc)
-            try MGSolidAnnotationEngine.checkViews(doc)
-        } else {
-            // v1 text is never filled. A caption or title with a number in it makes a claim the engine did not check.
-            for i in doc.steps.indices where doc.steps[i].say.contains(where: MGSolidFacts.isNumber) { doc.steps[i].tier = .described }
-            if doc.title.contains(where: MGSolidFacts.isNumber) { doc.titleTier = .described }
-        }
-        doc.warnings = MGSolidFrames.lints(doc) + MGSolidAnnotationEngine.warnings(doc)
-        // Frame lints at each step's pose (a posed child far from its parent), each reason once.
-        for i in doc.steps.indices where !doc.steps[i].pose.isEmpty {
-            for w in MGSolidFrames.lints(doc, placements: doc.steps[i].pose) where !doc.warnings.contains(where: { $0.reason == w.reason }) {
-                doc.warnings.append(w)
-            }
-        }
-        // Binds views and annotation output to this compiled document (`checkedAnnotations`).
-        doc.checkedFingerprint = doc.annotationFingerprint
-        if format.isV2, !perStepAnnotations { doc.undrawnArrows = doc.computeUndrawnArrows() }
-        return doc
     }
 
     /// v2 text: fills the title and every step from the facts table, applies rule N1 to captions (no number character

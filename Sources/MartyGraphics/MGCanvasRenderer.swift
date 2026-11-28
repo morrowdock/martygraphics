@@ -130,24 +130,8 @@ public enum MGCanvasRenderer {
         var labels: [MGLayout.LabelRequest] = []
         var labelStyle: [String: (String, Color, Double)] = [:]
         var obstacles: [CGRect] = []
-        if selection.drawsOverlays, let style = theme.v2, let scope = input.scope ?? scopeText(input.scene), !scope.isEmpty {
-            let portrait = size.height > size.width
-            let safe = MGTheme.boardSafeArea(size: size, unit: unit)
-            let left = safe.minX
-            let top = safe.minY
-            let font = boardFont(theme, size: 15, mono: true)
-            let text = ctx.resolve(Text(verbatim: scope).font(font).foregroundColor(theme.ink))
-            let measured = text.measure(in: CGSize(width: max(1, size.width - 2 * left - 16 * unit), height: 60 * unit))
-            let width = (measured.width + 16 * unit).rounded(.up)
-            let height = (measured.height + 12 * unit).rounded(.up)
-            let x = portrait ? left : max(left, size.width - left - width)
-            let chip = CGRect(x: x.rounded(), y: top.rounded(), width: width, height: height)
-            let pill = Path(roundedRect: chip, cornerRadius: height / 2)
-            ctx.fill(pill, with: .color(style.surface))
-            ctx.stroke(pill, with: .color(style.rule), lineWidth: 2 * unit)
-            ctx.draw(text, in: chip.insetBy(dx: 8 * unit, dy: 6 * unit))
-            let keepOut = (24 + 1) * unit // space.md plus the chip outline
-            obstacles.append(chip.insetBy(dx: -keepOut, dy: -keepOut))
+        if selection.drawsOverlays, let chip = drawScopeChip(ctx, input, theme, size, unit) {
+            obstacles.append(chip)
         }
         let orderedItems = ordered(input.items)
         let highlight = orderedItems.last {
@@ -158,11 +142,7 @@ public enum MGCanvasRenderer {
         let vectorIsFocused = focusID.flatMap { byID[$0] }?.kind == .vector
         let firstPlotID = orderedItems.first(where: { $0.kind == .plot })?.id
 
-        // Parallel arrows on one body fan out sideways so they never hide each other.
-        var fan: [String: CGFloat] = [:]
-        let fanned = input.items.compactMap { i in i.kind == .vector && i.ref != nil ? fanAngle(i.n("angle")).map { (i, $0) } : nil }
-        let groups = Dictionary(grouping: fanned) { "\($0.0.ref!)|\($0.1)" }.mapValues { $0.map(\.0) }
-        for (_, g) in groups where g.count > 1 { for (k, v) in g.enumerated() { fan[v.id] = (CGFloat(k) - CGFloat(g.count - 1) / 2) * 11 } }
+        let fan = vectorFan(input.items)
 
         for item in orderedItems {
             let fade = min(1, max(0, input.opacity[item.id] ?? 1))
@@ -188,199 +168,35 @@ public enum MGCanvasRenderer {
             }
             switch item.kind {
             case .body:
-                guard let c = item.pts.first.map(vp.point) else { continue }
-                // The draw-on pop follows the selected transition style.
-                let pop = CGFloat(MGBoardTransition.pop(input.transitionStyle, p))
-                let side = vp.length(item.n("size", 1)) * max(0.01, pop)
-                var body = ctx
-                body.translateBy(x: c.x, y: c.y); body.rotate(by: .degrees(-item.n("angle")))
-                let r = CGRect(x: -side / 2, y: -side / 2, width: side, height: side)
-                let shape = item.has("ball") ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: side * 0.14)
-                body.drawLayer { l in
-                    if theme.v2 == nil { l.addFilter(.shadow(color: color.opacity(0.55), radius: 10)) }
-                    let shading: GraphicsContext.Shading
-                    if theme.v2 != nil {
-                        shading = .color(color.opacity(0.25))
-                    } else if item.has("ball") {
-                        let gradient = Gradient(colors: [color.opacity(0.95), color.opacity(0.55)])
-                        let center = CGPoint(x: -side * 0.18, y: -side * 0.2)
-                        shading = .radialGradient(gradient, center: center, startRadius: 1, endRadius: side * 0.7)
-                    } else {
-                        let gradient = Gradient(colors: [color.opacity(0.95), color.opacity(0.6)])
-                        shading = .linearGradient(gradient, startPoint: CGPoint(x: 0, y: -side / 2),
-                                                  endPoint: CGPoint(x: 0, y: side / 2))
-                    }
-                    l.fill(shape, with: shading)
-                }
-                let outline = theme.v2 != nil ? theme.color(.blue) : Color.white.opacity(0.35)
-                let outlineWidth = theme.v2 != nil ? MGTheme.V2.regular * unit : 1.5
-                body.stroke(shape, with: .color(outline), lineWidth: outlineWidth)
-                let box = CGRect(x: c.x - side / 2, y: c.y - side / 2, width: side, height: side)
-                obstacles.append(box)
-                if let text = item.label {
-                    let t = ctx.resolve(Text(text).font(boardFont(theme, size: 13, weight: .bold)).foregroundColor(theme.v2 != nil ? theme.ink : .white))
-                    let m = t.measure(in: CGSize(width: 300, height: 40))
-                    if m.width < side * (item.has("ball") ? 0.72 : 0.9), m.height < side * 0.7 { ctx.draw(t, at: c) } else { label(text, at: CGPoint(x: c.x, y: box.maxY), dir: CGVector(dx: 0, dy: 1)) }
-                }
+                drawBody(ctx, item, vp, theme, color, p, unit, input, &obstacles, label)
             case .incline:
-                guard let o = item.pts.first else { continue }
-                let b = item.n("base"), h = b * tan(item.n("angle") * .pi / 180)
-                var tri = Path(); tri.move(to: vp.point(o)); tri.addLine(to: vp.point(o + MGPoint(b, 0))); tri.addLine(to: vp.point(o + MGPoint(b, h))); tri.closeSubpath()
-                let shading: GraphicsContext.Shading
-                if theme.v2 != nil {
-                    shading = .color(color.opacity(0.22))
-                } else {
-                    let gradient = Gradient(colors: [color.opacity(0.32), color.opacity(0.12)])
-                    shading = .linearGradient(gradient, startPoint: vp.point(o + MGPoint(b, h)), endPoint: vp.point(o))
-                }
-                ctx.fill(tri, with: shading)
-                ctx.stroke(tri, with: .color(color.opacity(0.85)), lineWidth: 2)
-                if item.n("angle") > 1 {
-                    var arc = Path(); let c = vp.point(o)
-                    arc.addArc(center: c, radius: vp.length(min(1.2, b * 0.25)), startAngle: .degrees(0), endAngle: .degrees(-item.n("angle")), clockwise: true)
-                    ctx.stroke(arc, with: .color((theme.v2 != nil ? theme.subtleInk : theme.color(.yellow)).opacity(0.8)), lineWidth: 1.5)
-                }
-                label(item.label, at: vp.point(o + MGPoint(b * 0.55, h * 0.55)), dir: CGVector(dx: -0.6, dy: -1))
-                obstacles.append(MGLayout.bounds(item, in: input.items, vp) ?? .null)
+                drawIncline(ctx, item, vp, theme, color, input, &obstacles, label)
             case .line:
-                guard item.pts.count == 2 else { continue }
-                let a = vp.point(item.pts[0]), b = vp.point(item.pts[1])
-                var path = Path(); path.move(to: a); path.addLine(to: b)
-                let path2 = path.trimmedPath(from: 0, to: p)
-                if item.has("ground") {
-                    ctx.stroke(path2, with: .color(color.opacity(0.9)), lineWidth: 3)
-                    let n = hatchCount(length: hypot(b.x - a.x, b.y - a.y)) ?? 0
-                    if n > 0, p >= 1 {
-                        var hatch = Path(); let len = hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / len, uy = (b.y - a.y) / len
-                        let nx = uy, ny = -ux  // screen normal: below a left-to-right line
-                        for k in 0...n { let s = CGFloat(k) * 14; let q = CGPoint(x: a.x + ux * s, y: a.y + uy * s)
-                            hatch.move(to: q); hatch.addLine(to: CGPoint(x: q.x - nx * 8 - ux * 6, y: q.y - ny * 8 - uy * 6)) }
-                        ctx.stroke(hatch, with: .color(color.opacity(0.35)), lineWidth: 1)
-                    }
-                } else {
-                    ctx.stroke(path2, with: .color(color.opacity(0.85)), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: item.has("dashed") ? [6, 5] : []))
-                }
+                drawLine(ctx, item, vp, color, p)
             case .vector:
-                guard let from = item.pts.first, item.n("len") > 0 else { continue }
-                let angle = item.n("angle"), body = item.ref.flatMap { byID[$0] }
-                let center = vp.point(from)
-                var start = MGLayout.shaftStart(center: center, angle: angle, body: body, vp)
-                let full = vp.length(item.n("len"))
-                let len = full * CGFloat(p)
-                let dx = CGFloat(cos(angle * .pi / 180)), dy = -CGFloat(sin(angle * .pi / 180))
-                if let shift = fan[item.id] { start = CGPoint(x: start.x - dy * shift, y: start.y + dx * shift) }
-                let tip = CGPoint(x: start.x + dx * len, y: start.y + dy * len)
-                let dashed = item.has("dashed")
-                let focused = theme.v2 != nil && focusID == item.id
-                let width: CGFloat
-                if theme.v2 != nil {
-                    width = (focused ? MGTheme.V2.heavy : MGTheme.V2.regular) * unit
-                } else {
-                    width = dashed ? 2 : 3.2
-                }
-                let arrowColor = focused ? (theme.v2?.highlight ?? color) : color
-                var vectorContext = ctx
-                if vectorIsFocused, !focused, let style = theme.v2 { vectorContext.opacity *= style.dim }
-                arrow(vectorContext, from: start, to: tip, color: arrowColor, dashed: dashed, width: width, glow: theme.v2 == nil)
-                label(item.label, at: tip, dir: CGVector(dx: dx, dy: dy), alpha: p > 0.6 ? (p - 0.6) / 0.4 : 0)
+                drawVector(ctx, item, vp, theme, color, p, unit, byID, focusID, vectorIsFocused, fan, label)
             case .axes:
-                guard let o = item.pts.first else { continue }
-                let origin = vp.point(o), xEnd = vp.point(o + MGPoint(item.n("w"), 0)), yEnd = vp.point(o + MGPoint(0, item.n("h")))
-                arrow(ctx, from: origin, to: xEnd, color: color, dashed: false, width: 1.5, glow: false)
-                arrow(ctx, from: origin, to: yEnd, color: color, dashed: false, width: 1.5, glow: false)
-                if item.list.count == 2 {
-                    small(ctx, theme, item.list[0], at: CGPoint(x: xEnd.x - 4, y: xEnd.y + 14), color: theme.subtleInk, anchor: .trailing)
-                    small(ctx, theme, item.list[1], at: CGPoint(x: yEnd.x + 10, y: yEnd.y + 4), color: theme.subtleInk, anchor: .leading)
-                }
+                drawAxes(ctx, item, vp, theme, color)
             case .plot:
                 let series = theme.v2 != nil && item.id == firstPlotID ? theme.color(.blue) : color
                 plot(ctx, item, vp, theme, series, p, unit: unit, focused: item.id == focusID)
                 if let o = item.pts.first { label(item.label, at: vp.point(o + MGPoint(item.n("w") / 2, item.n("h"))), dir: CGVector(dx: 0, dy: -1)) }
                 obstacles.append(MGLayout.bounds(item, in: input.items, vp) ?? .null)
             case .spring:
-                guard item.pts.count == 2 else { continue }
-                if let coils = coilCount(item) {
-                    coil(ctx, from: vp.point(item.pts[0]), to: vp.point(item.pts[1]), coils: coils, amplitude: vp.length(0.28), color: color, theme: theme)
-                }
-                obstacles.append((MGLayout.bounds(item, in: input.items, vp) ?? .null).insetBy(dx: 0, dy: -vp.length(0.3)))
-                let mid = vp.point(item.pts[0].lerp(item.pts[1], 0.5))
-                label(item.label, at: CGPoint(x: mid.x, y: mid.y - vp.length(0.3)), dir: CGVector(dx: 0, dy: -1))
+                drawSpring(ctx, item, vp, theme, color, input, &obstacles, label)
             case .pulley:
-                guard let c = item.pts.first.map(vp.point) else { continue }
-                let r = vp.length(item.n("r"))
-                let disc = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-                let shading: GraphicsContext.Shading
-                if theme.v2 != nil {
-                    shading = .color(color.opacity(0.22))
-                } else {
-                    let gradient = Gradient(colors: [color.opacity(0.5), color.opacity(0.15)])
-                    shading = .radialGradient(gradient, center: c, startRadius: 0, endRadius: r)
-                }
-                ctx.fill(disc, with: shading)
-                ctx.stroke(disc, with: .color(color), lineWidth: 2.5)
-                ctx.fill(Path(ellipseIn: CGRect(x: c.x - 4, y: c.y - 4, width: 8, height: 8)), with: .color(theme.ink))
+                drawPulley(ctx, item, vp, theme, color)
             case .rope:
                 var path = Path(); path.addLines(item.pts.map(vp.point))
                 ctx.stroke(path, with: .color(theme.ink.opacity(0.75)), lineWidth: 2)
             case .orbit:
-                guard let c = item.pts.first.map(vp.point) else { continue }
-                let r = vp.length(item.n("r"))
-                let ring = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-                ctx.stroke(ring.trimmedPath(from: 0, to: p), with: .color(color.opacity(0.7)), style: StrokeStyle(lineWidth: 2, dash: [7, 6]))
-                label(item.label, at: CGPoint(x: c.x, y: c.y - r), dir: CGVector(dx: 0.4, dy: -1))
+                drawOrbit(ctx, item, vp, color, p, label)
             case .path:
-                guard item.pts.count > 1 else { continue }
-                var path = Path(); path.addLines(item.pts.map(vp.point))
-                ctx.drawLayer { l in
-                    if theme.v2 == nil { l.addFilter(.shadow(color: color.opacity(0.6), radius: 5)) }
-                    l.stroke(path.trimmedPath(from: 0, to: p), with: .color(color.opacity(0.9)),
-                             style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round, dash: item.has("dashed") ? [6, 6] : []))
-                }
+                drawPath(ctx, item, vp, theme, color, p)
             case .text:
-                guard let at = item.pts.first.map(vp.point), let s = item.text else { continue }
-                let opacity = p
-                if item.has("callout") {
-                    let t = ctx.resolve(Text(s).font(boardFont(theme, size: 15, weight: .semibold)).foregroundColor(theme.ink))
-                    let m = t.measure(in: CGSize(width: vp.size.width * 0.8, height: 200))
-                    let box = CGRect(x: at.x - m.width / 2 - 12, y: at.y - m.height / 2 - 7, width: m.width + 24, height: m.height + 14)
-                    var c = ctx; c.opacity *= opacity
-                    c.fill(Path(roundedRect: box, cornerRadius: 12), with: .color(theme.labelFill))
-                    c.stroke(Path(roundedRect: box, cornerRadius: 12), with: .color(color.opacity(0.9)), lineWidth: 1.5)
-                    c.fill(Path(CGRect(x: box.minX + 6, y: box.minY + 7, width: 3, height: box.height - 14)), with: .color(color))
-                    c.draw(t, in: CGRect(x: at.x - m.width / 2 + 2, y: at.y - m.height / 2, width: m.width + 2, height: m.height))
-                    obstacles.append(box)
-                } else if item.has("math"), let math = try? MGMathText.parse(s) {
-                    obstacles.append(mathText(ctx, math, at: at, canvas: vp.size, color: color, opacity: opacity))
-                } else if item.has("code") {
-                    // Monospaced and left-aligned at `at`, so indented lines stack into a readable listing.
-                    let t = ctx.resolve(Text(s).font(boardFont(theme, size: 14, weight: .medium, mono: true)).foregroundColor(theme.v2 != nil ? theme.ink : color))
-                    var c = ctx; c.opacity *= opacity; c.draw(t, at: at, anchor: .leading)
-                    let m = t.measure(in: CGSize(width: 600, height: 100))
-                    obstacles.append(CGRect(x: at.x, y: at.y - m.height / 2, width: m.width, height: m.height))
-                } else {
-                    let title = item.has("title")
-                    let font = boardFont(theme, size: title ? 20 : 14, weight: title ? .bold : .medium)
-                    let ink = theme.v2 != nil ? theme.ink : color
-                    let t = ctx.resolve(Text(s).font(font).foregroundColor(ink))
-                    var c = ctx; c.opacity *= opacity; c.draw(t, at: at)
-                    let m = t.measure(in: CGSize(width: 600, height: 100))
-                    obstacles.append(CGRect(x: at.x - m.width / 2, y: at.y - m.height / 2, width: m.width, height: m.height))
-                }
+                drawText(ctx, item, vp, theme, color, p, &obstacles)
             case .highlight:
-                guard let target = item.ref.flatMap({ byID[$0] }), let r = MGLayout.bounds(target, in: input.items, vp) else { continue }
-                let pulse = 0.55 + 0.45 * sin(input.time * 4)
-                let padding = theme.v2 != nil ? 10 * unit : 10
-                let box = r.insetBy(dx: -padding, dy: -padding)
-                let shape = target.kind == .node || target.has("ball") ? Path(ellipseIn: box) : Path(roundedRect: box, cornerRadius: 12)
-                if theme.v2 == nil {
-                    ctx.drawLayer { l in
-                        l.opacity = p
-                        l.addFilter(.shadow(color: color.opacity(0.9), radius: 12))
-                        if target.kind != .node { l.fill(shape, with: .color(color.opacity(0.10))) }
-                        l.stroke(shape, with: .color(color.opacity(pulse)), lineWidth: 2.5)
-                    }
-                }
-                label(item.label, at: CGPoint(x: box.midX, y: box.minY), dir: CGVector(dx: 0, dy: -1))
+                drawHighlight(ctx, item, vp, theme, color, p, unit, input, byID, label)
             case .bars:
                 bars(ctx, item, vp, theme, p)
                 obstacles.append(MGLayout.bounds(item, in: input.items, vp) ?? .null)
@@ -398,17 +214,7 @@ public enum MGCanvasRenderer {
                 zone.stroke(shape, with: .color(color.opacity(0.85)), style: StrokeStyle(lineWidth: 1.8, dash: item.has("dashed") ? [6, 5] : []))
                 if let r = MGLayout.bounds(item, in: input.items, vp) { label(item.label, at: CGPoint(x: r.midX, y: r.minY), dir: CGVector(dx: 0, dy: -1)) }
             case .table:
-                // A table with no data row is not drawn (`MGItem.isEmptyTable`): no header-only grid before its first fill.
-                guard !item.isEmptyTable else { continue }
-                table(ctx, item, vp, theme, color, p, rows: input.tableRows[item.id] ?? [], cells: input.tableCells[item.id] ?? [])
-                if let r = MGLayout.bounds(item, in: input.items, vp) {
-                    obstacles.append(r)
-                    if let l = item.label {
-                        // The caption fades in with the grid instead of appearing before any row.
-                        var caption = ctx; caption.opacity *= p
-                        caption.draw(Text(l).font(boardFont(theme, size: 13, weight: .bold)).foregroundColor(theme.ink), at: CGPoint(x: r.minX + 2, y: r.minY - 12), anchor: .leading)
-                    }
-                }
+                drawTable(ctx, item, vp, theme, color, p, input, &obstacles)
             case .function:
                 functionGraph(ctx, item, vp, theme, color, p)
                 if let o = item.pts.first { label(item.label, at: vp.point(o + MGPoint(item.n("w") / 2, item.n("h"))), dir: CGVector(dx: 0, dy: -1)) }
@@ -422,39 +228,334 @@ public enum MGCanvasRenderer {
                 if let o = item.pts.first { label(item.label, at: vp.point(o + MGPoint(item.n("w") / 2, item.n("h"))), dir: CGVector(dx: 0, dy: -1)) }
                 obstacles.append(MGLayout.bounds(item, in: input.items, vp) ?? .null)
             case .node:
-                guard let c = item.pts.first.map(vp.point) else { continue }
-                let r = vp.length(item.n("r", 0.5)) * CGFloat(MGBoardTransition.pop(input.transitionStyle, p))   // draw-on pop
-                let disc = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-                ctx.drawLayer { l in
-                    if theme.v2 == nil { l.addFilter(.shadow(color: color.opacity(0.5), radius: 8)) }
-                    let shading: GraphicsContext.Shading
-                    if let style = theme.v2 {
-                        shading = .color(style.objectFill)
-                    } else {
-                        let gradient = Gradient(colors: [color.opacity(0.55), color.opacity(0.22)])
-                        shading = .radialGradient(gradient, center: c, startRadius: 0, endRadius: r)
-                    }
-                    l.fill(disc, with: shading)
-                }
-                ctx.stroke(disc, with: .color(color), lineWidth: 2)
-                if let s = item.text { ctx.draw(Text(s).font(boardFont(theme, size: max(10, min(18, r * 0.8)), weight: .bold, design: .rounded)).foregroundColor(theme.ink), at: c) }
-                obstacles.append(CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+                drawNode(ctx, item, vp, theme, color, p, input, &obstacles)
             case .edge:
-                guard let a = item.ref.flatMap({ byID[$0] }), let b = item.ref2.flatMap({ byID[$0] }),
-                      let pa = a.pts.first.map(vp.point), let pb = b.pts.first.map(vp.point) else { continue }
-                let d = hypot(pb.x - pa.x, pb.y - pa.y); guard d > 1 else { continue }
-                let ux = (pb.x - pa.x) / d, uy = (pb.y - pa.y) / d
-                let ra = vp.length(a.n("r", 0.5)), rb = vp.length(b.n("r", 0.5)) + (item.has("dir") ? 2 : 0)
-                let s = CGPoint(x: pa.x + ux * ra, y: pa.y + uy * ra)
-                let e = CGPoint(x: s.x + (pb.x - ux * rb - s.x) * CGFloat(p), y: s.y + (pb.y - uy * rb - s.y) * CGFloat(p))
-                if item.has("dir") { arrow(ctx, from: s, to: e, color: color, dashed: false, width: 2, glow: false) }
-                else { var path = Path(); path.move(to: s); path.addLine(to: e); ctx.stroke(path, with: .color(color), lineWidth: 2) }
-                label(item.label, at: CGPoint(x: (s.x + e.x) / 2, y: (s.y + e.y) / 2), dir: CGVector(dx: -uy, dy: ux))
+                drawEdge(ctx, item, vp, color, p, byID, label)
             }
         }
         // The base layer ends with the items: rings, markers, the focus ring and labels belong to the live layer.
         guard selection.drawsOverlays else { return }
 
+        drawOverlayMarks(ctx, input, vp, theme, unit, byID, focusID, &obstacles)
+        drawLabels(ctx, theme, rect, labels, labelStyle, obstacles)
+    }
+
+    private static func drawScopeChip(_ ctx: GraphicsContext, _ input: MGRenderInput, _ theme: MGTheme,
+                                      _ size: CGSize, _ unit: CGFloat) -> CGRect? {
+        guard let style = theme.v2, let scope = input.scope ?? scopeText(input.scene), !scope.isEmpty else { return nil }
+        let portrait = size.height > size.width
+        let safe = MGTheme.boardSafeArea(size: size, unit: unit)
+        let left = safe.minX
+        let top = safe.minY
+        let font = boardFont(theme, size: 15, mono: true)
+        let text = ctx.resolve(Text(verbatim: scope).font(font).foregroundColor(theme.ink))
+        let measureWidth: CGFloat = max(1, size.width - 2 * left - 16 * unit)
+        let measureHeight: CGFloat = 60 * unit
+        let measured = text.measure(in: CGSize(width: measureWidth, height: measureHeight))
+        let width = (measured.width + 16 * unit).rounded(.up)
+        let height = (measured.height + 12 * unit).rounded(.up)
+        let x = portrait ? left : max(left, size.width - left - width)
+        let chip = CGRect(x: x.rounded(), y: top.rounded(), width: width, height: height)
+        let pill = Path(roundedRect: chip, cornerRadius: height / 2)
+        ctx.fill(pill, with: .color(style.surface))
+        ctx.stroke(pill, with: .color(style.rule), lineWidth: 2 * unit)
+        ctx.draw(text, in: chip.insetBy(dx: 8 * unit, dy: 6 * unit))
+        let keepOut = (24 + 1) * unit // space.md plus the chip outline
+        return chip.insetBy(dx: -keepOut, dy: -keepOut)
+    }
+
+    private static func vectorFan(_ items: [MGItem]) -> [String: CGFloat] {
+        // Parallel arrows on one body fan out sideways so they never hide each other.
+        var fan: [String: CGFloat] = [:]
+        let fanned: [(MGItem, Int)] = items.compactMap { item in
+            guard item.kind == .vector, item.ref != nil, let angle = fanAngle(item.n("angle")) else { return nil }
+            return (item, angle)
+        }
+        let groups = Dictionary(grouping: fanned) { "\($0.0.ref!)|\($0.1)" }.mapValues { $0.map(\.0) }
+        for (_, group) in groups where group.count > 1 {
+            let center: CGFloat = CGFloat(group.count - 1) / 2
+            for (index, vector) in group.enumerated() {
+                fan[vector.id] = (CGFloat(index) - center) * 11
+            }
+        }
+        return fan
+    }
+
+    private typealias ItemLabel = (String?, CGPoint, CGVector, Double) -> Void
+
+    private static func drawBody(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme,
+                                 _ color: Color, _ p: Double, _ unit: CGFloat, _ input: MGRenderInput, _ obstacles: inout [CGRect], _ label: ItemLabel) {
+        guard let c = item.pts.first.map(vp.point) else { return }
+        // The draw-on pop follows the selected transition style.
+        let pop = CGFloat(MGBoardTransition.pop(input.transitionStyle, p))
+        let side = vp.length(item.n("size", 1)) * max(0.01, pop)
+        var body = ctx
+        body.translateBy(x: c.x, y: c.y); body.rotate(by: .degrees(-item.n("angle")))
+        let r = CGRect(x: -side / 2, y: -side / 2, width: side, height: side)
+        let shape = item.has("ball") ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: side * 0.14)
+        body.drawLayer { l in
+            if theme.v2 == nil { l.addFilter(.shadow(color: color.opacity(0.55), radius: 10)) }
+            let shading: GraphicsContext.Shading
+            if theme.v2 != nil {
+                shading = .color(color.opacity(0.25))
+            } else if item.has("ball") {
+                let gradient = Gradient(colors: [color.opacity(0.95), color.opacity(0.55)])
+                let center = CGPoint(x: -side * 0.18, y: -side * 0.2)
+                shading = .radialGradient(gradient, center: center, startRadius: 1, endRadius: side * 0.7)
+            } else {
+                let gradient = Gradient(colors: [color.opacity(0.95), color.opacity(0.6)])
+                shading = .linearGradient(gradient, startPoint: CGPoint(x: 0, y: -side / 2),
+                                          endPoint: CGPoint(x: 0, y: side / 2))
+            }
+            l.fill(shape, with: shading)
+        }
+        let outline = theme.v2 != nil ? theme.color(.blue) : Color.white.opacity(0.35)
+        let outlineWidth = theme.v2 != nil ? MGTheme.V2.regular * unit : 1.5
+        body.stroke(shape, with: .color(outline), lineWidth: outlineWidth)
+        let box = CGRect(x: c.x - side / 2, y: c.y - side / 2, width: side, height: side)
+        obstacles.append(box)
+        if let text = item.label {
+            let t = ctx.resolve(Text(text).font(boardFont(theme, size: 13, weight: .bold)).foregroundColor(theme.v2 != nil ? theme.ink : .white))
+            let m = t.measure(in: CGSize(width: 300, height: 40))
+            if m.width < side * (item.has("ball") ? 0.72 : 0.9), m.height < side * 0.7 { ctx.draw(t, at: c) } else { label(text, CGPoint(x: c.x, y: box.maxY), CGVector(dx: 0, dy: 1), 1) }
+        }
+    }
+
+    private static func drawIncline(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme,
+                                    _ color: Color, _ input: MGRenderInput, _ obstacles: inout [CGRect], _ label: ItemLabel) {
+        guard let o = item.pts.first else { return }
+        let b = item.n("base"), h = b * tan(item.n("angle") * .pi / 180)
+        var tri = Path(); tri.move(to: vp.point(o)); tri.addLine(to: vp.point(o + MGPoint(b, 0))); tri.addLine(to: vp.point(o + MGPoint(b, h))); tri.closeSubpath()
+        let shading: GraphicsContext.Shading
+        if theme.v2 != nil {
+            shading = .color(color.opacity(0.22))
+        } else {
+            let gradient = Gradient(colors: [color.opacity(0.32), color.opacity(0.12)])
+            shading = .linearGradient(gradient, startPoint: vp.point(o + MGPoint(b, h)), endPoint: vp.point(o))
+        }
+        ctx.fill(tri, with: shading)
+        ctx.stroke(tri, with: .color(color.opacity(0.85)), lineWidth: 2)
+        if item.n("angle") > 1 {
+            var arc = Path(); let c = vp.point(o)
+            arc.addArc(center: c, radius: vp.length(min(1.2, b * 0.25)), startAngle: .degrees(0), endAngle: .degrees(-item.n("angle")), clockwise: true)
+            ctx.stroke(arc, with: .color((theme.v2 != nil ? theme.subtleInk : theme.color(.yellow)).opacity(0.8)), lineWidth: 1.5)
+        }
+        label(item.label, vp.point(o + MGPoint(b * 0.55, h * 0.55)), CGVector(dx: -0.6, dy: -1), 1)
+        obstacles.append(MGLayout.bounds(item, in: input.items, vp) ?? .null)
+    }
+
+    private static func drawLine(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ color: Color,
+                                 _ p: Double) {
+        guard item.pts.count == 2 else { return }
+        let a = vp.point(item.pts[0]), b = vp.point(item.pts[1])
+        var path = Path(); path.move(to: a); path.addLine(to: b)
+        let path2 = path.trimmedPath(from: 0, to: p)
+        if item.has("ground") {
+            ctx.stroke(path2, with: .color(color.opacity(0.9)), lineWidth: 3)
+            let n = hatchCount(length: hypot(b.x - a.x, b.y - a.y)) ?? 0
+            if n > 0, p >= 1 {
+                var hatch = Path(); let len = hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / len, uy = (b.y - a.y) / len
+                let nx = uy, ny = -ux  // screen normal: below a left-to-right line
+                for k in 0...n { let s = CGFloat(k) * 14; let q = CGPoint(x: a.x + ux * s, y: a.y + uy * s)
+                    hatch.move(to: q); hatch.addLine(to: CGPoint(x: q.x - nx * 8 - ux * 6, y: q.y - ny * 8 - uy * 6)) }
+                ctx.stroke(hatch, with: .color(color.opacity(0.35)), lineWidth: 1)
+            }
+        } else {
+            ctx.stroke(path2, with: .color(color.opacity(0.85)), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: item.has("dashed") ? [6, 5] : []))
+        }
+    }
+
+    private static func drawVector(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme,
+                                   _ color: Color, _ p: Double, _ unit: CGFloat, _ byID: [String: MGItem], _ focusID: String?, _ vectorIsFocused: Bool, _ fan: [String: CGFloat], _ label: ItemLabel) {
+        guard let from = item.pts.first, item.n("len") > 0 else { return }
+        let angle = item.n("angle"), body = item.ref.flatMap { byID[$0] }
+        let center = vp.point(from)
+        var start = MGLayout.shaftStart(center: center, angle: angle, body: body, vp)
+        let full = vp.length(item.n("len"))
+        let len = full * CGFloat(p)
+        let dx = CGFloat(cos(angle * .pi / 180)), dy = -CGFloat(sin(angle * .pi / 180))
+        if let shift = fan[item.id] { start = CGPoint(x: start.x - dy * shift, y: start.y + dx * shift) }
+        let tip = CGPoint(x: start.x + dx * len, y: start.y + dy * len)
+        let dashed = item.has("dashed")
+        let focused = theme.v2 != nil && focusID == item.id
+        let width: CGFloat
+        if theme.v2 != nil {
+            width = (focused ? MGTheme.V2.heavy : MGTheme.V2.regular) * unit
+        } else {
+            width = dashed ? 2 : 3.2
+        }
+        let arrowColor = focused ? (theme.v2?.highlight ?? color) : color
+        var vectorContext = ctx
+        if vectorIsFocused, !focused, let style = theme.v2 { vectorContext.opacity *= style.dim }
+        arrow(vectorContext, from: start, to: tip, color: arrowColor, dashed: dashed, width: width, glow: theme.v2 == nil)
+        label(item.label, tip, CGVector(dx: dx, dy: dy), p > 0.6 ? (p - 0.6) / 0.4 : 0)
+    }
+
+    private static func drawAxes(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme,
+                                 _ color: Color) {
+        guard let o = item.pts.first else { return }
+        let origin = vp.point(o), xEnd = vp.point(o + MGPoint(item.n("w"), 0)), yEnd = vp.point(o + MGPoint(0, item.n("h")))
+        arrow(ctx, from: origin, to: xEnd, color: color, dashed: false, width: 1.5, glow: false)
+        arrow(ctx, from: origin, to: yEnd, color: color, dashed: false, width: 1.5, glow: false)
+        if item.list.count == 2 {
+            small(ctx, theme, item.list[0], at: CGPoint(x: xEnd.x - 4, y: xEnd.y + 14), color: theme.subtleInk, anchor: .trailing)
+            small(ctx, theme, item.list[1], at: CGPoint(x: yEnd.x + 10, y: yEnd.y + 4), color: theme.subtleInk, anchor: .leading)
+        }
+    }
+
+    private static func drawSpring(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme,
+                                   _ color: Color, _ input: MGRenderInput, _ obstacles: inout [CGRect], _ label: ItemLabel) {
+        guard item.pts.count == 2 else { return }
+        if let coils = coilCount(item) {
+            coil(ctx, from: vp.point(item.pts[0]), to: vp.point(item.pts[1]), coils: coils, amplitude: vp.length(0.28), color: color, theme: theme)
+        }
+        obstacles.append((MGLayout.bounds(item, in: input.items, vp) ?? .null).insetBy(dx: 0, dy: -vp.length(0.3)))
+        let mid = vp.point(item.pts[0].lerp(item.pts[1], 0.5))
+        label(item.label, CGPoint(x: mid.x, y: mid.y - vp.length(0.3)), CGVector(dx: 0, dy: -1), 1)
+    }
+
+    private static func drawPulley(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme,
+                                   _ color: Color) {
+        guard let c = item.pts.first.map(vp.point) else { return }
+        let r = vp.length(item.n("r"))
+        let disc = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+        let shading: GraphicsContext.Shading
+        if theme.v2 != nil {
+            shading = .color(color.opacity(0.22))
+        } else {
+            let gradient = Gradient(colors: [color.opacity(0.5), color.opacity(0.15)])
+            shading = .radialGradient(gradient, center: c, startRadius: 0, endRadius: r)
+        }
+        ctx.fill(disc, with: shading)
+        ctx.stroke(disc, with: .color(color), lineWidth: 2.5)
+        ctx.fill(Path(ellipseIn: CGRect(x: c.x - 4, y: c.y - 4, width: 8, height: 8)), with: .color(theme.ink))
+    }
+
+    private static func drawOrbit(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ color: Color,
+                                  _ p: Double, _ label: ItemLabel) {
+        guard let c = item.pts.first.map(vp.point) else { return }
+        let r = vp.length(item.n("r"))
+        let ring = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+        ctx.stroke(ring.trimmedPath(from: 0, to: p), with: .color(color.opacity(0.7)), style: StrokeStyle(lineWidth: 2, dash: [7, 6]))
+        label(item.label, CGPoint(x: c.x, y: c.y - r), CGVector(dx: 0.4, dy: -1), 1)
+    }
+
+    private static func drawPath(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme,
+                                 _ color: Color, _ p: Double) {
+        guard item.pts.count > 1 else { return }
+        var path = Path(); path.addLines(item.pts.map(vp.point))
+        ctx.drawLayer { l in
+            if theme.v2 == nil { l.addFilter(.shadow(color: color.opacity(0.6), radius: 5)) }
+            l.stroke(path.trimmedPath(from: 0, to: p), with: .color(color.opacity(0.9)),
+                     style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round, dash: item.has("dashed") ? [6, 6] : []))
+        }
+    }
+
+    private static func drawText(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme,
+                                 _ color: Color, _ p: Double, _ obstacles: inout [CGRect]) {
+        guard let at = item.pts.first.map(vp.point), let s = item.text else { return }
+        let opacity = p
+        if item.has("callout") {
+            let t = ctx.resolve(Text(s).font(boardFont(theme, size: 15, weight: .semibold)).foregroundColor(theme.ink))
+            let m = t.measure(in: CGSize(width: vp.size.width * 0.8, height: 200))
+            let box = CGRect(x: at.x - m.width / 2 - 12, y: at.y - m.height / 2 - 7, width: m.width + 24, height: m.height + 14)
+            var c = ctx; c.opacity *= opacity
+            c.fill(Path(roundedRect: box, cornerRadius: 12), with: .color(theme.labelFill))
+            c.stroke(Path(roundedRect: box, cornerRadius: 12), with: .color(color.opacity(0.9)), lineWidth: 1.5)
+            c.fill(Path(CGRect(x: box.minX + 6, y: box.minY + 7, width: 3, height: box.height - 14)), with: .color(color))
+            c.draw(t, in: CGRect(x: at.x - m.width / 2 + 2, y: at.y - m.height / 2, width: m.width + 2, height: m.height))
+            obstacles.append(box)
+        } else if item.has("math"), let math = try? MGMathText.parse(s) {
+            obstacles.append(mathText(ctx, math, at: at, canvas: vp.size, color: color, opacity: opacity))
+        } else if item.has("code") {
+            // Monospaced and left-aligned at `at`, so indented lines stack into a readable listing.
+            let t = ctx.resolve(Text(s).font(boardFont(theme, size: 14, weight: .medium, mono: true)).foregroundColor(theme.v2 != nil ? theme.ink : color))
+            var c = ctx; c.opacity *= opacity; c.draw(t, at: at, anchor: .leading)
+            let m = t.measure(in: CGSize(width: 600, height: 100))
+            obstacles.append(CGRect(x: at.x, y: at.y - m.height / 2, width: m.width, height: m.height))
+        } else {
+            let title = item.has("title")
+            let font = boardFont(theme, size: title ? 20 : 14, weight: title ? .bold : .medium)
+            let ink = theme.v2 != nil ? theme.ink : color
+            let t = ctx.resolve(Text(s).font(font).foregroundColor(ink))
+            var c = ctx; c.opacity *= opacity; c.draw(t, at: at)
+            let m = t.measure(in: CGSize(width: 600, height: 100))
+            obstacles.append(CGRect(x: at.x - m.width / 2, y: at.y - m.height / 2, width: m.width, height: m.height))
+        }
+    }
+
+    private static func drawHighlight(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme,
+                                      _ color: Color, _ p: Double, _ unit: CGFloat, _ input: MGRenderInput, _ byID: [String: MGItem], _ label: ItemLabel) {
+        guard let target = item.ref.flatMap({ byID[$0] }), let r = MGLayout.bounds(target, in: input.items, vp) else { return }
+        let pulse = 0.55 + 0.45 * sin(input.time * 4)
+        let padding = theme.v2 != nil ? 10 * unit : 10
+        let box = r.insetBy(dx: -padding, dy: -padding)
+        let shape = target.kind == .node || target.has("ball") ? Path(ellipseIn: box) : Path(roundedRect: box, cornerRadius: 12)
+        if theme.v2 == nil {
+            ctx.drawLayer { l in
+                l.opacity = p
+                l.addFilter(.shadow(color: color.opacity(0.9), radius: 12))
+                if target.kind != .node { l.fill(shape, with: .color(color.opacity(0.10))) }
+                l.stroke(shape, with: .color(color.opacity(pulse)), lineWidth: 2.5)
+            }
+        }
+        label(item.label, CGPoint(x: box.midX, y: box.minY), CGVector(dx: 0, dy: -1), 1)
+    }
+
+    private static func drawTable(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme,
+                                  _ color: Color, _ p: Double, _ input: MGRenderInput, _ obstacles: inout [CGRect]) {
+        // A table with no data row is not drawn (`MGItem.isEmptyTable`): no header-only grid before its first fill.
+        guard !item.isEmptyTable else { return }
+        table(ctx, item, vp, theme, color, p, rows: input.tableRows[item.id] ?? [], cells: input.tableCells[item.id] ?? [])
+        if let r = MGLayout.bounds(item, in: input.items, vp) {
+            obstacles.append(r)
+            if let l = item.label {
+                // The caption fades in with the grid instead of appearing before any row.
+                var caption = ctx; caption.opacity *= p
+                caption.draw(Text(l).font(boardFont(theme, size: 13, weight: .bold)).foregroundColor(theme.ink), at: CGPoint(x: r.minX + 2, y: r.minY - 12), anchor: .leading)
+            }
+        }
+    }
+
+    private static func drawNode(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme,
+                                 _ color: Color, _ p: Double, _ input: MGRenderInput, _ obstacles: inout [CGRect]) {
+        guard let c = item.pts.first.map(vp.point) else { return }
+        let r = vp.length(item.n("r", 0.5)) * CGFloat(MGBoardTransition.pop(input.transitionStyle, p))   // draw-on pop
+        let disc = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+        ctx.drawLayer { l in
+            if theme.v2 == nil { l.addFilter(.shadow(color: color.opacity(0.5), radius: 8)) }
+            let shading: GraphicsContext.Shading
+            if let style = theme.v2 {
+                shading = .color(style.objectFill)
+            } else {
+                let gradient = Gradient(colors: [color.opacity(0.55), color.opacity(0.22)])
+                shading = .radialGradient(gradient, center: c, startRadius: 0, endRadius: r)
+            }
+            l.fill(disc, with: shading)
+        }
+        ctx.stroke(disc, with: .color(color), lineWidth: 2)
+        if let s = item.text { ctx.draw(Text(s).font(boardFont(theme, size: max(10, min(18, r * 0.8)), weight: .bold, design: .rounded)).foregroundColor(theme.ink), at: c) }
+        obstacles.append(CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+    }
+
+    private static func drawEdge(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ color: Color,
+                                 _ p: Double, _ byID: [String: MGItem], _ label: ItemLabel) {
+        guard let a = item.ref.flatMap({ byID[$0] }), let b = item.ref2.flatMap({ byID[$0] }),
+              let pa = a.pts.first.map(vp.point), let pb = b.pts.first.map(vp.point) else { return }
+        let d = hypot(pb.x - pa.x, pb.y - pa.y)
+        guard d > 1 else { return }
+        let ux = (pb.x - pa.x) / d, uy = (pb.y - pa.y) / d
+        let ra = vp.length(a.n("r", 0.5)), rb = vp.length(b.n("r", 0.5)) + (item.has("dir") ? 2 : 0)
+        let s = CGPoint(x: pa.x + ux * ra, y: pa.y + uy * ra)
+        let e = CGPoint(x: s.x + (pb.x - ux * rb - s.x) * CGFloat(p), y: s.y + (pb.y - uy * rb - s.y) * CGFloat(p))
+        if item.has("dir") { arrow(ctx, from: s, to: e, color: color, dashed: false, width: 2, glow: false) }
+        else { var path = Path(); path.move(to: s); path.addLine(to: e); ctx.stroke(path, with: .color(color), lineWidth: 2) }
+        label(item.label, CGPoint(x: (s.x + e.x) / 2, y: (s.y + e.y) / 2), CGVector(dx: -uy, dy: ux), 1)
+    }
+
+    private static func drawOverlayMarks(_ ctx: GraphicsContext, _ input: MGRenderInput, _ vp: MGViewport,
+                                         _ theme: MGTheme, _ unit: CGFloat, _ byID: [String: MGItem],
+                                         _ focusID: String?, _ obstacles: inout [CGRect]) {
         // Emphasis rings, then numbered markers (object list ↔ board), drawn under labels.
         for id in input.emphasis.sorted() {
             guard let target = byID[id], let r = MGLayout.bounds(target, in: input.items, vp) else { continue }
@@ -495,7 +596,11 @@ public enum MGCanvasRenderer {
             let box = r.insetBy(dx: -8, dy: -8)
             ctx.stroke(Path(roundedRect: box, cornerRadius: 10), with: .color(theme.ink.opacity(pulse)), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
         }
+    }
 
+    private static func drawLabels(_ ctx: GraphicsContext, _ theme: MGTheme, _ rect: CGRect,
+                                   _ labels: [MGLayout.LabelRequest], _ labelStyle: [String: (String, Color, Double)],
+                                   _ obstacles: [CGRect]) {
         // Collision-free placement; a label pushed away from its anchor gets a leader back to it (`MGLabelLayout`).
         let placed = MGLabelLayout.place(labels, obstacles: obstacles.filter { !$0.isNull }, bounds: rect.insetBy(dx: 4, dy: 4))
         for r in labels {

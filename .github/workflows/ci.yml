@@ -141,7 +141,7 @@ jobs:
     timeout-minutes: 60
     env:
       TYPECHECK_MS: 200
-      TYPECHECK_ENFORCE: "false"
+      TYPECHECK_ENFORCE: "true"
     strategy:
       fail-fast: false
       matrix:

@@ -35,7 +35,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "99c7e09ad42215372e054de5c933ec5d0e5b875cc37d260b81556dba6dd9a46b"
+      "sha256": "4953814a4c2a3fb7d63a9c2a6b05aa291331a76dd38fdb3098ae84bfc6f6e4e1"
     },
     {
       "path": ".github/workflows/design-review.yml",
@@ -51,7 +51,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "6ac5c5bcf8c4d5b261fbe0cb19458b25e02d3f759cb3569a810975883f2d0919"
+      "sha256": "158ae03f488da2c8460d2f42596e0fa600436c0f38aaff7f9226200cd955d84b"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -59,7 +59,7 @@
     },
     {
       "path": "CONTRIBUTING.md",
-      "sha256": "a7c49322280924d7a164ffe5fdba351d800a025dcda7a5e2891ad05adc07c021"
+      "sha256": "22ed1d6eb26f6d61354ef9cbff86d1cc6a5fae1c871f481d541c379a53b183a6"
     },
     {
       "path": "DCO",
@@ -971,7 +971,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "96764faf6c093f40501a5e4385dbb8f438ff0e9073bcb8b0722690be9415b219"
+      "sha256": "d4c1b2fa1892705ac88f2a3c07b9057ceeae22707cc134dd57a40dc277061db4"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -1263,7 +1263,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidParser.swift",
-      "sha256": "2e6337d2a355864c7e895fee2c3d2902f206e0396c66dcffa8ca68e8ddb8ef8f"
+      "sha256": "e4fce782033ee493586b34b304bb0e4f363442319e6ff565bdaea737f7da72dc"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPoses.swift",
