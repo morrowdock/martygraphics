@@ -35,7 +35,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "4953814a4c2a3fb7d63a9c2a6b05aa291331a76dd38fdb3098ae84bfc6f6e4e1"
+      "sha256": "0deaa2241064ffa875155a39df58254bf9cbb86c3cde8ab72949eadd35a09c47"
     },
     {
       "path": ".github/workflows/design-review.yml",
@@ -51,7 +51,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "158ae03f488da2c8460d2f42596e0fa600436c0f38aaff7f9226200cd955d84b"
+      "sha256": "c6b83b2c71b9d20f20e42907c44d58b4fa76147288223843f13d284911b58a29"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -59,7 +59,7 @@
     },
     {
       "path": "CONTRIBUTING.md",
-      "sha256": "22ed1d6eb26f6d61354ef9cbff86d1cc6a5fae1c871f481d541c379a53b183a6"
+      "sha256": "441e948f1f9c6dcbd1d884d256d5575147b4eafebe91df9a5403e1894be0771c"
     },
     {
       "path": "DCO",
@@ -5132,6 +5132,10 @@
     {
       "path": "tools/tests/test_scene_v1_schema.py",
       "sha256": "623d5f8136eafd6cb4427293cc692d5ee3454f46134ed45de9a117c2dd85782a"
+    },
+    {
+      "path": "tools/tests/test_typecheck_guard.py",
+      "sha256": "983e0174e0c225b0014b5a986434fda54cc921bc03d8f526909431074f13db2d"
     },
     {
       "path": "tools/tests/test_validate_local.py",

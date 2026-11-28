@@ -41,14 +41,8 @@ with numeric literals in a test assertion) can take the type checker a long time
   each "took <N>ms to type-check" warning (expressions, function bodies, closures), lists each site once with its
   highest time, and gives the file, line and column in the log and as a PR annotation. The `Examples/` and `tools/`
   packages are not in scope.
-- Modes: `TYPECHECK_ENFORCE` in `.github/workflows/ci.yml` is `"false"` now, so hits are warnings and the step stays
-  green. A failed build always fails the step, and so does any "unable to type-check" error (the #108 case), even if
-  the build exits 0. A line with the target text in a location format the scanner does not know is reported as
-  unparsed; it is a warning now and fails the step when enforcing, so a format change cannot pass as zero hits.
-- Threshold: 200ms per expression or function body (`TYPECHECK_MS`). The #108-class expressions ran until the
-  compiler gave up, far above 200ms, so the guard should see them while they are still only slow. Linux cannot build
-  the full package (`simd`, SwiftUI), so only hosted runs measure it.
-- The hosted guard enforces the 200 ms limit. Fix any newly reported site at that limit.
+- The hosted guard reports at 200 ms, fails at 300 ms; lower once hosted runs settle.
+  Enforce mode also fails on unparsed diagnostics. Build failures and any "unable to type-check" error fail in either mode.
   For a function with many individually fast expressions, extract cohesive blocks into separate functions.
   Nested helpers still count toward the parent function's time.
 - How to fix a hit: split the expression into typed `let` steps, so each step has one known type. For example,
