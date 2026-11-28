@@ -196,8 +196,10 @@ extension MLBoard {
             let clearance = 4 * unit
             if a.minY == b.minY {
                 let right = a.midX < b.midX
-                let from = CGPoint(x: right ? a.maxX + clearance : a.minX - clearance, y: a.midY)
-                let to = CGPoint(x: right ? b.minX - clearance : b.maxX + clearance, y: b.midY)
+                let fromX: Double = right ? Double(a.maxX) + clearance : Double(a.minX) - clearance
+                let toX: Double = right ? Double(b.minX) - clearance : Double(b.maxX) + clearance
+                let from = CGPoint(x: fromX, y: Double(a.midY))
+                let to = CGPoint(x: toX, y: Double(b.midY))
                 arrow([from, to])
             } else if a.maxY < b.minY {
                 let x = min(max(a.midX, b.minX + clearance), b.maxX - clearance)
@@ -235,20 +237,27 @@ extension MLBoard {
     }
 
     private func thumbnail(in card: CGRect, vision: MLVision, grid: Bool, slot: CGRect? = nil) {
-        let availableWidth = slot?.width ?? card.width - 20
-        let artTop = 40.0 / 1.5 + MLStyle.heading / 2 + 18.0 / 1.5
+        let fallbackWidth = Double(card.width) - 20
+        let availableWidth: Double = slot.map { Double($0.width) } ?? fallbackWidth
+        let artTop: Double = 40 / 1.5 + MLStyle.heading / 2 + 18 / 1.5
         let compactGrid = grid && (size == .square || (size == .landscape && panel.width < 900))
-        let originalHeight = compactGrid ? 36 : card.height - artTop - (grid ? (size == .landscape ? 70 : 52) : 32)
-        let availableHeight = modern != nil && card.height < 112
-            ? max(0, min(originalHeight > 0 ? originalHeight : card.height, card.height - artTop - 20))
-            : originalHeight
-        let heightLimit = slot?.height ?? availableHeight
+        let gridReserve: Double = size == .landscape ? 70 : 52
+        let footerReserve: Double = grid ? gridReserve : 32
+        let fallbackHeight = Double(card.height) - artTop - footerReserve
+        let availableHeight: Double = compactGrid ? 36 : fallbackHeight
+        let heightLimit: Double = slot.map { Double($0.height) } ?? availableHeight
         guard heightLimit > 0 else { return }
-        let centerX = slot?.midX ?? (compactGrid ? card.minX + 52 : card.midX)
-        let scale = min(availableWidth / Double(vision.columns), heightLimit / Double(vision.rows))
-        let width = Double(vision.columns) * scale, height = Double(vision.rows) * scale
+        let fallbackCenterX: Double = compactGrid ? Double(card.minX) + 52 : Double(card.midX)
+        let centerX: Double = slot.map { Double($0.midX) } ?? fallbackCenterX
+        let scaleX = availableWidth / Double(vision.columns)
+        let scaleY = heightLimit / Double(vision.rows)
+        let scale = min(scaleX, scaleY)
+        let width = Double(vision.columns) * scale
+        let height = Double(vision.rows) * scale
         if slot != nil && min(width, height) < 44 * unit { return }
-        let top = slot.map { $0.midY - height / 2 } ?? (card.minY + artTop + (availableHeight - height) / 2)
+        let centeredOffset = (availableHeight - height) / 2
+        let fallbackTop: Double = Double(card.minY) + artTop + centeredOffset
+        let top: Double = slot.map { Double($0.midY) - height / 2 } ?? fallbackTop
         let rect = CGRect(x: centerX - width / 2, y: top, width: width, height: height)
         fill(rect, color: color(.blue))
         let sun = min(width, height) * 0.19
@@ -277,15 +286,21 @@ extension MLBoard {
     }
 
     private func symbol(in rect: CGRect, count: Int, dot: Bool, slot: CGRect? = nil) {
-        let artTop = slot?.minY ?? rect.minY + 40 / 1.5 + MLStyle.heading / 2 + 18 / 1.5
-        let artBottom = slot?.maxY ?? rect.maxY - 32
+        let titleInset: Double = 40 / 1.5 + MLStyle.heading / 2 + 18 / 1.5
+        let fallbackTop = Double(rect.minY) + titleInset
+        let fallbackBottom = Double(rect.maxY) - 32
+        let artTop: Double = slot.map { Double($0.minY) } ?? fallbackTop
+        let artBottom: Double = slot.map { Double($0.maxY) } ?? fallbackBottom
         let aspect = dot ? 1.0 : 2.15
-        let side = min(rect.width * 0.13, 32, (artBottom - artTop) / aspect)
+        let side = min(Double(rect.width) * 0.13, 32, (artBottom - artTop) / aspect)
         let spacing = side * 1.35
         for index in 0..<count {
-            let x = rect.midX + (Double(index) - Double(count - 1) / 2) * spacing - side / 2
+            let position = Double(index) - Double(count - 1) / 2
+            let centerX = Double(rect.midX) + position * spacing
+            let x = centerX - side / 2
             let height = side * aspect
-            let icon = CGRect(x: x, y: (artTop + artBottom - height) / 2, width: side, height: height)
+            let y = (artTop + artBottom - height) / 2
+            let icon = CGRect(x: x, y: y, width: side, height: height)
             fill(icon, color: color(index.isMultiple(of: 2) ? .accent : .teal), radius: dot ? side / 2 : 4)
         }
     }

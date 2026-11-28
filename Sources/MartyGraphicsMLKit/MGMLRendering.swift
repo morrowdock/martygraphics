@@ -415,7 +415,8 @@ final class MLBoard {
             return CGRect(x: box.minX + inset, y: box.maxY - unit - height, width: width, height: height)
         }
         let top = titleBox.maxY + unit
-        let bottom = (captionBox?.minY ?? box.maxY) - unit
+        let captionTop: Double = captionBox.map { Double($0.minY) } ?? Double(box.maxY)
+        let bottom = captionTop - unit
         let area = CGRect(x: box.minX + inset, y: top, width: width, height: max(0, bottom - top))
         let layout = CardLayout(card: box, title: titleBox, content: area, caption: captionBox)
         reviewedCards.append(layout)

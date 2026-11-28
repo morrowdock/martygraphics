@@ -139,8 +139,12 @@ extension MLBoard {
             text(label, x: mark.midX, y: mark.midY, size: fontSize, maxWidth: mark.width, face: .mono)
         }
 
-        let summaryX = sideBySide ? chart.maxX + 20 * unit : panel.minX + 12 * unit
-        let summaryY = sideBySide ? chart.minY + 64 * unit : image.maxY + 30 * unit
+        let railX = Double(chart.maxX) + 20 * unit
+        let railY = Double(chart.minY) + 64 * unit
+        let stackedX = Double(panel.minX) + 12 * unit
+        let stackedY = Double(image.maxY) + 30 * unit
+        let summaryX: Double = sideBySide ? railX : stackedX
+        let summaryY: Double = sideBySide ? railY : stackedY
         let summaryWidth = max(1, panel.maxX - summaryX - 12 * unit)
         let peak = Self.number(item.strongest * 100, precision: "%.2f")
         let total = Self.number(item.distribution.sum, precision: "%.2f")

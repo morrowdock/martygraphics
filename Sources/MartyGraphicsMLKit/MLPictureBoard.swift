@@ -57,7 +57,9 @@ extension MLBoard {
         let tableGap = 22.0
         let tableBudget = max(312 * unit, 336 * unit + tableFooter + tableGap)
         let stackedHeight = modern == nil ? 252.0 : max(214 * unit, panel.maxY - top - tableBudget)
-        let height = split ? 440 : together ? stackedHeight : min(495, panel.height - 190)
+        let gridHeight = min(495, Double(panel.height) - 190)
+        let unsplitHeight = together ? stackedHeight : gridHeight
+        let height: Double = split ? 440 : unsplitHeight
         let title = display.gridOpacity == 0 ? "Input image" : "Patch grid"
         let dimensions = "\(item.image.width) × \(item.image.height) px"
         let grid = "\(item.columns) × \(item.rows) patches · \(item.patchSize) px per edge"
