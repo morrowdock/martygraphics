@@ -2,7 +2,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
-import MartyGraphics
+@_spi(Experimental) import MartyGraphics
 import SwiftUI
 
 public enum MGMLSize: String, CaseIterable, Sendable {
@@ -26,11 +26,11 @@ extension MGMLDocument {
     public var frameCount: Int { items.reduce(0) { $0 + $1.content.frameCount } }
 
     /// Draws a checked frame. The alpha option keeps the canvas clear for compositing.
-    public func frame(_ index: Int, size: MGMLSize, theme: MGTheme = .mlBoard, transparent: Bool = false) throws -> CGImage {
+    public func frame(_ index: Int, size: MGMLSize, theme: MGTheme = .studio, transparent: Bool = false) throws -> CGImage {
         try frame(index, size: size, theme: theme, transparent: transparent, composition: .fullFrame)
     }
 
-    public func frame(_ index: Int, size: MGMLSize, theme: MGTheme = .mlBoard, transparent: Bool = false,
+    public func frame(_ index: Int, size: MGMLSize, theme: MGTheme = .studio, transparent: Bool = false,
                       composition: MGMLComposition) throws -> CGImage {
         let frame = try locate(index)
         return try draw(frame.item, at: frame.offset, size: size, theme: theme, transparent: transparent,
@@ -50,8 +50,22 @@ extension MGMLDocument {
     func draw(_ item: MLItem, at frame: Int, size: MGMLSize, theme: MGTheme, transparent: Bool,
               composition: MGMLComposition) throws -> CGImage {
         let board = try MLBoard(size: size, theme: theme, transparent: transparent, composition: composition)
-        board.text(title, x: board.panel.midX, y: board.panel.minY + MLStyle.titleOffset,
-                   size: MLStyle.title, maxWidth: board.panel.width)
+        if board.modern != nil {
+            let scope: String
+            switch item.content {
+            case .attention: scope = MLAttention.label
+            case .picture: scope = "Simplified · decoded pixels"
+            case .meaningMap(let map): scope = "Simplified · " + map.label
+            case .probabilities: scope = "Simplified · candidate scores"
+            default: scope = "Simplified"
+            }
+            board.header(title: title, scope: scope)
+        } else {
+            board.text(title, x: board.panel.midX, y: board.panel.minY + MLStyle.titleOffset,
+                       size: MLStyle.title, maxWidth: board.panel.width)
+        }
+        board.context.saveGState()
+        if board.modern != nil { board.context.clip(to: board.panel) }
         switch item.content {
         case .vision(let vision): board.vision(vision, frame: frame)
         case .probabilities(let probabilities): board.probabilities(probabilities, frame: frame)
@@ -61,6 +75,7 @@ extension MGMLDocument {
         case .generation(let generation): board.generation(generation, frame: frame)
         case .attention(let attention): board.attention(attention, frame: frame)
         }
+        board.context.restoreGState()
         guard let image = board.context.makeImage() else { throw MGMLReason.raster }
         return image
     }
@@ -122,9 +137,21 @@ extension MLProbabilities {
     }
 }
 
+public enum MGMLTheme: String, CaseIterable, Sendable {
+    case studio, paper, classic
+
+    public var palette: MGTheme {
+        switch self {
+        case .studio: return .studio
+        case .paper: return .paper
+        case .classic: return .mlClassic
+        }
+    }
+}
+
 extension MGTheme {
     /// The ML explainer palette uses the portfolio's dark stage colors.
-    public static let mlBoard: MGTheme = {
+    public static let mlClassic: MGTheme = {
         func rgb(_ value: UInt32) -> Color {
             Color(red: Double(value >> 16) / 255, green: Double((value >> 8) & 255) / 255,
                   blue: Double(value & 255) / 255)
@@ -138,6 +165,9 @@ extension MGTheme {
         theme.palette[.muted] = rgb(0xCFB1A7)
         return theme
     }()
+
+    /// The original ML palette, retained for existing exports that select it explicitly.
+    public static let mlBoard = mlClassic
 }
 
 enum MLTextFace {
@@ -153,11 +183,21 @@ enum MLTextFace {
         return (descriptor("BricolageGrotesque.ttf"), descriptor("DMMono-Regular.ttf"))
     }()
 
-    func font(size: Double) -> CTFont {
-        if self == .mono, let descriptor = Self.fonts.mono {
+    private static let bundled: (display: CTFontDescriptor?, mono: CTFontDescriptor?) = {
+        func descriptor(mono: Bool) -> CTFontDescriptor? {
+            guard let url = MGTheme.boardFontURL(mono: mono) else { return nil }
+            let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor]
+            return descriptors?.first
+        }
+        return (descriptor(mono: false), descriptor(mono: true))
+    }()
+
+    func font(size: Double, modern: Bool) -> CTFont {
+        let fonts = modern ? Self.bundled : Self.fonts
+        if self == .mono, let descriptor = fonts.mono {
             return CTFontCreateWithFontDescriptor(descriptor, size, nil)
         }
-        if self != .mono, let descriptor = Self.fonts.display {
+        if self != .mono, let descriptor = fonts.display {
             // OpenType variation axis tag 'wght'.
             let styled = CTFontDescriptorCreateCopyWithVariation(descriptor, NSNumber(value: 0x77676874) as CFNumber,
                                                                  self == .heading ? 600 : 500)
@@ -175,6 +215,13 @@ final class MLBoard {
     let panel: CGRect
     let size: MGMLSize
     private let theme: MGTheme
+    let headerArea: CGRect
+    let unit: Double
+    var modern: MGTheme.V2? { theme.boardV2 }
+    var stage: CGColor { Self.color(theme.backgroundTop) }
+    var surface: CGColor { modern.map { Self.color($0.surface) } ?? Self.color(theme.labelFill) }
+    var rule: CGColor { modern.map { Self.color($0.rule) } ?? subtle }
+    var highlight: CGColor { modern.map { Self.color($0.highlightRing) } ?? color(.yellow) }
     let ink: CGColor
     let subtle: CGColor
     private var colors: [MGColorRole: CGColor] = [:]
@@ -195,10 +242,27 @@ final class MLBoard {
         let top = size == .portrait ? 220.0 / scale : 0
         let bottom = size == .portrait ? 1500.0 / scale : height
         let left = size == .landscape && composition == .rightColumn ? width * 0.45 + inset : inset
-        panel = CGRect(x: left, y: top, width: width - inset - left, height: bottom - top)
+        let legacyPanel = CGRect(x: left, y: top, width: width - inset - left, height: bottom - top)
+        let pixelSize = CGSize(width: size.width, height: size.height)
+        let pixelUnit = MGTheme.boardUnit(fit: pixelSize)
+        unit = pixelUnit / scale
+        if theme.boardV2 != nil {
+            let presenter = size == .landscape && composition == .rightColumn
+            let safe = MGTheme.boardSafeArea(size: pixelSize, unit: pixelUnit, presenter: presenter)
+            let area = safe.applying(CGAffineTransform(scaleX: 1 / scale, y: 1 / scale))
+            headerArea = area
+            panel = CGRect(x: area.minX, y: area.minY + 136 * unit,
+                           width: area.width, height: area.height - 136 * unit)
+        } else {
+            headerArea = legacyPanel
+            panel = legacyPanel
+        }
         let canvas = CGRect(x: 0, y: 0, width: size.width, height: size.height)
         if transparent {
             context.clear(canvas)
+        } else if theme.boardV2 != nil {
+            context.setFillColor(Self.color(theme.backgroundTop))
+            context.fill(canvas)
         } else if let gradient = CGGradient(colorsSpace: space, colors: [
             Self.color(theme.backgroundTop), Self.color(theme.backgroundBottom)
         ] as CFArray, locations: [0, 1]) {
@@ -224,7 +288,7 @@ final class MLBoard {
     private func attributed(_ label: String, size: Double, face: MLTextFace, color: CGColor,
                             tracking: Double = 0) -> NSAttributedString {
         NSAttributedString(string: label, attributes: [
-            NSAttributedString.Key(kCTFontAttributeName as String): face.font(size: size),
+            NSAttributedString.Key(kCTFontAttributeName as String): face.font(size: size, modern: modern != nil),
             NSAttributedString.Key(kCTForegroundColorAttributeName as String): color,
             NSAttributedString.Key(kCTKernAttributeName as String): tracking
         ])
@@ -240,8 +304,9 @@ final class MLBoard {
               lineSpacing: Double = 1.12) {
         let face = face ?? (size >= MLStyle.heading ? .heading : .label)
         let naturalWidth = textWidth(label, size: size, face: face, tracking: tracking)
-        let fittedSize = max(MLStyle.minimumText, size * min(1, maxWidth / max(1, naturalWidth)))
-        let content = attributed(label, size: fittedSize, face: face, color: color ?? ink, tracking: tracking)
+        let minimum = modern == nil ? MLStyle.minimumText : 28 * unit
+        let fittedSize = max(minimum, size * min(1, maxWidth / max(1, naturalWidth)))
+        let content = attributed(label, size: fittedSize, face: face, color: modern != nil ? ink : (color ?? ink), tracking: tracking)
         let typesetter = CTTypesetterCreateWithAttributedString(content)
         var lines: [CTLine] = []
         var offset = 0
@@ -277,6 +342,11 @@ final class MLBoard {
     }
 
     func card(_ rect: CGRect, role: MGColorRole = .accent, emphasized: Bool = false, radius: Double = MLStyle.radius, review: Bool = false) {
+        if modern != nil {
+            fill(rect, color: surface, radius: radius)
+            stroke(rect, color: emphasized ? highlight : rule, width: 2 * unit, radius: radius)
+            return
+        }
         let tint = color(role)
         let opacity = review ? 0.22 : emphasized ? MLStyle.emphasisOpacity : MLStyle.cardOpacity
         fill(rect, color: tint.copy(alpha: opacity) ?? tint, radius: radius)
@@ -284,6 +354,38 @@ final class MLBoard {
         context.setLineWidth(review ? 2 : 1)
         context.addPath(CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil))
         context.strokePath()
+    }
+
+    func stroke(_ rect: CGRect, color: CGColor, width: Double, radius: Double = 0) {
+        context.setStrokeColor(color)
+        context.setLineWidth(width)
+        context.addPath(CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil))
+        context.strokePath()
+    }
+
+    var scopeTop: Double { headerArea.minY + 66 * unit }
+    var scopeHeight: Double { 44 * unit }
+    var scopeClearance: Double { 24 * unit }
+
+    func header(title: String, scope: String) {
+        let area = headerArea
+        // Keep long titles within the title slot even when they wrap for the presenter.
+        context.saveGState()
+        context.clip(to: CGRect(x: area.minX, y: area.minY, width: area.width, height: 64 * unit))
+        text(title, x: area.minX, y: area.minY + 30 * unit, size: 42 * unit,
+             maxWidth: area.width, alignment: .left)
+        context.restoreGState()
+
+        let padding = 16 * unit
+        let size = 28 * unit
+        let width = min(area.width, ceil(textWidth(scope, size: size, face: .mono)) + 2 * padding)
+        let chip = CGRect(x: area.minX + unit, y: scopeTop, width: width - unit, height: scopeHeight)
+        fill(chip, color: surface, radius: scopeHeight / 2)
+        stroke(chip, color: rule, width: 2 * unit, radius: scopeHeight / 2)
+        context.saveGState()
+        context.clip(to: chip)
+        text(scope, x: chip.midX, y: chip.midY, size: size, maxWidth: chip.width - 2 * padding, face: .mono)
+        context.restoreGState()
     }
 
     func line(_ points: [CGPoint], color: CGColor, width: Double = MLStyle.stroke) {

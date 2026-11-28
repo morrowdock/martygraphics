@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/design-review.yml'
       - 'Sources/MartyGraphics/**'
+      - 'Sources/MartyGraphicsMLKit/**'
+      - 'Tests/MartyGraphicsMLKitTests/**'
+      - 'Examples/Explainers/ml-*.json'
       - 'Examples/Showcase/**'
       - 'docs/cookbook/06-forces-on-a-ramp.scene.json'
 permissions:
@@ -24,6 +27,12 @@ jobs:
           swift run --jobs 2 -c release --package-path Examples/Showcase marty-showcase \
             --design-review docs/cookbook/06-forces-on-a-ramp.scene.json design-review
           test "$(find design-review -name '*.png' | wc -l | tr -d ' ')" -eq 16
+      - name: Render and check ML review stills
+        env:
+          MG_ML_REVIEW_DIR: ${{ github.workspace }}/design-review/ml
+        run: |
+          swift test --jobs 2 --filter MLDesignReviewTests/testReviewFramesAndScopeClearance
+          test "$(find design-review/ml -name '*.png' | wc -l | tr -d ' ')" -eq 24
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: design-v2-stills

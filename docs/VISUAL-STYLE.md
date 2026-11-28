@@ -1,5 +1,17 @@
 # Visual style of the built-in renderer
 
+## ML boards
+
+ML frame and video exports default to Studio, with Paper and ML Classic available through
+`MGMLTheme` or the CLI's `--theme studio|paper|classic` option. Swift callers can pass
+`.studio`, `.paper` or `.mlClassic` as their palette. The existing `.mlBoard` alias keeps
+the original ML look. The presenter layout (`--presenter` or `.rightColumn`) reserves the
+left 45% of a landscape canvas and supports transparent exports.
+
+Studio and Paper share the board font resources, scale floor and safe areas. The scope chip has a
+24 u keep-out before board content. Attention marks encode checked weights through tile shading,
+link width and endpoint size, with numerical labels for the three largest weights.
+
 ## 2D boards
 
 Studio visibly changes the default appearance of existing 2D boards. Paper applies the same semantic roles to a warm light background.

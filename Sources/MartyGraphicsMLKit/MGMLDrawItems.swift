@@ -26,9 +26,12 @@ extension MLBoard {
         let snake = size == .portrait || narrow
         let gap = snake ? 40.0 / 1.5 : 26.0
         let width = (panel.width - (snake ? gap : 3 * gap)) / (snake ? 2 : 4)
-        let cardHeight = (size == .portrait ? 230.0 : narrow ? 170.0 : 320.0) / 1.5
+        let nominalHeight = (size == .portrait ? 230.0 : narrow ? 170.0 : 320.0) / 1.5
         let rowGap = (narrow ? 40.0 : 48.0) / 1.5
         let top = panel.minY + 62
+        let joinedHeight = 170.0 / 1.5
+        let available = (panel.maxY - top - 3 * rowGap - joinedHeight - 100) / 3
+        let cardHeight = modern != nil && snake ? min(nominalHeight, available) : nominalHeight
         func box(_ column: Int, _ y: Double, width cardWidth: Double, height: Double) -> CGRect {
             CGRect(x: panel.minX + Double(column) * (width + gap), y: y, width: cardWidth, height: height)
         }

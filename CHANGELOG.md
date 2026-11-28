@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Changed
+- ML boards default to Studio with shared fonts, scope chips and safe areas. Use Paper for a light canvas or
+  select ML Classic for the original appearance. Patch and attention boards show tile gaps and ranked attention
+  links and readouts without changing the checked images, weights or timing.
+
 - **Visible default change:** Existing 2D boards now use Studio and bounded transitions. For the previous look
   and motion, apply `.environment(\.mgTheme, .classic)` and `.transitionStyle(.spring)`. Paper is available as a
   light palette. Studio and Paper use bundled OFL fonts, add automatic scope chips for BST and supplied-point

@@ -34,16 +34,37 @@ public struct MGTheme: Sendable {
     /// The original board palette, retained for existing hosts.
     public static let board = classic
 
-    struct V2: Sendable {
-        let surface: Color
-        let rule: Color
-        let objectFill: Color
-        let dim: Double
+    @_spi(Experimental) public var boardV2: V2? { v2 }
+
+    /// Shared short-side unit for board text and geometry.
+    @_spi(Experimental) public static func boardUnit(fit: CGSize) -> CGFloat {
+        max(0.5, min(fit.width, fit.height) / 1080)
+    }
+
+    @_spi(Experimental) public static func boardSafeArea(size: CGSize, unit: CGFloat, presenter: Bool = false) -> CGRect {
+        let portrait = size.height > size.width
+        let side: CGFloat = (!portrait && size.width > size.height && !presenter ? 96 : 64) * unit
+        let top: CGFloat = (portrait ? 220 : 64) * unit
+        let bottom: CGFloat = (portrait ? 420 : 64) * unit
+        let left = side + (presenter ? size.width * 0.45 : 0)
+        return CGRect(x: left, y: top, width: max(0, size.width - left - side),
+                      height: max(0, size.height - top - bottom))
+    }
+
+    @_spi(Experimental) public static func boardFontURL(mono: Bool) -> URL? {
+        Bundle.module.url(forResource: mono ? "DMMono-Regular" : "BricolageGrotesque", withExtension: "ttf")
+    }
+
+    @_spi(Experimental) public struct V2: Sendable {
+        public let surface: Color
+        public let rule: Color
+        public let objectFill: Color
+        public let dim: Double
         static let regular: CGFloat = 4
         static let heavy: CGFloat = 8
-        let highlight: Color
-        let highlightRing: Color
-        let highlightWash: Color
+        public let highlight: Color
+        public let highlightRing: Color
+        public let highlightWash: Color
     }
 
     static func modern(stage: UInt32, surface: UInt32, surface2: UInt32, line: UInt32, rule: UInt32,

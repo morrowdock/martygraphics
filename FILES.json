@@ -39,7 +39,7 @@
     },
     {
       "path": ".github/workflows/design-review.yml",
-      "sha256": "335277c445ddb1941f71962191b8bd6ec08a7d35e2656f5b252c661d5788e05d"
+      "sha256": "e1c4327ea76cd6715ee21dcd9101d305f09338934695758295c22fee2352375f"
     },
     {
       "path": ".github/workflows/showcase.yml",
@@ -51,7 +51,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "cabcf3e3955e83b3067c8fcbfcefe5d052478ab995dc07dd082246de76020cbc"
+      "sha256": "7c12c5072d5784f6b3cdf559e7b459006b279f78d589456b52f9447e0c069b3b"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -971,7 +971,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "4f0d0538cce464cba14a3ef6e2f891a6e8c002684697945c73bf43d30655d22c"
+      "sha256": "96764faf6c093f40501a5e4385dbb8f438ff0e9073bcb8b0722690be9415b219"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -1111,7 +1111,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGTheme.swift",
-      "sha256": "d69df7cd3381170c4450f78074c9ab3751f9b379dfcba2b8384db0b5d4a3dc5f"
+      "sha256": "0e4cc1c6af393cc6c8c8b5a0577c7c3150cb7657c2b6d6ae2aecc67d37a32d62"
     },
     {
       "path": "Sources/MartyGraphics/MGTimeline.swift",
@@ -1327,11 +1327,11 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLDrawItems.swift",
-      "sha256": "a73e17b7d4954db4c1d64db12c4ece568f3b7b1a157f7fe3ddd6a7b752fa0695"
+      "sha256": "b640d06f7515c7f5c224963b2a13183caf5502ef261147ec5deb9182ef7e31b3"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLExport.swift",
-      "sha256": "db693fed63fc39ff26f392344edef48cc005f65d699a46ca4dfcded92710fa39"
+      "sha256": "3cfc9085a1035ca2ba9f689a8c8ffd6cc641d99a29509b4a854b8270c683fea4"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLKit.swift",
@@ -1343,7 +1343,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLRendering.swift",
-      "sha256": "5b054fb5f1e54e279f28421c2b0f80a0031ae6befe0fa48e5beeadff3356de7d"
+      "sha256": "0ee2e6572215653eeb0311f6e3ce25a5a45de59a775e0541a8db38a7b7984f8d"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLVision.swift",
@@ -1355,7 +1355,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MLAttentionBoard.swift",
-      "sha256": "9a7fce26178207a29c98be2556ad389e935a761de59e4e3fe5defddefc05ec4a"
+      "sha256": "44e906bce1ed4cacab095a0c1d3ba77b6cbc0beb7a3870c68a9adfa99a107f95"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MLGeneration.swift",
@@ -1379,7 +1379,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MLPictureBoard.swift",
-      "sha256": "c4625662bd105409171b32334fb33f6d1887a6d0a21093f0c5e2fd3bac7a17e1"
+      "sha256": "6e08ccc0680a477aea1db2bf3ee3cfecd439f178365ec2a3dfd1e2b46270184f"
     },
     {
       "path": "Sources/MartyGraphicsPathTracer/MGRTEnvironment.swift",
@@ -1404,6 +1404,10 @@
     {
       "path": "TRADEMARKS.md",
       "sha256": "6e032e40ddbec5b6ed375535c837ea339a25d08506406f49a63d93a4995a7324"
+    },
+    {
+      "path": "Tests/MartyGraphicsMLKitTests/MLDesignReviewTests.swift",
+      "sha256": "bbedbad462abcfeaf00f37e099858894c7c333004e9754ff301da68a63b58f76"
     },
     {
       "path": "Tests/MartyGraphicsMLKitTests/MLKitTests.swift",
@@ -2547,7 +2551,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "b0e778d6be3a3b5f0460c1accb7be1aad05c4b6e06037d719c6fdb76a59c7f3c"
+      "sha256": "3d3d5738dba68410dfec0dc1b9521336a50eab94e0d6b51eff6390c2b5187469"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -2595,7 +2599,7 @@
     },
     {
       "path": "docs/VISUAL-STYLE.md",
-      "sha256": "99c053159392760d8190ee0ed68fe7a91072e737207a5e67ded1e6944a604840"
+      "sha256": "f1ecc163cd4eba90d06982b8b48923f714e65574f48d9289bad399dde104d0bd"
     },
     {
       "path": "docs/assets/STUDIO-RERENDER.md",
@@ -4943,7 +4947,7 @@
     },
     {
       "path": "tools/SceneValidator/Sources/MartyMLRender/main.swift",
-      "sha256": "3d376dac6d975f4daaef836ab90116d5cbe5e7b4846d312a3cc01e2ee25fe51f"
+      "sha256": "9aef85c42f01ce1115723d54b1eb1aaeba59ac66fa72f43ff0e09195ee0c33d2"
     },
     {
       "path": "tools/SceneValidator/Sources/MartySceneValidate/main.swift",

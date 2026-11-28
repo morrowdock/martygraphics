@@ -5,7 +5,7 @@ import MartyGraphicsMLKit
 import SceneValidatorCore
 
 let usage = """
-Usage: marty-ml-render --ml-kit [--size 1920x1080|1080x1080|1080x1920] [--png-sequence] FILE NEW_OUTPUT
+Usage: marty-ml-render --ml-kit [--size 1920x1080|1080x1080|1080x1920] [--theme studio|paper|classic] [--presenter] [--png-sequence] FILE NEW_OUTPUT
 """
 
 func run(_ arguments: [String]) -> Int32 {
@@ -16,6 +16,8 @@ func run(_ arguments: [String]) -> Int32 {
     var optedIn = false
     var size: MGMLSize = .landscape
     var format: MGMLExportFormat = .mp4
+    var theme: MGMLTheme = .studio
+    var composition: MGMLComposition = .fullFrame
     var files: [String] = []
     var index = 0
     while index < arguments.count {
@@ -23,6 +25,13 @@ func run(_ arguments: [String]) -> Int32 {
         switch argument {
         case "--ml-kit": optedIn = true
         case "--png-sequence": format = .pngSequence
+        case "--presenter": composition = .rightColumn
+        case "--theme":
+            index += 1
+            guard index < arguments.count, let value = MGMLTheme(rawValue: arguments[index]) else {
+                return fail(usage, status: 2)
+            }
+            theme = value
         case "--size":
             index += 1
             guard index < arguments.count, let value = MGMLSize(rawValue: arguments[index]) else {
@@ -46,7 +55,8 @@ func run(_ arguments: [String]) -> Int32 {
         return 1
     case .checked(.success(let document)):
         do {
-            let receipt = try document.export(to: URL(fileURLWithPath: files[1]), size: size, format: format)
+            let receipt = try document.export(to: URL(fileURLWithPath: files[1]), size: size, format: format,
+                                              theme: theme.palette, composition: composition)
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
             print(String(decoding: try encoder.encode(receipt), as: UTF8.self))

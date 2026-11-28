@@ -154,13 +154,13 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 
 | Module | Public declarations | Name platform types | Name `Any` |
 | --- | ---: | ---: | ---: |
-| MartyGraphics | 2764 | 78 | 10 |
-| MartyGraphicsMLKit | 31 | 2 | 0 |
+| MartyGraphics | 2776 | 86 | 10 |
+| MartyGraphicsMLKit | 34 | 2 | 0 |
 | MartyGraphicsPathTracer | 158 | 59 | 0 |
 
 #### MartyGraphics: public scopes with matching signatures
 
-374 scope/file pairs scanned, of which 28 match.
+375 scope/file pairs scanned, of which 29 match.
 
 | Type (scope) | File | Public decls | Platform tokens | Untyped |
 | --- | --- | ---: | --- | --- |
@@ -187,7 +187,8 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `MGSolidOverlay` | `MGSolidOverlayView.swift` | 6 | `CGContext` | — |
 | `MGSolidOverlayView` | `MGSolidOverlayView.swift` | 7 | `View` | — |
 | `MGSolidRenderer` | `MGSolidRenderer.swift` | 35 | `CGImage`, `CGPoint`, `CGRect`, `CGSize`, `SCNGeometry` +1 | — |
-| `MGTheme` | `MGTheme.swift` | 13 | `Color` | — |
+| `MGTheme` | `MGTheme.swift` | 17 | `CGFloat`, `CGRect`, `CGSize`, `Color` | — |
+| `MGTheme.V2` | `MGTheme.swift` | 8 | `Color` | — |
 | `MGViewport` | `MGLayout.swift` | 8 | `CGFloat`, `CGPoint`, `CGSize` | — |
 | `MartyGraphicsExplainerView` | `MartyGraphicsExplainerView.swift` | 4 | `View` | — |
 | `MartyGraphicsLessonView` | `MartyGraphicsLessonView.swift` | 4 | `View` | — |
@@ -195,7 +196,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 
 #### MartyGraphicsMLKit: public scopes with matching signatures
 
-11 scope/file pairs scanned, of which 1 match.
+12 scope/file pairs scanned, of which 1 match.
 
 | Type (scope) | File | Public decls | Platform tokens | Untyped |
 | --- | --- | ---: | --- | --- |
@@ -271,7 +272,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphics/MGStoryShots.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGStream.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGTemplates.swift` | Foundation-only | Foundation | — | — |
-| `Sources/MartyGraphics/MGTheme.swift` | SwiftUI | SwiftUI | — | CoreGraphics: `CGFloat`; SwiftUI: `Color` |
+| `Sources/MartyGraphics/MGTheme.swift` | SwiftUI | SwiftUI | — | CoreGraphics: `CGFloat`, `CGRect`, `CGSize`; SwiftUI: `Color` |
 | `Sources/MartyGraphics/MGTimeline.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGTween.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGVideoDrawing.swift` | CoreGraphics | CoreGraphics, CoreText, Foundation | — | CoreGraphics: `CGColor`, `CGColorSpace`, `CGContext` +7; CoreText: `CTFont`, `CTFontCreateWithName`, `CTFrameDraw` +11 |
@@ -324,7 +325,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphicsMLKit/MGMLExport.swift` | CoreGraphics | CoreGraphics, Foundation, ImageIO, UniformTypeIdentifiers | — | CoreGraphics: `CGImage`, `CGImageDestinationAddImage`, `CGImageDestinationCreateWithURL` +1; AVFoundation/ImageIO/UTType: `CGImageDestinationAddImage`, `CGImageDestinationCreateWithURL`, `CGImageDestinationFinalize` +1 |
 | `Sources/MartyGraphicsMLKit/MGMLKit.swift` | Foundation-only | Foundation, MartyGraphics | — | — |
 | `Sources/MartyGraphicsMLKit/MGMLProbabilities.swift` | Foundation-only | Foundation, MartyGraphics | — | — |
-| `Sources/MartyGraphicsMLKit/MGMLRendering.swift` | SwiftUI | CoreGraphics, CoreText, Foundation, MartyGraphics, SwiftUI | — | CoreGraphics: `CGColor`, `CGColorSpace`, `CGContext` +7; SwiftUI: `Color`; CoreText: `CTFont`, `CTFontCreateWithFontDescriptor`, `CTFontCreateWithName` +14 |
+| `Sources/MartyGraphicsMLKit/MGMLRendering.swift` | SwiftUI | CoreGraphics, CoreText, Foundation, SwiftUI | — | CoreGraphics: `CGAffineTransform`, `CGColor`, `CGColorSpace` +9; SwiftUI: `Color`; CoreText: `CTFont`, `CTFontCreateWithFontDescriptor`, `CTFontCreateWithName` +14 |
 | `Sources/MartyGraphicsMLKit/MGMLVision.swift` | other | MartyGraphics | — | — |
 | `Sources/MartyGraphicsMLKit/MLAttention.swift` | Foundation-only | Foundation, MartyGraphics | — | — |
 | `Sources/MartyGraphicsMLKit/MLAttentionBoard.swift` | CoreGraphics | CoreGraphics | — | CoreGraphics: `CGColor`, `CGPoint`, `CGRect` |

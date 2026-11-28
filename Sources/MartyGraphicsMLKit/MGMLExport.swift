@@ -21,12 +21,12 @@ public struct MGMLExportReceipt: Codable, Equatable, Sendable {
 extension MGMLDocument {
     /// Writes one silent H.264 movie or a directory of zero-based RGBA PNG frames at 30 fps.
     public func export(to destination: URL, size: MGMLSize, format: MGMLExportFormat = .mp4,
-                       theme: MGTheme = .mlBoard) throws -> MGMLExportReceipt {
+                       theme: MGTheme = .studio) throws -> MGMLExportReceipt {
         try export(to: destination, size: size, format: format, theme: theme, composition: .fullFrame)
     }
 
     public func export(to destination: URL, size: MGMLSize, format: MGMLExportFormat = .mp4,
-                       theme: MGTheme = .mlBoard, composition: MGMLComposition) throws -> MGMLExportReceipt {
+                       theme: MGTheme = .studio, composition: MGMLComposition) throws -> MGMLExportReceipt {
         guard destination.isFileURL else { throw MGMLReason.destination }
         try Task.checkCancellation()
         let manager = FileManager.default
@@ -82,7 +82,7 @@ extension MGMLDocument {
                                  width: size.width, height: size.height, transparent: transparent)
     }
 
-    private static func writePNG(_ image: CGImage, to url: URL) throws {
+    static func writePNG(_ image: CGImage, to url: URL) throws {
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
             throw MGMLReason.png
         }

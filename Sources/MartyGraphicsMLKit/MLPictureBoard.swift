@@ -3,6 +3,7 @@ import CoreGraphics
 
 extension MLBoard {
     func simplified(_ subtitle: String = "Simplified") {
+        guard modern == nil else { return }
         text(subtitle, x: panel.midX, y: panel.minY + 71, size: MLStyle.detail,
              maxWidth: panel.width, color: subtle, face: .mono)
     }
@@ -30,15 +31,30 @@ extension MLBoard {
         }
     }
 
+    func patchGaps(in image: CGRect, columns: Int, rows: Int, opacity: Double) {
+        let edge = image.width / Double(columns)
+        let width = min(6 * unit, edge * 0.2)
+        let tint = stage.copy(alpha: opacity) ?? stage
+        for column in 1..<columns {
+            let x = image.minX + Double(column) * edge
+            fill(CGRect(x: x - width / 2, y: image.minY, width: width, height: image.height), color: tint)
+        }
+        for row in 1..<rows {
+            let y = image.minY + Double(row) * edge
+            fill(CGRect(x: image.minX, y: y - width / 2, width: image.width, height: width), color: tint)
+        }
+    }
+
     func picture(_ item: MLPicture, frame: Int) {
         simplified()
         let display = item.displayed(at: frame)
         let together = item.presentation != .grid
         let split = together && panel.width >= 900
-        let top = panel.minY + 104
+        let top = panel.minY + (modern != nil ? 24 * unit : 104)
         let gap = 26.0
         let sectionWidth = split ? (panel.width - gap) / 2 : panel.width
-        let height = split ? 440 : together ? 252 : min(495, panel.height - 190)
+        let stackedHeight = modern != nil && size == .landscape ? 214.0 : 252.0
+        let height = split ? 440 : together ? stackedHeight : min(495, panel.height - 190)
         let input = CGRect(x: panel.minX, y: top, width: sectionWidth, height: Double(height))
         card(input)
         text(display.gridOpacity == 0 ? "Input image" : "Patch grid", x: input.midX, y: input.minY + 27,
@@ -50,7 +66,9 @@ extension MLBoard {
                            width: width, height: art)
         pixelImage(item.image, in: image)
         let edge = Double(item.patchSize) * scale
-        if display.gridOpacity > 0 {
+        if modern != nil, display.gridOpacity > 0 {
+            patchGaps(in: image, columns: item.columns, rows: item.rows, opacity: display.gridOpacity)
+        } else if display.gridOpacity > 0 {
             let grid = CGColor(srgbRed: 0.08, green: 0.06, blue: 0.08, alpha: 0.85 * display.gridOpacity)
             for column in 0...item.columns {
                 let x = image.minX + Double(column) * edge
@@ -64,9 +82,13 @@ extension MLBoard {
         if display.highlight {
             let selected = CGRect(x: image.minX + Double(item.column) * edge, y: image.minY + Double(item.row) * edge,
                                   width: edge, height: edge)
-            context.setStrokeColor(color(.yellow))
-            context.setLineWidth(min(3, edge * 0.23))
-            context.stroke(selected)
+            if modern != nil {
+                stroke(selected, color: highlight, width: min(4 * unit, edge * 0.23))
+            } else {
+                context.setStrokeColor(color(.yellow))
+                context.setLineWidth(min(3, edge * 0.23))
+                context.stroke(selected)
+            }
         }
         let dimensions = "\(item.image.width) × \(item.image.height) px"
         let grid = "\(item.columns) × \(item.rows) patches · \(item.patchSize) px per edge"
@@ -76,7 +98,8 @@ extension MLBoard {
         if together, let page = display.page {
             let y = split ? top : input.maxY + 22
             let x = split ? input.maxX + gap : input.minX
-            let height = split ? input.height : panel.maxY - y - 80
+            let footer = modern != nil ? 65.0 : 80.0
+            let height = split ? input.height : panel.maxY - y - footer
             let table = CGRect(x: x, y: y, width: sectionWidth, height: height)
             if split {
                 arrow([CGPoint(x: input.maxX + 5, y: input.midY), CGPoint(x: table.minX - 5, y: input.midY)])

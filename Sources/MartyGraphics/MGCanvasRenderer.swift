@@ -114,7 +114,7 @@ public enum MGCanvasRenderer {
         let size = vp.size
         var theme = input.theme
         let fit = input.textFitSize ?? size
-        let unit = max(0.5, min(fit.width, fit.height) / 1080)
+        let unit = MGTheme.boardUnit(fit: fit)
         if theme.v2 != nil { theme.textScale = 2 * unit }
         // Board.
         let rect = CGRect(origin: .zero, size: size)
@@ -132,8 +132,9 @@ public enum MGCanvasRenderer {
         var obstacles: [CGRect] = []
         if selection.drawsOverlays, let style = theme.v2, let scope = input.scope ?? scopeText(input.scene), !scope.isEmpty {
             let portrait = size.height > size.width
-            let left = (portrait || size.width == size.height ? 64 : 96) * unit
-            let top = (portrait ? 220 : 64) * unit
+            let safe = MGTheme.boardSafeArea(size: size, unit: unit)
+            let left = safe.minX
+            let top = safe.minY
             let font = boardFont(theme, size: 15, mono: true)
             let text = ctx.resolve(Text(verbatim: scope).font(font).foregroundColor(theme.ink))
             let measured = text.measure(in: CGSize(width: max(1, size.width - 2 * left - 16 * unit), height: 60 * unit))
@@ -514,15 +515,15 @@ public enum MGCanvasRenderer {
     }
 
     private static let boardFonts: (display: String, mono: String) = {
-        func register(_ file: String, fallback: String) -> String {
-            guard let url = Bundle.module.url(forResource: file, withExtension: "ttf") else { return fallback }
+        func register(mono: Bool, fallback: String) -> String {
+            guard let url = MGTheme.boardFontURL(mono: mono) else { return fallback }
             guard let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor],
                   let descriptor = descriptors.first else { return fallback }
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
             return CTFontCopyPostScriptName(CTFontCreateWithFontDescriptor(descriptor, 13, nil)) as String
         }
-        return (register("BricolageGrotesque", fallback: "HelveticaNeue"),
-                register("DMMono-Regular", fallback: "Menlo-Regular"))
+        return (register(mono: false, fallback: "HelveticaNeue"),
+                register(mono: true, fallback: "Menlo-Regular"))
     }()
 
     private static func boardFont(_ theme: MGTheme, size: CGFloat, weight: Font.Weight = .regular,
