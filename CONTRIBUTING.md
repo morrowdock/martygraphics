@@ -30,29 +30,35 @@ Follow CODE_OF_CONDUCT.md. Report vulnerabilities using SECURITY.md.
 
 ## Slow type-checking
 
-The hosted macOS runners use Xcode 26.6 on virtual machines. Long expressions that mix operators, literals and
-overloaded functions (for example `simd` vector arithmetic with numeric literals in a test assertion) can take the
-type checker a long time there, and sometimes it stops with "unable to type-check this expression in reasonable time"
-(#108 and the fixes before it). To find these early, the `macos-engine-rest` shard of `CI` runs a type-check guard:
+The hosted macOS jobs run on the `macos-26` runner image, and the workflow selects Xcode 26.6 with `xcode-select`.
+Long expressions that mix operators, literals and overloaded functions (for example vector or `Float` arithmetic
+with numeric literals in a test assertion) can take the type checker a long time there. Sometimes it stops with
+"unable to type-check this expression in reasonable time" (#108 and the fixes before it). To find these early, the
+`macos-engine-rest` shard of `CI` runs a type-check guard:
 
 - What it checks: `swift build --build-tests` of the root package (the `MartyGraphics*` sources and tests) with
-  `-Xfrontend -warn-long-expression-type-checking=200` and `-Xfrontend -warn-long-function-bodies=200`. Any
-  "took N ms to type-check" warning fails the step. The log and a PR annotation give the file and line of each hit.
-  The `Examples/` and `tools/` packages are not in scope.
-- Threshold: 200 ms per expression or function body on the hosted runner (`TYPECHECK_MS` in
-  `.github/workflows/ci.yml`). The #108-class expressions ran until the compiler gave up, far above 200 ms, so the
-  guard catches them while they are still only slow. 200 ms was not measured on hosted `main` before the guard was added
-  (no Mac was used); the first hosted run is the measurement. If a hit on unchanged code is runner noise, raise the
-  value in a small PR and say why. Do not raise it to pass a new hit.
+  `-Xfrontend -warn-long-expression-type-checking=200` and `-Xfrontend -warn-long-function-bodies=200`. It collects
+  each "took <N>ms to type-check" warning (expressions, function bodies, closures), lists each site once with its
+  highest time, and gives the file, line and column in the log and as a PR annotation. The `Examples/` and `tools/`
+  packages are not in scope.
+- Modes: `TYPECHECK_ENFORCE` in `.github/workflows/ci.yml` is `"false"` now, so hits are warnings and the step stays
+  green. A failed build always fails the step, including the #108 case where the type checker gave up.
+- Threshold: 200ms per expression or function body (`TYPECHECK_MS`). The #108-class expressions ran until the
+  compiler gave up, far above 200ms, so the guard should see them while they are still only slow. 200ms is not
+  measured on hosted runners yet (no Mac was used), and Linux cannot build the full package (`simd`, SwiftUI).
+- Plan: collect the reported times from a few hosted runs of `main` and of PRs. Then set `TYPECHECK_MS` above the
+  slowest current site with headroom for runner noise, and set `TYPECHECK_ENFORCE` to `"true"`. Lower the value as
+  slow sites are fixed. Do not raise it to pass a new hit; fix the hit.
 - How to fix a hit: split the expression into typed `let` steps, so each step has one known type. For example,
-  instead of `XCTAssertEqual(a * 2 + b * 0.5 - c / 3, d, accuracy: 1e-6)`, write
-  `let twoA: SIMD3<Float> = a * 2`, `let halfB: SIMD3<Float> = b * 0.5`, `let thirdC: SIMD3<Float> = c / 3` and
-  `let sum: SIMD3<Float> = twoA + halfB - thirdC`, then assert on `sum`. Explicit types on literals
-  (`Float(2)`) and on closure parameters also help. Behavior must stay the same.
+  instead of `XCTAssertEqual(a * 2 + b * 0.5 - c / 3, d, accuracy: 1e-6)` with `Float` values, write
+  `let twoA: Float = a * 2`, `let halfB: Float = b * 0.5`, `let thirdC: Float = c / 3` and
+  `let sum: Float = twoA + halfB - thirdC`, then assert on `sum`. Explicit types on literals (`Float(2)`) and on
+  closure parameters also help. Behavior must stay the same.
 - Local check on a Mac: `swift build --build-tests -Xswiftc -Xfrontend -Xswiftc -warn-long-expression-type-checking=200
-  -Xswiftc -Xfrontend -Xswiftc -warn-long-function-bodies=200`. A local Mac is faster than the hosted runner, so a
-  local pass is not proof; the hosted guard decides. Linux cannot run this on the full package, because the package
-  needs `simd` and SwiftUI.
+  -Xswiftc -Xfrontend -Xswiftc -warn-long-function-bodies=200`. Local times can differ from the hosted runner, so a
+  local pass is not proof; the hosted guard decides.
+- Cost: the shard's `swift test` passes the same flags, so it is expected to reuse the guard's build and add no
+  second build. Hosted minutes and build reuse are not measured yet.
 
 ## Changelogs and releases
 

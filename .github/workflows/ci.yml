@@ -128,16 +128,20 @@ jobs:
   #
   # Type-check guard (CONTRIBUTING.md, "Slow type-checking"): the engine-rest
   # shard builds the root package and its tests with the compiler's
-  # long-type-check warnings on, and fails if any expression or function body
-  # takes longer than TYPECHECK_MS. It reuses that shard's build (its tests then
-  # build with the same flags), so it adds no runner and almost no minutes.
-  # Scope: the root package only, where the hosted Xcode 26.6 timeouts were.
+  # long-type-check warnings on, and reports every expression or function body
+  # that takes longer than TYPECHECK_MS. While TYPECHECK_ENFORCE is "false" it
+  # only reports (warnings, step stays green); a build failure, such as the
+  # compiler giving up on an expression (#108), fails it in either mode. The
+  # shard's `swift test` passes the same flags, so it is expected to reuse that
+  # build rather than add a second one (not yet measured on hosted runners).
+  # Scope: the root package only, where the hosted timeouts were.
   macos-shard:
     name: macos-${{ matrix.shard }}
     runs-on: macos-26
     timeout-minutes: 60
     env:
       TYPECHECK_MS: 200
+      TYPECHECK_ENFORCE: "false"
     strategy:
       fail-fast: false
       matrix:
@@ -162,37 +166,77 @@ jobs:
           mkdir -p logs
           ms=$TYPECHECK_MS
           [[ $ms =~ ^[1-9][0-9]*$ ]] || { echo "::error::TYPECHECK_MS is not a positive integer"; exit 1; }
-          echo "::group::root-build (type-check limit ${ms} ms)"
-          t=$SECONDS
-          if ! swift build --build-tests --jobs 2               -Xswiftc -Xfrontend -Xswiftc "-warn-long-expression-type-checking=$ms"               -Xswiftc -Xfrontend -Xswiftc "-warn-long-function-bodies=$ms"               2>&1 | tee logs/root-build.log; then
-            echo "::endgroup::"
-            echo "FAIL root-build $((SECONDS-t))s" | tee -a logs/summary.txt
-            # Name the #108 failure (the compiler gave up) if that is the cause.
-            grep -E ': error: .*unable to type-check' logs/root-build.log | sort -u || true
-            exit 1
-          fi
+          case $TYPECHECK_ENFORCE in true|false) ;; *) echo "::error::TYPECHECK_ENFORCE is not true or false"; exit 1 ;; esac
+          # The build log names files from the PR. Stop workflow commands while
+          # it prints, with a token the PR cannot know, so the log cannot issue
+          # annotations or other commands. Resume before our own annotations.
+          token=$(openssl rand -hex 16)
+          [[ $token =~ ^[0-9a-f]{32}$ ]] || { echo "::error::Could not make a stop-commands token"; exit 1; }
+          echo "::group::root-build (type-check limit ${ms}ms, enforce: $TYPECHECK_ENFORCE)"
+          echo "::stop-commands::$token"
+          rc=0
+          swift build --build-tests --jobs 2 \
+            -Xswiftc -Xfrontend -Xswiftc "-warn-long-expression-type-checking=$ms" \
+            -Xswiftc -Xfrontend -Xswiftc "-warn-long-function-bodies=$ms" \
+            2>&1 | tee logs/root-build.log || rc=$?
+          echo "::$token::"
           echo "::endgroup::"
-          echo "PASS root-build $((SECONDS-t))s" | tee -a logs/summary.txt
-          # Compiler text: "<file>:<line>:<col>: warning: expression took 312ms
-          # to type-check (limit: 200ms)", or "... instance method 'f()' took
-          # 250ms to type-check ...". Each hit is printed and annotated.
-          hits=$(grep -E ': warning: .*took [0-9]+ms to type-check' logs/root-build.log | sort -u || true)
-          if [ -z "$hits" ]; then
-            echo "PASS type-check-guard: nothing over ${ms} ms" | tee -a logs/summary.txt
-            exit 0
-          fi
-          while IFS= read -r line; do
-            loc=${line%%: warning: *}
-            msg=${line#*: warning: }
-            loc=${loc#"$GITHUB_WORKSPACE/"}
-            file=${loc%%:*}
-            rest=${loc#*:}
-            lineno=${rest%%:*}
-            echo "$file:$lineno: $msg"
-            echo "::error file=$file,line=$lineno::Slow type-check: $msg. Split it into typed let steps (CONTRIBUTING.md)."
-          done <<< "$hits"
-          echo "FAIL type-check-guard: $(grep -c . <<< "$hits") hit(s) over ${ms} ms" | tee -a logs/summary.txt
-          exit 1
+          # Scan the log: every "took <N>ms to type-check" warning (expressions,
+          # function bodies, closures) and every "unable to type-check" error.
+          # Exit 0 = pass or report only, 1 = build failed or enforced hits,
+          # anything else (a scanner error) also fails the step.
+          python3 - logs/root-build.log "$ms" "$TYPECHECK_ENFORCE" "$rc" <<'PY'
+          import os, re, sys
+          log, ms, enforce, rc = sys.argv[1], int(sys.argv[2]), sys.argv[3] == "true", int(sys.argv[4])
+          ws = os.environ["GITHUB_WORKSPACE"].rstrip("/") + "/"
+          # Greedy file: line and column are the LAST ":<digits>:<digits>: " before the severity.
+          diag = re.compile(r"^(?P<file>.+):(?P<line>[0-9]+):(?P<col>[0-9]+): (?P<sev>warning|error): (?P<msg>.*)$")
+          slow = re.compile(r"took ([0-9]+)ms to type-check")
+          def data(s): return s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          def prop(s): return data(s).replace(":", "%3A").replace(",", "%2C")
+          hits, gave_up = {}, {}
+          with open(log, encoding="utf-8", errors="replace", newline="\n") as f:
+              for raw in f:
+                  m = diag.match(raw.rstrip("\n").rstrip("\r"))
+                  if not m:
+                      continue
+                  path = m["file"][len(ws):] if m["file"].startswith(ws) else m["file"]
+                  site = (path, int(m["line"]), int(m["col"]))
+                  t = slow.search(m["msg"])
+                  if m["sev"] == "warning" and t:
+                      kind = slow.sub("took <N>ms to type-check", m["msg"])
+                      key = site + (kind,)
+                      if key not in hits or int(t[1]) > hits[key][0]:
+                          hits[key] = (int(t[1]), m["msg"])
+                  elif m["sev"] == "error" and "unable to type-check" in m["msg"]:
+                      gave_up[site + (m["msg"],)] = m["msg"]
+          def note(level, key, text):
+              path, line, col = key[:3]
+              # Plain line first ("hit:" prefix, so it never starts with "::").
+              print(f"hit: {path}:{line}:{col}: {text}".replace("\r", " ").replace("\n", " "))
+              print(f"::{level} file={prop(path)},line={line},col={col}::{data(text)}")
+          for key in sorted(gave_up):
+              note("error", key, "The type checker gave up: " + gave_up[key].rstrip(".") + ". Split it into typed let steps (CONTRIBUTING.md).")
+          for key in sorted(hits):
+              n, msg = hits[key]
+              note("error" if enforce else "warning", key, f"Slow type-check: {msg}. Split it into typed let steps (CONTRIBUTING.md).")
+          lines = []
+          if rc:
+              lines.append(f"FAIL root-build (exit {rc}; {len(gave_up)} site(s) where the type checker gave up)")
+          else:
+              lines.append("PASS root-build")
+          if not hits:
+              lines.append(f"PASS type-check-guard: nothing over {ms}ms")
+          elif enforce:
+              lines.append(f"FAIL type-check-guard: {len(hits)} site(s) over {ms}ms")
+          else:
+              lines.append(f"REPORT type-check-guard: {len(hits)} site(s) over {ms}ms (TYPECHECK_ENFORCE is false)")
+          with open("logs/summary.txt", "a", encoding="utf-8") as s:
+              for l in lines:
+                  print(l)
+                  s.write(l + "\n")
+          sys.exit(1 if rc or (hits and enforce) else 0)
+          PY
       # After a guard hit the tests still run, so one red step does not hide
       # test results; the shard (and so `macos`) is red either way.
       - name: Run packages
@@ -225,8 +269,11 @@ jobs:
               ran root-test-solid ;;
             engine-rest)
               # The Type-check guard step built the root package and its tests.
-              # The same flags here let `swift test` reuse that build.
-              run root-test-rest swift test --jobs 2                 -Xswiftc -Xfrontend -Xswiftc "-warn-long-expression-type-checking=$TYPECHECK_MS"                 -Xswiftc -Xfrontend -Xswiftc "-warn-long-function-bodies=$TYPECHECK_MS"                 --skip "$ENGINE"
+              # The same flags here are meant to let `swift test` reuse that build.
+              run root-test-rest swift test --jobs 2 \
+                -Xswiftc -Xfrontend -Xswiftc "-warn-long-expression-type-checking=$TYPECHECK_MS" \
+                -Xswiftc -Xfrontend -Xswiftc "-warn-long-function-bodies=$TYPECHECK_MS" \
+                --skip "$ENGINE"
               # Here, not in solid3d-rest: this is the shortest shard, so the
               # example's tests are expected not to lengthen the slowest shard.
               run Examples-LessonDemo-test swift test --jobs 2 --package-path Examples/LessonDemo ;;

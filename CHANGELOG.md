@@ -89,9 +89,10 @@
   turntable, transparent 9:16 frames) in the README; tighten wording in the portability
   proposal, capabilities table and public-sync notes.
 - CI: a type-check guard in the hosted `macos-engine-rest` shard. It builds the root package and its tests with the
-  compiler's long-type-check warnings at 200 ms and fails the shard (and so `macos`) if any expression or function
-  body takes longer; each hit is printed and annotated with its file and line. The shard's tests reuse that build, so
-  the guard adds no runner. See CONTRIBUTING.md, "Slow type-checking".
+  compiler's long-type-check warnings at 200ms and reports each expression or function body that takes longer, with
+  its file and line. It starts in report-only mode (`TYPECHECK_ENFORCE: "false"`): hits are warnings until hosted
+  baselines set an enforcing threshold. A build where the type checker gave up fails in either mode. Build output is
+  printed with workflow commands stopped. See CONTRIBUTING.md, "Slow type-checking".
 - CI: the hosted `macos-engine-rest` shard now also runs the `Examples/LessonDemo` tests on macOS.
 - **Dry packing without blinded-key access (2026-11-13, A-19).** Use only the
   reviewed bicycle key with dedicated `DRY-BICYCLE` ID in dry mode, preserve

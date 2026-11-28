@@ -35,7 +35,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "37643fbd8db66170984eabf9998c96dac558be8d29ac6e8996da6843dd9c2acd"
+      "sha256": "46d0f7d61a5d6921f4d13840f1ab350bdd72e00c695a1d323bdbc6e2351349f8"
     },
     {
       "path": ".github/workflows/design-review.yml",
@@ -51,7 +51,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "81796234ba1fbc7a7283d837bdd0c2c91629a5b5954c57b697bebb8a3c98559d"
+      "sha256": "cabcf3e3955e83b3067c8fcbfcefe5d052478ab995dc07dd082246de76020cbc"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -59,7 +59,7 @@
     },
     {
       "path": "CONTRIBUTING.md",
-      "sha256": "598fd6289cc42031e0960aff5dbc138a847b98de127c57942b33dd2dba84afef"
+      "sha256": "24727054129d24d3a2022657b0c70dd9d34e8a5ad251a0af83dc9e61764a34d0"
     },
     {
       "path": "DCO",
