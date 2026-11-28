@@ -51,7 +51,7 @@ private struct Board: View {
     var theme: MGTheme = .studio
     var scope: String? = nil
 
-    private func renderInput() -> MGRenderInput {
+    func renderInput(designReview: Bool = false) -> MGRenderInput {
         let scene = example.scene
         let size = CGSize(width: width, height: height)
         let items = MGTimeline.frame(scene, items: MGTimeline.items(scene, step: step), time: time)
@@ -59,7 +59,8 @@ private struct Board: View {
         let portraitTree = scene.template == "bst" && height > width
         // Use MGViewport's default 18-point padding outside the portrait tree safe area.
         let padding: CGFloat = portraitTree ? width * 64 / 1080 : 18
-        let viewport = MGViewport(size: size, width: scene.width, height: scene.height, camera: scene.camera, padding: padding)
+        let fitted = MGViewport(size: size, width: scene.width, height: scene.height, camera: scene.camera, padding: padding)
+        let viewport = designReview ? reviewViewport(fitted, scene: scene, items: items, padding: padding) : fitted
         var input = MGRenderInput(scene: scene, items: items,
                                   viewport: viewport,
                                   theme: theme, focus: focus, time: time)
@@ -67,12 +68,36 @@ private struct Board: View {
         return input
     }
 
-    var body: some View {
-        let input = renderInput()
-        Canvas { context, _ in MGCanvasRenderer.draw(input, in: context) }
-            .frame(width: width, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: 14))
+    private func reviewViewport(_ viewport: MGViewport, scene: MGScene, items: [MGItem], padding: CGFloat) -> MGViewport {
+        let bounds = items.lazy.filter { $0.kind != .highlight }.compactMap { MGLayout.bounds($0, in: items, viewport) }
+            .reduce(CGRect.null) { $0.union($1) }
+        guard !bounds.isNull else { return viewport }
+
+        let unit = min(width, height) / 1080
+        let portrait = height > width
+        let safeTop = (portrait ? 220 : 64) * unit
+        let safeBottom = height - (portrait ? 420 : 64) * unit
+        // Reserve the full scope band, including 72 u for the chip, 1 u for its outline and space.md.
+        // Allow another 24 u for painted edges, including the outer casing of the focus ring.
+        let objectTop = safeTop + (72 + 1 + 24 + 24) * unit
+        let centered = scene.template == "bst" && !portrait ? (safeTop + safeBottom) / 2 - bounds.midY : 0
+        let shift = max(centered, objectTop - bounds.minY)
+        guard shift != 0 else { return viewport }
+        var camera = scene.camera ?? MGCamera()
+        let center = camera.y ?? scene.height / 2
+        camera.y = center + Double(shift / viewport.scale)
+        return MGViewport(size: viewport.size, width: scene.width, height: scene.height, camera: camera, padding: padding)
     }
+
+    var body: some View { boardCanvas(renderInput()) }
+
+}
+
+private func boardCanvas(_ input: MGRenderInput, layer: MGCanvasLayer = .all) -> some View {
+    let size = input.viewport.size
+    return Canvas { context, _ in MGCanvasRenderer.draw(input, in: context, layer: layer) }
+        .frame(width: size.width, height: size.height)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
 }
 
 private struct Card: View {
@@ -202,6 +227,39 @@ private func writePNG(_ image: CGImage, to url: URL) throws {
     guard CGImageDestinationFinalize(destination) else { throw ShowcaseError.invalid("Cannot finalize GIF") }
 }
 
+/// Alpha rows of a transparent render. Includes antialiased edges of strokes, casings and labels.
+private func occupiedRows(_ image: CGImage) throws -> Range<Int> {
+    let width = image.width
+    let height = image.height
+    guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+          let data = context.data else { throw ShowcaseError.invalid("Could not read review pixels") }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    let bytes = data.assumingMemoryBound(to: UInt8.self)
+    let rows = (0..<height).filter { y in
+        let row = y * context.bytesPerRow
+        return (0..<width).contains { x in bytes[row + x * 4 + 3] != 0 }
+    }
+    guard let first = rows.first, let last = rows.last else { throw ShowcaseError.invalid("Empty review layer") }
+    return first..<(last + 1)
+}
+
+@MainActor private func verifyScopeClearance(_ input: MGRenderInput, name: String) throws {
+    var scopeOnly = input
+    scopeOnly.items = []
+    var objectsOnly = input
+    objectsOnly.scope = ""
+    let chip = try occupiedRows(image(boardCanvas(scopeOnly, layer: .live([]))))
+    let objects = try occupiedRows(image(boardCanvas(objectsOnly, layer: .live([]))))
+    let gap = max(objects.lowerBound - chip.upperBound, chip.lowerBound - objects.upperBound)
+    let unit = min(input.viewport.size.width, input.viewport.size.height) / 1080
+    guard CGFloat(gap) >= 24 * unit else {
+        throw ShowcaseError.invalid("\(name): scope chip clearance is \(gap) px, expected at least \(24 * unit)")
+    }
+    print("\(name): scope chip clearance \(gap) px")
+}
+
 @MainActor private func designReview(_ examples: [Example], rampPath: String, output: URL) throws {
     let rampURL = URL(fileURLWithPath: rampPath)
     let rampScene = try MGParser.scene(data: Data(contentsOf: rampURL)).get()
@@ -232,7 +290,9 @@ private func writePNG(_ image: CGImage, to url: URL) throws {
             let board = Board(example: example, step: step, time: 1, width: width, height: height,
                               theme: theme, scope: scope)
             let target = output.appendingPathComponent("\(name)-\(index + 1)-\(example.id).png")
-            try writePNG(image(board), to: target)
+            let input = board.renderInput(designReview: true)
+            try verifyScopeClearance(input, name: target.lastPathComponent)
+            try writePNG(image(boardCanvas(input)), to: target)
         }
     }
 }

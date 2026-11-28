@@ -25,7 +25,7 @@ public struct MGRenderInput {
     /// Opacity per item id, 0...1 (a step transition fading items in or out, `MGStepTransition`); missing means
     /// opaque. It multiplies the item's marks and its label. A board using `.bounded` sets it.
     public var opacity: [String: Double] = [:]
-    /// Optional checked scope supplied by the render host.
+    /// Optional checked scope supplied by the render host. An empty string hides the chip.
     public var scope: String? = nil
     /// The draw-on motion for bodies and nodes. Bounded pops settle exactly at their final size.
     public var transitionStyle: MGTransitionStyle = .bounded
@@ -130,7 +130,7 @@ public enum MGCanvasRenderer {
         var labels: [MGLayout.LabelRequest] = []
         var labelStyle: [String: (String, Color, Double)] = [:]
         var obstacles: [CGRect] = []
-        if selection.drawsOverlays, let style = theme.v2, let scope = input.scope ?? scopeText(input.scene) {
+        if selection.drawsOverlays, let style = theme.v2, let scope = input.scope ?? scopeText(input.scene), !scope.isEmpty {
             let portrait = size.height > size.width
             let left = (portrait || size.width == size.height ? 64 : 96) * unit
             let top = (portrait ? 220 : 64) * unit
@@ -145,7 +145,8 @@ public enum MGCanvasRenderer {
             ctx.fill(pill, with: .color(style.surface))
             ctx.stroke(pill, with: .color(style.rule), lineWidth: 2 * unit)
             ctx.draw(text, in: chip.insetBy(dx: 8 * unit, dy: 6 * unit))
-            obstacles.append(chip)
+            let keepOut = (24 + 1) * unit // space.md plus the chip outline
+            obstacles.append(chip.insetBy(dx: -keepOut, dy: -keepOut))
         }
         let orderedItems = ordered(input.items)
         let highlight = orderedItems.last {
@@ -692,7 +693,8 @@ public enum MGCanvasRenderer {
         small(ctx, theme, f(x0), at: CGPoint(x: frame.minX, y: frame.maxY + 9), color: theme.subtleInk, anchor: .leading)
         small(ctx, theme, f(x1), at: CGPoint(x: frame.maxX, y: frame.maxY + 9), color: theme.subtleInk, anchor: .trailing)
         small(ctx, theme, f(y1), at: CGPoint(x: frame.minX - 4, y: frame.minY + 6), color: theme.subtleInk, anchor: .trailing)
-        small(ctx, theme, f(y0), at: CGPoint(x: frame.minX - 4, y: frame.maxY - 6), color: theme.subtleInk, anchor: .trailing)
+        let originGap: CGFloat = theme.v2 != nil ? 8 * unit : 0 // space.xs
+        small(ctx, theme, f(y0), at: CGPoint(x: frame.minX - 4 - originGap, y: frame.maxY - 6), color: theme.subtleInk, anchor: .trailing)
         if item.list.count == 2 {
             small(ctx, theme, item.list[0], at: CGPoint(x: frame.midX, y: frame.maxY + 22), color: theme.subtleInk)
             small(ctx, theme, item.list[1], at: CGPoint(x: frame.minX + 6, y: frame.minY - 10), color: theme.subtleInk, anchor: .leading)

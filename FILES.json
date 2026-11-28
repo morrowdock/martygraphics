@@ -259,7 +259,7 @@
     },
     {
       "path": "Examples/Showcase/Sources/MartyShowcase/Showcase.swift",
-      "sha256": "c00465993b897c80de7055712c9b0acde17eb180dd69870620b9734600afe9fe"
+      "sha256": "016496622dfde095654a58e4ac1831151e95a0d3991da622625174428f0f0203"
     },
     {
       "path": "Examples/Solid3D/Package.swift",
@@ -971,7 +971,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "571dbb74f6202f76f4f773e7946a5929a0a381c4da08b4ac480097b7ccdf2636"
+      "sha256": "4f0d0538cce464cba14a3ef6e2f891a6e8c002684697945c73bf43d30655d22c"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -1111,7 +1111,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGTheme.swift",
-      "sha256": "6702816bd64b17841ba0053ddb980336fdc4c18f612cf6114e62e4868956ce91"
+      "sha256": "d69df7cd3381170c4450f78074c9ab3751f9b379dfcba2b8384db0b5d4a3dc5f"
     },
     {
       "path": "Sources/MartyGraphics/MGTimeline.swift",

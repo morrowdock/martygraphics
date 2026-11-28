@@ -68,7 +68,7 @@ public struct MGTheme: Sendable {
 
     public static let studio = modern(
         stage: 0x0B0C10, surface: 0x15171C, surface2: 0x1E2128, line: 0x2B2F38, rule: 0x6B7180,
-        objectFill: 0x24354E, dim: 0.34,
+        objectFill: 0x24354E, dim: 0.42,
         ink: 0xF4EFEA, secondary: 0xB9B2AC, muted: 0x5B606C,
         focus: 0xFFBE2E, ring: 0xFFBE2E, wash: 0x483C20,
         hues: [0x5A9FFF, 0xEA8402, 0x12D6D6, 0xE25BB0, 0x5FE87C, 0x9665E7, 0xE24947])
