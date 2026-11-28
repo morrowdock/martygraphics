@@ -88,6 +88,10 @@
 - Docs: describe the opt-in ML explainer kit and the Blender video tool (16:9, 1:1 and 9:16,
   turntable, transparent 9:16 frames) in the README; tighten wording in the portability
   proposal, capabilities table and public-sync notes.
+- CI: a type-check guard in the hosted `macos-engine-rest` shard. It builds the root package and its tests with the
+  compiler's long-type-check warnings at 200 ms and fails the shard (and so `macos`) if any expression or function
+  body takes longer; each hit is printed and annotated with its file and line. The shard's tests reuse that build, so
+  the guard adds no runner. See CONTRIBUTING.md, "Slow type-checking".
 - CI: the hosted `macos-engine-rest` shard now also runs the `Examples/LessonDemo` tests on macOS.
 - **Dry packing without blinded-key access (2026-11-13, A-19).** Use only the
   reviewed bicycle key with dedicated `DRY-BICYCLE` ID in dry mode, preserve

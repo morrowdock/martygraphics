@@ -125,10 +125,19 @@ jobs:
   # `--filter X` shard plus a `--skip X` shard with the SAME pattern, so every
   # test runs in exactly one shard, including new ones. A filter shard fails if
   # it runs no test (for example after a rename). Still no caches.
+  #
+  # Type-check guard (CONTRIBUTING.md, "Slow type-checking"): the engine-rest
+  # shard builds the root package and its tests with the compiler's
+  # long-type-check warnings on, and fails if any expression or function body
+  # takes longer than TYPECHECK_MS. It reuses that shard's build (its tests then
+  # build with the same flags), so it adds no runner and almost no minutes.
+  # Scope: the root package only, where the hosted Xcode 26.6 timeouts were.
   macos-shard:
     name: macos-${{ matrix.shard }}
     runs-on: macos-26
     timeout-minutes: 60
+    env:
+      TYPECHECK_MS: 200
     strategy:
       fail-fast: false
       matrix:
@@ -144,7 +153,50 @@ jobs:
           swift --version
           xcodebuild -version
           sw_vers
+      - name: Type-check guard
+        id: typecheck
+        if: ${{ matrix.shard == 'engine-rest' }}
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p logs
+          ms=$TYPECHECK_MS
+          [[ $ms =~ ^[1-9][0-9]*$ ]] || { echo "::error::TYPECHECK_MS is not a positive integer"; exit 1; }
+          echo "::group::root-build (type-check limit ${ms} ms)"
+          t=$SECONDS
+          if ! swift build --build-tests --jobs 2               -Xswiftc -Xfrontend -Xswiftc "-warn-long-expression-type-checking=$ms"               -Xswiftc -Xfrontend -Xswiftc "-warn-long-function-bodies=$ms"               2>&1 | tee logs/root-build.log; then
+            echo "::endgroup::"
+            echo "FAIL root-build $((SECONDS-t))s" | tee -a logs/summary.txt
+            # Name the #108 failure (the compiler gave up) if that is the cause.
+            grep -E ': error: .*unable to type-check' logs/root-build.log | sort -u || true
+            exit 1
+          fi
+          echo "::endgroup::"
+          echo "PASS root-build $((SECONDS-t))s" | tee -a logs/summary.txt
+          # Compiler text: "<file>:<line>:<col>: warning: expression took 312ms
+          # to type-check (limit: 200ms)", or "... instance method 'f()' took
+          # 250ms to type-check ...". Each hit is printed and annotated.
+          hits=$(grep -E ': warning: .*took [0-9]+ms to type-check' logs/root-build.log | sort -u || true)
+          if [ -z "$hits" ]; then
+            echo "PASS type-check-guard: nothing over ${ms} ms" | tee -a logs/summary.txt
+            exit 0
+          fi
+          while IFS= read -r line; do
+            loc=${line%%: warning: *}
+            msg=${line#*: warning: }
+            loc=${loc#"$GITHUB_WORKSPACE/"}
+            file=${loc%%:*}
+            rest=${loc#*:}
+            lineno=${rest%%:*}
+            echo "$file:$lineno: $msg"
+            echo "::error file=$file,line=$lineno::Slow type-check: $msg. Split it into typed let steps (CONTRIBUTING.md)."
+          done <<< "$hits"
+          echo "FAIL type-check-guard: $(grep -c . <<< "$hits") hit(s) over ${ms} ms" | tee -a logs/summary.txt
+          exit 1
+      # After a guard hit the tests still run, so one red step does not hide
+      # test results; the shard (and so `macos`) is red either way.
       - name: Run packages
+        if: ${{ success() || steps.typecheck.outcome == 'failure' }}
         shell: bash
         env:
           SHARD: ${{ matrix.shard }}
@@ -172,8 +224,9 @@ jobs:
               run root-test-solid swift test --jobs 2 --filter "$ENGINE"
               ran root-test-solid ;;
             engine-rest)
-              run root-build swift build --jobs 2
-              run root-test-rest swift test --jobs 2 --skip "$ENGINE"
+              # The Type-check guard step built the root package and its tests.
+              # The same flags here let `swift test` reuse that build.
+              run root-test-rest swift test --jobs 2                 -Xswiftc -Xfrontend -Xswiftc "-warn-long-expression-type-checking=$TYPECHECK_MS"                 -Xswiftc -Xfrontend -Xswiftc "-warn-long-function-bodies=$TYPECHECK_MS"                 --skip "$ENGINE"
               # Here, not in solid3d-rest: this is the shortest shard, so the
               # example's tests are expected not to lengthen the slowest shard.
               run Examples-LessonDemo-test swift test --jobs 2 --package-path Examples/LessonDemo ;;
