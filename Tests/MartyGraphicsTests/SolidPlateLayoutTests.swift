@@ -184,7 +184,10 @@ final class SolidPlateLayoutTests: XCTestCase {
             let r = c.report
             XCTAssertTrue(r.ok, "\(s.name): \(r.failures)")
             XCTAssertEqual(c.labels.count, 4, s.name)
-            XCTAssertGreaterThanOrEqual(r.occupancy, MGSolidPlateReport.minimumOccupancy, s.name)
+            XCTAssertGreaterThanOrEqual(r.occupancy, r.occupancyFloor, s.name)
+            XCTAssertEqual(r.occupancyFloor, s.name == "square" ? MGSolidPlateReport.minimumSquareOccupancy
+                                                                : MGSolidPlateReport.minimumOccupancy, s.name)
+            XCTAssertEqual(r.unlevelRuns, 0, s.name)
             // Every anchor is inside the plate and on the part it names; every leader has at most one elbow and ends on
             // a horizontal or vertical run into its text.
             for l in c.labels {
@@ -316,6 +319,43 @@ final class SolidPlateLayoutTests: XCTestCase {
         let expected = ["1 pair(s) of leaders running closer than 48 u", "1 pair(s) of leaders on one line",
                         "1 leader(s) within 24 u of another label's dot", "anchors on an edge or contact: sun"]
         XCTAssertEqual(Array(r.failures.suffix(4)), expected)
+    }
+
+    /// A run that is nearly level but not exactly (the landscape Ring leader, 10 px over 420 px) is refused; level runs
+    /// and the steeper diagonal of a deliberate elbow are fine.
+    func testNearlyLevelRunsAreRefused() {
+        let crooked = run("ring", [MGVec2(1060, 640), MGVec2(1480, 650)])
+        let level = run("ring", [MGVec2(1060, 640), MGVec2(1480, 640.8)])
+        let elbow = run("sun", [MGVec2(988, 512), MGVec2(1300, 420), MGVec2(1480, 420)])
+        XCTAssertEqual(MGSolidPlateLayout.unlevelRuns([crooked]), 1)
+        XCTAssertEqual(MGSolidPlateLayout.unlevelRuns([level, elbow]), 0)
+        var r = MGSolidPlateReport(requested: 0, placed: 0, offPart: [], occluded: [], crossings: 0, leaderHits: 0, overlaps: 0,
+                                   plated: [], readoutOverlaps: false, occupancy: 0.9, keepOutHits: 0, outsideSafe: 0,
+                                   smallestText: 30, floor: 30, rays: 0, overBudget: false)
+        XCTAssertTrue(r.ok)
+        r.unlevelRuns = 1
+        XCTAssertEqual(r.failures, ["1 leader run(s) nearly but not exactly level"])
+    }
+
+    /// 1:1: the readout sits on the scope chip's row, right-aligned, outside the chip's keep-out, and the plate runs to
+    /// the bottom of the safe area; the square floor is 0.60.
+    func testSquareReadoutSharesTheChipRow() throws {
+        let doc = try SolidPlateFixture.document()
+        let f = MGSolidPlateLayout.frame(width: 1080, height: 1080, title: SolidPlateFixture.title, scope: SolidPlateFixture.scope(doc),
+                                         readout: SolidPlateFixture.readout(doc))
+        let box = try XCTUnwrap(f.readout)
+        XCTAssertFalse(f.readoutInPlate)
+        XCTAssertEqual(box.y + box.height / 2, f.chip.y + f.chip.height / 2, accuracy: 1)
+        XCTAssertEqual(box.maxX, f.safe.maxX - 6, accuracy: 0.5)
+        XCTAssertFalse(box.intersects(f.chipKeepOut))
+        XCTAssertEqual(f.plate.maxY, f.safe.maxY)
+        XCTAssertGreaterThanOrEqual(f.plate.y, box.maxY + 30)
+        var r = MGSolidPlateReport(requested: 0, placed: 0, offPart: [], occluded: [], crossings: 0, leaderHits: 0, overlaps: 0,
+                                   plated: [], readoutOverlaps: false, occupancy: 0.58, keepOutHits: 0, outsideSafe: 0,
+                                   smallestText: 28, floor: 28, rays: 0, overBudget: false)
+        XCTAssertTrue(r.ok)
+        r.occupancyFloor = MGSolidPlateReport.minimumSquareOccupancy
+        XCTAssertFalse(r.ok)
     }
 
     /// Plate stills change pixels only: composing does not touch the document's facts, checks or camera rule.

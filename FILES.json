@@ -1275,7 +1275,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPlate.swift",
-      "sha256": "7122e4b4149649c2776b32ebf70b35584ec4628d86e418f02dcbcd8d6682c031"
+      "sha256": "e91b85da9464ee4cb05165b59af58221b76b1e40da7dfde4f1c214f6701320a2"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPoses.swift",
@@ -1803,7 +1803,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidPlateLayoutTests.swift",
-      "sha256": "f50f76fa4bd6207668508125c9d3f334b30bd0f9ebeee98affa8df4e231ec2d8"
+      "sha256": "f76014fcf4f3ed2abbb94fa502da6e9df51fec424c98c3fe5f4b2b1e9f40fd61"
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidPlateStillTests.swift",
@@ -2579,7 +2579,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "ab57805b67d6c8d7e2f63c900f2c6fb3d5760c5379fc849af84b42383100789e"
+      "sha256": "9f2aaa1fc8c58e02f6bb19242db197134f8e4c664ce940388dff8ddf15e44163"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -2627,7 +2627,7 @@
     },
     {
       "path": "docs/VISUAL-STYLE.md",
-      "sha256": "8f85786f330bab81daf54f852c3b6bb092f6369a3ae4c0d2a8db85af84275a69"
+      "sha256": "72cf269cac6bda38fa5b12570db4131554df583d57842a4d05606f636a7c35c0"
     },
     {
       "path": "docs/assets/STUDIO-RERENDER.md",

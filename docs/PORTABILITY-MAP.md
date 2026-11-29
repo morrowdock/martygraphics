@@ -154,7 +154,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 
 | Module | Public declarations | Name platform types | Name `Any` |
 | --- | ---: | ---: | ---: |
-| MartyGraphics | 2909 | 90 | 10 |
+| MartyGraphics | 2913 | 90 | 10 |
 | MartyGraphicsMLKit | 34 | 2 | 0 |
 | MartyGraphicsPathTracer | 158 | 59 | 0 |
 

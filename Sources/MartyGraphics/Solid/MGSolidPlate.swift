@@ -78,7 +78,8 @@ import Foundation
     public var chipKeepOut: MGAnnotationRect
     public var plate: MGAnnotationRect
     public var plateRadius: Double
-    /// The hero readout chip; inside the plate in landscape, under it in portrait and square.
+    /// The hero readout chip: inside the plate in landscape, on the scope chip's row (right-aligned) in square when it
+    /// fits there, else under the plate as in portrait.
     public var readout: MGAnnotationRect?
     public var readoutInPlate: Bool
     /// Inner padding of the plate that labels keep.
@@ -210,9 +211,16 @@ import Foundation
     public var dotClearanceHits = 0
     /// Labels whose anchor is under `minimumDepthShare` of its part's deepest point: on an edge or a mesh contact.
     public var shallowAnchors: [String] = []
+    /// Leader runs that are nearly but not exactly level (more than 1 px off level, less than 10 degrees): they read as
+    /// a crooked horizontal line. A deliberate elbow's diagonal is steeper.
+    public var unlevelRuns = 0
+    /// The occupancy this format must reach (`minimumOccupancy`, or `minimumSquareOccupancy` in 1:1).
+    public var occupancyFloor = MGSolidPlateReport.minimumOccupancy
 
     /// Smallest share of the plate height the subject must fill (design v2 layout, "3D").
     public static let minimumOccupancy = 0.55
+    /// 1:1 floor: with the readout on the chip row the square plate has room to hold the subject this large.
+    public static let minimumSquareOccupancy = 0.60
 
     public var ok: Bool { failures.isEmpty }
 
@@ -227,7 +235,8 @@ import Foundation
         if overlaps > 0 { out.append("\(overlaps) pair(s) of labels closer than 12 u") }
         if !plated.isEmpty { out.append("labels over the subject: " + plated.joined(separator: ", ")) }
         if readoutOverlaps { out.append("readout over the subject") }
-        if occupancy < MGSolidPlateReport.minimumOccupancy { out.append("subject fills \(occupancy) of the plate height") }
+        if occupancy < occupancyFloor { out.append("subject fills \(occupancy) of the plate height (floor \(occupancyFloor))") }
+        if unlevelRuns > 0 { out.append("\(unlevelRuns) leader run(s) nearly but not exactly level") }
         if keepOutHits > 0 { out.append("\(keepOutHits) element(s) inside the scope chip keep-out") }
         if outsideSafe > 0 { out.append("\(outsideSafe) element(s) outside the safe area") }
         if smallestText < floor { out.append("text at \(smallestText) px, under the \(floor) px floor") }
@@ -347,12 +356,22 @@ import Foundation
         let chipKeepOut = MGAnnotationRect(x: chip.x - keep, y: chip.y - keep, width: chip.width + 2 * keep, height: chip.height + 2 * keep)
         let readoutW: Double = readout.map { min(safe.width, readoutWidth($0, type: t, unit: u, measure: measure)) } ?? 0
         let readoutH: Double = (1.62 * t.value).rounded(.up)
-        let plateTop: Double = max(titleBox.maxY + 32 * u, chipKeepOut.maxY).rounded()
+        var plateTop: Double = max(titleBox.maxY + 32 * u, chipKeepOut.maxY).rounded()
         let padding: Double = 40 * u
         var plateBottom: Double = safe.maxY
         var readoutBox: MGAnnotationRect?
+        // Square: the readout shares the scope chip's row, right-aligned (as in landscape), when it fits outside the
+        // chip's keep-out; the plate then runs to the bottom of the safe area.
+        let ringOut: Double = 6 * u
+        let besideChip: Bool = format == .square && !fitsBeside && readout != nil
+            && safe.maxX - ringOut - readoutW >= chipKeepOut.maxX + ringOut
         if readout != nil {
-            if format != .landscape {
+            if besideChip {
+                let y: Double = (chip.y + (chip.height - readoutH) / 2).rounded()
+                let box = MGAnnotationRect(x: safe.maxX - ringOut - readoutW, y: y, width: readoutW, height: readoutH)
+                readoutBox = box
+                plateTop = max(plateTop, (box.maxY + ringOut + 24 * u).rounded(.up))
+            } else if format != .landscape {
                 // Under the picture: the readout sits at the bottom of the safe area, the plate ends 24 u above it
                 // (plus the 6 u of the chip's casing and ring).
                 let y: Double = safe.maxY - readoutH - 6 * u
@@ -852,7 +871,7 @@ extension MGSolidPlateLayout {
     /// Radius of the anchor dot and the ring of the leader's casing around it, in u: the whole ring must be on the part.
     public static let dotRadius = 7.0, anchorRing = 12.0
     /// Shares of a label row the portrait and square framing keeps free, tried in order (largest subject first).
-    static let rowReserves: [Double] = [0, 0.35, 0.7, 1]
+    static let rowReserves: [Double] = [0, 0.15, 0.25, 0.35, 0.45, 0.55, 0.7, 1]
     /// Leader spacing rules, in u: parallel runs of different leaders at least `parallelGap` apart where they overlap;
     /// runs on one line (closer than `collinearGap`) only when they overlap, which the parallel rule then refuses; every
     /// leader at least `dotClearance` from the edge of another label's dot.
@@ -1013,6 +1032,8 @@ extension MGSolidPlateLayout {
         report.collinearRuns = collinearRuns(labels, unit: u)
         report.dotClearanceHits = dotClearanceHits(labels, unit: u)
         report.shallowAnchors = shallow
+        report.unlevelRuns = unlevelRuns(labels)
+        if fr.format == .square { report.occupancyFloor = MGSolidPlateReport.minimumSquareOccupancy }
         return report
     }
 
@@ -1083,6 +1104,21 @@ extension MGSolidPlateLayout {
         return segments(a.leader).contains { distance(b.anchor, $0.0, $0.1) < limit }
     }
 
+    /// True for a run that is nearly level (under 10 degrees) but more than 1 px off level over its length.
+    static func unlevel(_ a: MGVec2, _ b: MGVec2) -> Bool {
+        let dx: Double = abs(b.x - a.x), dy: Double = abs(b.y - a.y)
+        return dy > 1 && dy < 0.176 * dx
+    }
+
+    /// Leader runs that are nearly but not exactly level, over all labels.
+    public static func unlevelRuns(_ labels: [MGPlateLabel]) -> Int {
+        var n = 0
+        for l in labels {
+            for s in segments(l.leader) where unlevel(s.0, s.1) { n += 1 }
+        }
+        return n
+    }
+
     /// Pairs of labels whose leaders run side by side closer than `parallelGap`.
     public static func closeRuns(_ labels: [MGPlateLabel], unit u: Double) -> Int {
         var n = 0
@@ -1107,7 +1143,7 @@ extension MGSolidPlateLayout {
     /// Every rule one label can break against labels already placed: crossings, leaders through text or chrome, labels
     /// too close, parallel runs too close, collinear runs, and leaders too close to a dot (both ways).
     static func conflicts(_ l: MGPlateLabel, against others: [MGPlateLabel], obstacles: [MGAnnotationRect], unit u: Double) -> Int {
-        var n = 0
+        var n = unlevelRuns([l])
         let boxes: [MGAnnotationRect] = others.map(\.box) + obstacles
         if segments(l.leader).contains(where: { s in boxes.contains { segmentMeetsRect(s.0, s.1, $0) } }) { n += 1 }
         for o in others {

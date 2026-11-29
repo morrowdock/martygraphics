@@ -65,7 +65,9 @@ checks, and a still is accepted only when all of them pass:
   24 u across) are refused, because they read as one broken line; every leader keeps 24 u from the edge of every
   other label's dot;
 - no label or in-plate readout covers the subject (a label that would gets a `surface2` plate and fails the check);
-- the subject fills at least 55 % of the plate height;
+- every leader run is level to 1 px, or a deliberate elbow's diagonal (10 degrees or steeper);
+- the subject fills at least 55 % of the plate height (60 % in 1:1, where the readout shares the scope chip's row,
+  right-aligned, and the plate runs to the bottom of the safe area);
 - nothing enters the scope chip's 24 u keep-out or leaves the safe area, and no text is under the type floor.
 
 Labels are routed one at a time against the ones already placed: deepest anchors first, then staggered elbow columns
