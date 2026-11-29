@@ -8,13 +8,17 @@ import XCTest
 
 final class BoardExportTests: XCTestCase {
     func testDefaultHoldFollowsCaptionLength() throws {
-        let words = Array(repeating: "sample", count: 30).joined(separator: " ")
+        let words = Array(repeating: "go", count: 30).joined(separator: " ")
         let source = """
         {"v":1,"world":{"w":12,"h":8},"items":[{"id":"v","k":"text","at":[6,4],"text":"Measured value"}],
         "steps":[{"say":"\(words)"},{"say":"Done."}]}
         """
         let scene = try MGParser.scene(data: Data(source.utf8)).get()
-        let export = try MGBoardExport(scene: scene, preset: .shorts)
+        // A narrow safe area exercises the line cap with a caption the parser accepts.
+        var preset = MGExportPreset.shorts
+        preset.safeArea.left = 0.38
+        preset.safeArea.right = 0.38
+        let export = try MGBoardExport(scene: scene, preset: preset)
         XCTAssertEqual(export.stepFrames, [0..<360, 360..<405])
         XCTAssertTrue(export.webVTT.contains(words))
         let lines = try export.layout().lines[0]
