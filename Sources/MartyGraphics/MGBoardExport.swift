@@ -110,8 +110,15 @@ public struct MGBoardExport {
         } else {
             titleLines = []
         }
-        let scopeOffset = portrait ? titleHeight : 0
-        let scopeSafe = safe.offsetBy(dx: 0, dy: scopeOffset)
+        let titleGap: CGFloat = portrait && showTitle && scope != nil ? 16 * unit : 0
+        let scopeOffset = portrait ? titleHeight + titleGap : 0
+        let scopeSafe: CGRect
+        if !portrait, showTitle, scope != nil {
+            let chipLeft = title.maxX + 12 * unit
+            scopeSafe = CGRect(x: chipLeft, y: safe.minY, width: max(0, safe.maxX - chipLeft), height: safe.height)
+        } else {
+            scopeSafe = safe.offsetBy(dx: 0, dy: scopeOffset)
+        }
         let top = safe.minY + max(titleHeight, scopeOffset + scopeBand)
         let full = CGRect(x: safe.minX, y: top, width: safe.width, height: max(0, safe.maxY - top))
         guard burnCaptions, !scene.steps.isEmpty else {
@@ -266,13 +273,30 @@ public struct MGBoardExport {
         let total = Text(verbatim: "/\(stepFrames.count)").foregroundColor(theme.backgroundTop.opacity(0.60))
         let badge = (current + total).font(mono)
         context.draw(badge, at: CGPoint(x: pill.midX, y: pill.midY))
-        let firstTick = pill.maxX + 12 * unit
-        let tickRoom = portrait ? rect.maxX - 230 * unit - firstTick : 92 * unit
-        let stride = min(12 * unit, tickRoom / CGFloat(stepFrames.count))
+        let firstTick: CGFloat
+        if theme.v2 != nil {
+            let center = CGPoint(x: pill.maxX + 24 * unit, y: pill.midY)
+            let radius = 12 * unit
+            var glyph = Path()
+            glyph.move(to: CGPoint(x: center.x, y: center.y - radius))
+            glyph.addLine(to: CGPoint(x: center.x + radius, y: center.y))
+            glyph.addLine(to: CGPoint(x: center.x, y: center.y + radius))
+            glyph.addLine(to: CGPoint(x: center.x - radius, y: center.y))
+            glyph.closeSubpath()
+            context.fill(glyph, with: .color(theme.ink))
+            firstTick = pill.maxX + 50 * unit
+        } else {
+            firstTick = pill.maxX + 12 * unit
+        }
+        let tickEnd = portrait ? rect.maxX - 230 * unit : left + 256 * unit
+        let tickRoom = tickEnd - firstTick
+        let tickCount = theme.v2 == nil ? stepFrames.count : stepFrames.count - 1
+        let stride = min(12 * unit, tickRoom / CGFloat(max(1, tickCount)))
         if stride > 0 {
             let width = min(8 * unit, stride * 0.70)
-            for tick in stepFrames.indices {
-                let x = firstTick + CGFloat(tick) * stride
+            for tick in stepFrames.indices where theme.v2 == nil || tick != step {
+                let index = theme.v2 != nil && tick > step ? tick - 1 : tick
+                let x = firstTick + CGFloat(index) * stride
                 let box = CGRect(x: x, y: pill.midY - 4 * unit, width: width, height: 8 * unit)
                 let color = tick <= step ? theme.ink : (style?.rule ?? theme.subtleInk)
                 context.fill(Path(roundedRect: box, cornerRadius: 2 * unit), with: .color(color))

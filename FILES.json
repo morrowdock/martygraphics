@@ -963,7 +963,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGBoardExport.swift",
-      "sha256": "917f88bfd057c5b010a3472533606a9c8a25b9dcb6fe1f53d079fec3eb533203"
+      "sha256": "635f3300458dd16c7f0776b957f7564d2650dc2107e2ef731713cf5b132480b1"
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasLayers.swift",
@@ -971,7 +971,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "f3c7999c0b6833f02d08459be46c6f14900f375403429cfd446383486abb4920"
+      "sha256": "b8a48b3f227125a5cd26f89554b40bc58cec143f830756a15abb91843949976b"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -1115,7 +1115,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGTheme.swift",
-      "sha256": "c07409e7a339106c0847a34bb5aa34a912d5dab03c0d7ba49169afaa5ded1f8f"
+      "sha256": "8fd95766f814a940ed2582c11d442e0de236b9368a43e2506bcc15fecef1dba4"
     },
     {
       "path": "Sources/MartyGraphics/MGTimeline.swift",
@@ -1467,7 +1467,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardExportTests.swift",
-      "sha256": "1fa2a2a9d09eeea8aceb6beaa0af86a500f720f1e2cf93d952c2baf2e9a522ed"
+      "sha256": "f07273d2b7e790749ca23ade4413c20167012c21170c30d2b5488d6aadf2b8db"
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardTransitionTests.swift",
@@ -4199,7 +4199,7 @@
     },
     {
       "path": "tools/web-renderer/src/theme.ts",
-      "sha256": "0c788e107ebc6640732098079cb5961d5043c6ca7eba957848245f46de90db22"
+      "sha256": "25ec2632d5ba9d7f564bfc9a33ea6f0182175cb43faca4b25031395384d18860"
     },
     {
       "path": "tools/web-renderer/src/timeline.ts",

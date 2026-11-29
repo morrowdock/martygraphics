@@ -167,7 +167,8 @@ public enum MGCanvasRenderer {
                 let s = ctx.resolve(Text(text).font(boardFont(theme, size: 13, weight: .semibold, label: true))).measure(in: CGSize(width: 400, height: 60))
                 // Whole-point sizes: with the placer's whole-point origins every label edge sits on the pixel grid.
                 let size = CGSize(width: (s.width + 14).rounded(.up), height: (s.height + 8).rounded(.up))
-                let clearance: CGFloat = theme.v2 != nil && item.kind == .vector ? 12 * unit : 0
+                let needsClearance = item.kind == .vector || item.kind == .plot
+                let clearance: CGFloat = theme.v2 != nil && needsClearance ? 12 * unit : 0
                 labels.append(.init(id: item.id + "#" + String(labels.count), anchor: anchor, direction: dir,
                                     size: size, clearance: clearance))
                 labelStyle[labels.last!.id] = (text, labelColor, alpha * fade)
@@ -187,7 +188,9 @@ public enum MGCanvasRenderer {
                 let series = theme.v2 != nil && item.id == firstPlotID ? theme.color(.blue) : color
                 plot(ctx, item, vp, theme, series, p, unit: unit, focused: item.id == focusID)
                 if let o = item.pts.first { label(item.label, at: vp.point(o + MGPoint(item.n("w") / 2, item.n("h"))), dir: CGVector(dx: 0, dy: -1)) }
-                obstacles.append(MGLayout.bounds(item, in: input.items, vp) ?? .null)
+                let plotBounds = MGLayout.bounds(item, in: input.items, vp) ?? .null
+                let gap: CGFloat = theme.v2 == nil ? 0 : 12 * unit
+                obstacles.append(plotBounds.insetBy(dx: -gap, dy: -gap))
             case .spring:
                 drawSpring(ctx, item, vp, theme, color, input, &obstacles, label)
             case .pulley:
@@ -200,7 +203,14 @@ public enum MGCanvasRenderer {
             case .path:
                 drawPath(ctx, item, vp, theme, color, p)
             case .text:
+                let start = obstacles.count
                 drawText(ctx, item, vp, theme, color, p, &obstacles)
+                if theme.v2 != nil {
+                    let gap = 12 * unit
+                    for index in start..<obstacles.count {
+                        obstacles[index] = obstacles[index].insetBy(dx: -gap, dy: -gap)
+                    }
+                }
             case .highlight:
                 drawHighlight(ctx, item, vp, theme, color, p, unit, input, byID, label)
             case .bars:
@@ -265,11 +275,23 @@ public enum MGCanvasRenderer {
         let left = safe.minX
         let top = safe.minY
         let font = boardFont(theme, size: 15, mono: true)
-        let text = ctx.resolve(Text(verbatim: scope).font(font).foregroundColor(theme.ink))
+        func resolve(_ value: String) -> GraphicsContext.ResolvedText {
+            ctx.resolve(Text(verbatim: value).font(font).foregroundColor(theme.ink))
+        }
         let measureWidth: CGFloat = max(1, safe.width - 16 * unit)
         let measureHeight: CGFloat = 60 * unit
-        let measured = text.measure(in: CGSize(width: measureWidth, height: measureHeight))
-        let width = (measured.width + 16 * unit).rounded(.up)
+        let singleLine = CGSize(width: 10_000, height: measureHeight)
+        var text = resolve(scope)
+        if text.measure(in: singleLine).width > measureWidth {
+            var prefix = scope
+            repeat {
+                if !prefix.isEmpty { prefix.removeLast() }
+                text = resolve(prefix + "…")
+            } while !prefix.isEmpty && text.measure(in: singleLine).width > measureWidth
+        }
+        let measured = text.measure(in: singleLine)
+        guard measured.width <= measureWidth else { return nil }
+        let width = min(safe.width, (measured.width + 16 * unit).rounded(.up))
         let height = (measured.height + 12 * unit).rounded(.up)
         let x = portrait ? left : max(left, safe.maxX - width)
         let chip = CGRect(x: x.rounded(), y: top.rounded(), width: width, height: height)
@@ -665,7 +687,7 @@ public enum MGCanvasRenderer {
     static func focusOpacity(_ item: MGItem, focusID: String?, theme: MGTheme) -> Double {
         guard let style = theme.v2, let focusID, focusID != item.id else { return 1 }
         switch item.kind {
-        case .axes, .incline, .line, .plot, .function, .field, .curve, .highlight:
+        case .axes, .incline, .line, .plot, .function, .field, .curve, .highlight, .text:
             return 1
         default:
             return style.dim
@@ -756,6 +778,17 @@ public enum MGCanvasRenderer {
     static func small(_ ctx: GraphicsContext, _ theme: MGTheme, _ s: String, at p: CGPoint, color: Color, anchor: UnitPoint = .center) {
         guard !s.isEmpty else { return }
         ctx.draw(Text(s).font(boardFont(theme, size: 12, weight: .medium)).foregroundColor(color), at: p, anchor: anchor)
+    }
+
+    private static func axisTick(_ ctx: GraphicsContext, _ theme: MGTheme, _ value: String, at point: CGPoint,
+                                 anchor: UnitPoint) {
+        if theme.v2 == nil {
+            small(ctx, theme, value, at: point, color: theme.subtleInk, anchor: anchor)
+            return
+        }
+        let size = max(1, theme.labelFloor, (14 * theme.labelScale).rounded())
+        let font = Font.custom(boardFonts.mono, fixedSize: size)
+        ctx.draw(Text(verbatim: value).font(font).foregroundColor(theme.subtleInk), at: point, anchor: anchor)
     }
 
     // Items built through the public API skip the parser. These conversions return nil instead of trapping and use
@@ -856,13 +889,16 @@ public enum MGCanvasRenderer {
             }
         }
         let f = { (v: Double) in MGPhysics.format(v, unit: "") }
-        small(ctx, theme, f(x0), at: CGPoint(x: frame.minX, y: frame.maxY + 9), color: theme.subtleInk, anchor: .leading)
-        small(ctx, theme, f(x1), at: CGPoint(x: frame.maxX, y: frame.maxY + 9), color: theme.subtleInk, anchor: .trailing)
-        small(ctx, theme, f(y1), at: CGPoint(x: frame.minX - 4, y: frame.minY + 6), color: theme.subtleInk, anchor: .trailing)
+        let tickBaseline = frame.maxY + (theme.v2 == nil ? 9 : 16 * unit)
+        axisTick(ctx, theme, f(x0), at: CGPoint(x: frame.minX, y: tickBaseline), anchor: .leading)
+        axisTick(ctx, theme, f(x1), at: CGPoint(x: frame.maxX, y: tickBaseline), anchor: .trailing)
+        axisTick(ctx, theme, f(y1), at: CGPoint(x: frame.minX - 4, y: frame.minY + 6), anchor: .trailing)
         let originGap: CGFloat = theme.v2 != nil ? 8 * unit : 0 // space.xs
-        small(ctx, theme, f(y0), at: CGPoint(x: frame.minX - 4 - originGap, y: frame.maxY - 6), color: theme.subtleInk, anchor: .trailing)
+        if theme.v2 == nil || x0 != 0 || y0 != 0 {
+            axisTick(ctx, theme, f(y0), at: CGPoint(x: frame.minX - 4 - originGap, y: frame.maxY - 6), anchor: .trailing)
+        }
         if item.list.count == 2 {
-            small(ctx, theme, item.list[0], at: CGPoint(x: frame.midX, y: frame.maxY + 22), color: theme.subtleInk)
+            small(ctx, theme, item.list[0], at: CGPoint(x: frame.midX, y: frame.maxY + (theme.v2 == nil ? 22 : 44 * unit)), color: theme.subtleInk)
             small(ctx, theme, item.list[1], at: CGPoint(x: frame.minX + 6, y: frame.minY - 10), color: theme.subtleInk, anchor: .leading)
         }
     }
@@ -895,12 +931,17 @@ public enum MGCanvasRenderer {
         ctx.stroke(axes, with: .color(theme.subtleInk.opacity(0.45)), lineWidth: 1)
         ctx.stroke(Path(roundedRect: frame, cornerRadius: 6), with: .color(theme.subtleInk.opacity(0.5)), lineWidth: 1)
         let f = { (v: Double) in MGPhysics.format(v, unit: "") }
-        small(ctx, theme, f(x0), at: CGPoint(x: frame.minX, y: frame.maxY + 9), color: theme.subtleInk, anchor: .leading)
-        small(ctx, theme, f(x1), at: CGPoint(x: frame.maxX, y: frame.maxY + 9), color: theme.subtleInk, anchor: .trailing)
-        small(ctx, theme, f(y1), at: CGPoint(x: frame.minX - 4, y: frame.minY + 6), color: theme.subtleInk, anchor: .trailing)
-        small(ctx, theme, f(y0), at: CGPoint(x: frame.minX - 4, y: frame.maxY - 6), color: theme.subtleInk, anchor: .trailing)
+        let unit = theme.textScale / 2
+        let baseline = frame.maxY + (theme.v2 == nil ? 9 : 16 * unit)
+        axisTick(ctx, theme, f(x0), at: CGPoint(x: frame.minX, y: baseline), anchor: .leading)
+        axisTick(ctx, theme, f(x1), at: CGPoint(x: frame.maxX, y: baseline), anchor: .trailing)
+        axisTick(ctx, theme, f(y1), at: CGPoint(x: frame.minX - 4, y: frame.minY + 6), anchor: .trailing)
+        if theme.v2 == nil || x0 != 0 || y0 != 0 {
+            axisTick(ctx, theme, f(y0), at: CGPoint(x: frame.minX - 4, y: frame.maxY - 6), anchor: .trailing)
+        }
         if item.list.count >= 2 {
-            small(ctx, theme, item.list[0], at: CGPoint(x: frame.midX, y: frame.maxY + 22), color: theme.subtleInk)
+            let axisLabelY = frame.maxY + (theme.v2 == nil ? 22 : 44 * unit)
+            small(ctx, theme, item.list[0], at: CGPoint(x: frame.midX, y: axisLabelY), color: theme.subtleInk)
             small(ctx, theme, item.list[1], at: CGPoint(x: frame.minX + 6, y: frame.minY - 10), color: theme.subtleInk, anchor: .leading)
         }
         return frame

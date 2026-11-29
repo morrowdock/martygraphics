@@ -18,7 +18,7 @@ final class BoardExportTests: XCTestCase {
         let json = """
         {"v":1,"title":"Compare two measurements","world":{"w":12,"h":8},
         "items":[{"id":"plot","k":"plot","at":[2,2],"w":8,"h":4,"xr":[0,4],"yr":[0,4],"pts":[[0,0],[2,2],[4,3]],"label":"Measured series"},
-        {"id":"readout","k":"text","at":[6,7],"text":"Measured value: 3 N"},
+        {"id":"readout","k":"text","at":[6,7.25],"text":"Measured value: 3 N"},
         {"id":"status","k":"text","at":[6,1],"text":"✓ Accepted     ✕ Outside range"}],
         "steps":[{"say":"Compare the measurements at the two marked positions.","focus":"plot"}]}
         """
@@ -31,7 +31,12 @@ final class BoardExportTests: XCTestCase {
             if preset.name == "shorts" {
                 XCTAssertEqual(layout.titleLines.count, 2)
                 XCTAssertEqual(layout.titleLines.joined(separator: " "), scene.title)
+                XCTAssertEqual(layout.scopeSafe.minY - layout.title.maxY, 16)
+            } else {
+                XCTAssertGreaterThanOrEqual(layout.scopeSafe.minX - layout.title.maxX, 12)
             }
+            let readout = try XCTUnwrap(scene.item("readout"))
+            XCTAssertEqual(MGCanvasRenderer.focusOpacity(readout, focusID: "plot", theme: .paper), 1)
             XCTAssertFalse(layout.title.intersects(layout.board))
             XCTAssertFalse(layout.board.intersects(layout.bar))
             var theme = MGTheme.studio
@@ -51,6 +56,14 @@ final class BoardExportTests: XCTestCase {
                 try save(drawOn, name: "phase5-shorts-studio-draw-on-f30")
                 try save(export.frame(0, theme: .studio), name: "phase5-shorts-studio-reduced-motion")
                 try save(export.frame(0, theme: .paper), name: "phase5-shorts-paper-reduced-motion")
+                let alternate = json.replacingOccurrences(of: "Compare two measurements", with: "Compare two plotted values")
+                let descenders = try MGParser.scene(data: Data(alternate.utf8)).get()
+                let descenderExport = try MGBoardExport(scene: descenders, preset: preset, burnCaptions: true)
+                let descenderLayout = try descenderExport.layout()
+                XCTAssertEqual(descenderLayout.titleLines.count, 2)
+                XCTAssertEqual(descenderLayout.titleLines.joined(separator: " "), descenders.title)
+                XCTAssertEqual(descenderLayout.scopeSafe.minY - descenderLayout.title.maxY, 16)
+                try save(descenderExport.frame(0, theme: .studio), name: "phase5-shorts-studio-title-descenders")
             }
         }
     }
