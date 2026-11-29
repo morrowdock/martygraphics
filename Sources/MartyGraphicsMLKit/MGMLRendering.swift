@@ -481,12 +481,40 @@ final class MLBoard {
         let chip = scopeChip(scope)
         fill(chip, color: surface, radius: scopeHeight / 2)
         stroke(chip, color: rule, width: 2 * unit, radius: scopeHeight / 2)
-        singleLine(scope, x: chip.midX, y: chip.midY, size: smallText)
+        // Icon (`MGGlyph`) at the left padding, then the words.
+        let icon = CGRect(x: chip.minX + 16 * unit, y: chip.midY - scopeIconSize / 2, width: scopeIconSize, height: scopeIconSize)
+        let glyph = MGGlyph.scopeIcon(kind: MGGlyph.scopeParts(scope).kind)
+        glyph.draw(in: context, box: icon, color: glyph == .solved ? color(.good) : ink)
+        let words: Double = ceil(textWidth(scope, size: smallText, face: .mono))
+        singleLine(scope, x: icon.maxX + scopeIconGap + words / 2, y: chip.midY, size: smallText)
     }
 
+    var scopeIconSize: Double { smallText }
+    var scopeIconGap: Double { 10 * unit }
+
     func scopeChip(_ scope: String) -> CGRect {
-        let width = ceil(textWidth(scope, size: smallText, face: .mono)) + 32 * unit
+        let words: Double = ceil(textWidth(scope, size: smallText, face: .mono))
+        let width: Double = words + 32 * unit + scopeIconSize + scopeIconGap
         return CGRect(x: headerArea.minX + unit, y: scopeTop, width: width, height: scopeHeight)
+    }
+
+    /// Width of a status label: the drawn ✓ or ✕, its gap and the word (`status`).
+    func statusWidth(_ word: String, size: Double) -> Double {
+        MGGlyph.statusSize(textSize: size) + MGGlyph.statusGap(textSize: size) + textWidth(word, size: size, face: .heading)
+    }
+
+    /// A status word with its ✓ or ✕ drawn before it (`MGGlyph`, never a font character). The glyph takes `tint`; the
+    /// word follows the board's text colour. `x` is the centre, or the left edge with `.left`.
+    func status(_ glyph: MGGlyph, _ word: String, x: Double, y: Double, size: Double, maxWidth: Double,
+                tint: CGColor, alignment: MLTextAlignment = .center) {
+        let d: Double = MGGlyph.statusSize(textSize: size)
+        let gap: Double = MGGlyph.statusGap(textSize: size)
+        let room: Double = max(1, maxWidth - d - gap)
+        let wordWidth: Double = min(room, textWidth(word, size: size, face: .heading))
+        let total: Double = d + gap + wordWidth
+        let left: Double = alignment == .left ? x : x - total / 2
+        glyph.draw(in: context, box: CGRect(x: left, y: y - d / 2, width: d, height: d), color: tint)
+        text(word, x: left + d + gap, y: y, size: size, maxWidth: room, face: .heading, alignment: .left)
     }
 
     func line(_ points: [CGPoint], color: CGColor, width: Double = MLStyle.stroke) {

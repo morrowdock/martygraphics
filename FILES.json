@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "8eb91985790da1ad4db70478a522350c5f7b16502300826b2630e8e746c849b0"
+      "sha256": "ae0d86764b3aefe2ebf4af43fb70e5feff497e2befcbef67e4fc1ae51fd0ab2d"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -971,7 +971,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "b8a48b3f227125a5cd26f89554b40bc58cec143f830756a15abb91843949976b"
+      "sha256": "0d8aa221fa85655e03742a546ebffe1a1eb1dd3473f73a588b941d18539c26a9"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -1012,6 +1012,14 @@
     {
       "path": "Sources/MartyGraphics/MGGeometryPack.swift",
       "sha256": "c6c002049cc6babb06594cecbfdbaadabc3af452164c0f48bfb3c33359acb567"
+    },
+    {
+      "path": "Sources/MartyGraphics/MGGlyph.swift",
+      "sha256": "794f62db99d5c2273adc70995c44517968cce51ed9126b11961b10878d6e2829"
+    },
+    {
+      "path": "Sources/MartyGraphics/MGGlyphDrawing.swift",
+      "sha256": "4abdbcc15a89ccb89b9f54b1cbb69c7362ce5d54c1cb81622624e1b74f617dad"
     },
     {
       "path": "Sources/MartyGraphics/MGGrammar.swift",
@@ -1103,7 +1111,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGSolidPlateStill.swift",
-      "sha256": "4dd5df141aa960de8753020c6590e15f78c00eb94def470f481125c920187d90"
+      "sha256": "3be6b185242a5445a259160569f28dac5e02b2bab7b803cec8812faf33d00eab"
     },
     {
       "path": "Sources/MartyGraphics/MGStoryShots.swift",
@@ -1339,7 +1347,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLDrawItems.swift",
-      "sha256": "5b96fce5ec7c77857afd594474e036927a348affb72e084282e6dca6541cf873"
+      "sha256": "dac309c3bd7182084df9e34c819d9de99eedd66e3d4d00242f25ef4f34365126"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLExport.swift",
@@ -1355,7 +1363,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLRendering.swift",
-      "sha256": "676c8e89a982ba4ba88ee58e7dcdb8f5978fa3a4712279217b47c3756133c764"
+      "sha256": "a1c586c5e26348c643ce816917039ce864ebfdbfba7c6259ca7c9ce952658200"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLVision.swift",
@@ -1596,6 +1604,10 @@
     {
       "path": "Tests/MartyGraphicsTests/FrameGridTests.swift",
       "sha256": "27fe521b3dbde395783de9a809866dd2a10ce50ffa6426e83cfdd9d2b048f0d3"
+    },
+    {
+      "path": "Tests/MartyGraphicsTests/GlyphTests.swift",
+      "sha256": "469dff7fecc916c851b0184f5ac8174ea636578ddeeabc871acdd98a718d5e58"
     },
     {
       "path": "Tests/MartyGraphicsTests/GraphCaseTests.swift",
@@ -4026,6 +4038,10 @@
       "sha256": "b576678595204ad1e9778da1d60a8016147c297c491e78196a78408f07d806d6"
     },
     {
+      "path": "tools/tests/test_design_v2_glyphs.py",
+      "sha256": "79102d63b85423560f9b24f6adb79776b9d5eb67c280780fe3722679aed44779"
+    },
+    {
       "path": "tools/tests/test_mg_expr.py",
       "sha256": "43cc75cae754bba0a0f8e9f37fe704eaf72a17f8b026951eb798260fe15631ef"
     },
@@ -4098,6 +4114,10 @@
       "sha256": "3845f08890d051913f85c45c3f674d19f0bf976ecacc97851ee75413ac4a9445"
     },
     {
+      "path": "tools/web-renderer/parity/glyphs.json",
+      "sha256": "4d1fbeaa28bcca169088ba0c190f7ac23eca31814cebc507620a9d8a48e820e0"
+    },
+    {
       "path": "tools/web-renderer/parity/native-parity.json",
       "sha256": "08d66d657fbe433afc36e1cb584e5926692893c77c57e2b63e477b5159d92a6e"
     },
@@ -4162,8 +4182,12 @@
       "sha256": "1f697f59bbc1992523b411e442d21b9c75fc98777cd8e10cd9e5b106ef49803b"
     },
     {
+      "path": "tools/web-renderer/src/glyphs.ts",
+      "sha256": "549d3154b3eda37f631db1db1775b82e34488fa9d2f550684240b3c153603b57"
+    },
+    {
       "path": "tools/web-renderer/src/index.ts",
-      "sha256": "23c6cc71800ca27daa73fd997f4eff0e03d99b60f7d28b743b432c9746f6f023"
+      "sha256": "593b76d8482a55f657f48f4f03028203f45678cc288b92f112f44f7cb1701193"
     },
     {
       "path": "tools/web-renderer/src/json.ts",
@@ -4299,7 +4323,7 @@
     },
     {
       "path": "tools/web-renderer/test/design-v2.unit.test.mjs",
-      "sha256": "e5460aa00292bd76f33e608a122c66bf09df03277b53f9988657857d0dcd1d93"
+      "sha256": "a6e31b9c520db373831e9c704f4f99d7f1b8e19bb6c9db9078abf763a2abd1bb"
     },
     {
       "path": "tools/web-renderer/test/engine.unit.test.mjs",

@@ -168,32 +168,13 @@ import CoreText
         ctx.setStrokeColor(cg(p.rule))
         ctx.setLineWidth(CGFloat(2 * u))
         ctx.strokePath()
-        // Icon: a check in a circle (solved) or a half-filled circle.
+        // Icon (`MGGlyph`): a check in a circle (solved) or a half-filled circle.
         let d: Double = t.caption
         let ix: Double = fr.chip.x + 16 * u
         let iy: Double = fr.chip.y + (fr.chip.height - d) / 2
         let icon = CGRect(x: CGFloat(ix), y: CGFloat(iy), width: CGFloat(d), height: CGFloat(d))
-        let stroke: CGFloat = CGFloat(max(2, 0.09 * d))
-        if c.scope.solved {
-            ctx.setStrokeColor(cg(p.good))
-            ctx.setLineWidth(stroke)
-            ctx.strokeEllipse(in: icon.insetBy(dx: stroke / 2, dy: stroke / 2))
-            ctx.setLineCap(.round)
-            ctx.setLineJoin(.round)
-            ctx.move(to: CGPoint(x: CGFloat(ix + 0.28 * d), y: CGFloat(iy + 0.52 * d)))
-            ctx.addLine(to: CGPoint(x: CGFloat(ix + 0.44 * d), y: CGFloat(iy + 0.68 * d)))
-            ctx.addLine(to: CGPoint(x: CGFloat(ix + 0.73 * d), y: CGFloat(iy + 0.36 * d)))
-            ctx.strokePath()
-        } else {
-            ctx.setStrokeColor(cg(p.ink))
-            ctx.setLineWidth(stroke)
-            ctx.strokeEllipse(in: icon.insetBy(dx: stroke / 2, dy: stroke / 2))
-            ctx.addArc(center: CGPoint(x: icon.midX, y: icon.midY), radius: icon.width / 2 - stroke / 2,
-                       startAngle: -.pi / 2, endAngle: .pi / 2, clockwise: false)
-            ctx.closePath()
-            ctx.setFillColor(cg(p.ink))
-            ctx.fillPath()
-        }
+        let glyph: MGGlyph = c.scope.solved ? .solved : .simplified
+        glyph.draw(in: ctx, box: icon, color: cg(c.scope.solved ? p.good : p.ink))
         var x: Double = ix + d + 10 * u
         let kind = line(c.scope.kind, .display600, t.caption, p.ink)
         drawLine(ctx, kind, x: x, top: fr.chip.y, height: fr.chip.height)

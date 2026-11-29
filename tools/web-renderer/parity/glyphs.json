@@ -1,0 +1,191 @@
+{
+  "about": "Design v2 glyph set (DESIGN-V2.md: Semantic roles, The scope chip). Points are 0...1 in a square box, y down. Expected values for MGGlyph (Swift) and glyphs.ts (web).",
+  "glyphs": {
+    "check": {
+      "polylines": [
+        [
+          [
+            0.1,
+            0.54
+          ],
+          [
+            0.38,
+            0.82
+          ],
+          [
+            0.9,
+            0.25
+          ]
+        ]
+      ],
+      "circle": false,
+      "halfFill": false,
+      "spokenName": "Correct"
+    },
+    "cross": {
+      "polylines": [
+        [
+          [
+            0.18,
+            0.18
+          ],
+          [
+            0.82,
+            0.82
+          ]
+        ],
+        [
+          [
+            0.82,
+            0.18
+          ],
+          [
+            0.18,
+            0.82
+          ]
+        ]
+      ],
+      "circle": false,
+      "halfFill": false,
+      "spokenName": "Wrong"
+    },
+    "solved": {
+      "polylines": [
+        [
+          [
+            0.28,
+            0.52
+          ],
+          [
+            0.44,
+            0.68
+          ],
+          [
+            0.73,
+            0.36
+          ]
+        ]
+      ],
+      "circle": true,
+      "halfFill": false,
+      "spokenName": "Solved"
+    },
+    "simplified": {
+      "polylines": [],
+      "circle": true,
+      "halfFill": true,
+      "spokenName": "Simplified"
+    }
+  },
+  "strokeWidth": [
+    [
+      10,
+      2
+    ],
+    [
+      28,
+      2.52
+    ],
+    [
+      30,
+      2.6999999999999997
+    ],
+    [
+      40,
+      3.5999999999999996
+    ],
+    [
+      100,
+      9.0
+    ]
+  ],
+  "statusSize": [
+    [
+      18.67,
+      13
+    ],
+    [
+      28,
+      20
+    ],
+    [
+      30,
+      22
+    ],
+    [
+      40,
+      29
+    ]
+  ],
+  "statusGap": [
+    [
+      18.67,
+      6
+    ],
+    [
+      28,
+      8
+    ],
+    [
+      30,
+      9
+    ],
+    [
+      40,
+      12
+    ]
+  ],
+  "scopeParts": [
+    [
+      "Simplified · binary search tree",
+      "Simplified",
+      "binary search tree"
+    ],
+    [
+      "Sampled · supplied points",
+      "Sampled",
+      "supplied points"
+    ],
+    [
+      "Solved · gear ratios only",
+      "Solved",
+      "gear ratios only"
+    ],
+    [
+      "Simplified",
+      "Simplified",
+      null
+    ],
+    [
+      "Simplified attention · illustrative scores",
+      "Simplified attention",
+      "illustrative scores"
+    ]
+  ],
+  "scopeIcon": [
+    [
+      "Solved",
+      "solved"
+    ],
+    [
+      "Simplified",
+      "simplified"
+    ],
+    [
+      "Sampled",
+      "simplified"
+    ],
+    [
+      "Illustrative data",
+      "simplified"
+    ],
+    [
+      "Not to scale",
+      "simplified"
+    ],
+    [
+      "Schematic",
+      "simplified"
+    ]
+  ]
+}

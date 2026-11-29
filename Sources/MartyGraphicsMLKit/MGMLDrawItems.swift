@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import CoreGraphics
 import Foundation
+@_spi(Experimental) import MartyGraphics
 
 /// Theme and layout defaults for every item.
 enum MLStyle {
@@ -423,24 +424,27 @@ extension MLBoard {
                 arrow([start, CGPoint(x: start.x, y: branchY), CGPoint(x: to.midX, y: branchY), topOfTarget],
                       tint: tint)
                 let decision = approved ? "Approve" : "Reject"
-                let glyph = approved ? "✓" : "✕"
-                let label = modern == nil ? decision : "\(glyph) \(decision)"
-                text(label, x: (start.x + to.midX) / 2, y: branchY - (10 + 14) / 1.5,
-                     size: 28 / 1.5, maxWidth: width, color: tint, face: .heading)
+                let labelX = (start.x + to.midX) / 2
+                let labelY = branchY - (10 + 14) / 1.5
+                if modern == nil {
+                    text(decision, x: labelX, y: labelY, size: 28 / 1.5, maxWidth: width, color: tint, face: .heading)
+                } else {
+                    status(approved ? .check : .cross, decision, x: labelX, y: labelY, size: 28 / 1.5,
+                           maxWidth: width, tint: tint)
+                }
             case (.review, .stop):
                 let tint = modern != nil ? subtle : color(.warn)
                 arrow([down, topOfTarget], tint: tint)
-                let label = modern == nil ? "Reject" : "✕ Reject"
                 if modern == nil {
-                    text(label, x: to.midX + 10 / 1.5, y: to.minY - 29, size: 28 / 1.5,
+                    text("Reject", x: to.midX + 10 / 1.5, y: to.minY - 29, size: 28 / 1.5,
                          maxWidth: 80, color: tint, face: .heading, alignment: .left)
                 } else {
                     let size = smallText
-                    let width = ceil(textWidth(label, size: size, face: .heading)) + 2 * unit
+                    let width = ceil(statusWidth("Reject", size: size)) + 2 * unit
                     let preferred = to.midX + 10 * unit
                     let x = min(preferred, Double(panel.maxX) - width - 16 * unit)
                     let y = Double(to.minY) - 29 * unit
-                    text(label, x: x, y: y, size: size, maxWidth: width, face: .heading, alignment: .left)
+                    status(.cross, "Reject", x: x, y: y, size: size, maxWidth: width, tint: tint, alignment: .left)
                 }
             case (.revise, .plan):
                 let x = panel.minX + 6

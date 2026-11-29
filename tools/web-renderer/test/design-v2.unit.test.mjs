@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Design v2 parity with the Swift renderer: the shared frame grid (parity/frame-grid.json, also read by
-// FrameGridTests.swift).
+// FrameGridTests.swift) and the glyph set (parity/glyphs.json, also read by GlyphTests.swift).
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -10,6 +10,9 @@ import { fileURLToPath } from "node:url";
 import {
   frameFormat, frameSafeArea, frameType, frameUnit, readoutHeight, readoutLayers, readoutReach, scopeChipHeight, scopeKeepOut,
 } from "../dist/frame-grid.js";
+import {
+  glyphShape, glyphSpokenName, glyphStrokeWidth, scopeIcon, scopeParts, statusGlyphGap, statusGlyphSize,
+} from "../dist/glyphs.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const parity = (name) => JSON.parse(fs.readFileSync(path.join(here, "..", "parity", name), "utf8"));
@@ -31,4 +34,19 @@ test("frame grid matches the shared fixture", () => {
     assert.equal(readoutReach(u), c.readoutReach, label);
     assert.deepEqual(readoutLayers(u), c.readoutLayers, label);
   }
+});
+
+test("glyph set matches the shared fixture", () => {
+  const fx = parity("glyphs.json");
+  for (const [name, g] of Object.entries(fx.glyphs)) {
+    const { polylines, circle, halfFill } = glyphShape(name);
+    assert.deepEqual({ polylines, circle, halfFill }, { polylines: g.polylines, circle: g.circle, halfFill: g.halfFill }, name);
+    assert.equal(glyphSpokenName(name), g.spokenName, name);
+    assert.ok(g.spokenName.length > 0, name);
+  }
+  for (const [size, w] of fx.strokeWidth) assert.equal(glyphStrokeWidth(size), w, `stroke ${size}`);
+  for (const [size, d] of fx.statusSize) assert.equal(statusGlyphSize(size), d, `size ${size}`);
+  for (const [size, d] of fx.statusGap) assert.equal(statusGlyphGap(size), d, `gap ${size}`);
+  for (const [scope, kind, detail] of fx.scopeParts) assert.deepEqual(scopeParts(scope), { kind, detail }, scope);
+  for (const [kind, icon] of fx.scopeIcon) assert.equal(scopeIcon(kind), icon, kind);
 });

@@ -274,16 +274,23 @@ public enum MGCanvasRenderer {
         let safe = safeArea ?? MGTheme.boardSafeArea(size: size, unit: unit)
         let left = safe.minX
         let top = safe.minY
-        let font = boardFont(theme, size: 15, mono: true)
-        func resolve(_ value: String) -> GraphicsContext.ResolvedText {
-            ctx.resolve(Text(verbatim: value).font(font).foregroundColor(theme.ink))
+        // Icon (`MGGlyph`), then the kind in Bricolage 600 `ink` and " · detail" in DM Mono `ink2`.
+        let parts = MGGlyph.scopeParts(scope)
+        let mono = boardFont(theme, size: 15, mono: true)
+        let display = boardFont(theme, size: 15, weight: .semibold)
+        func resolve(_ detail: String?) -> GraphicsContext.ResolvedText {
+            let kind = Text(verbatim: parts.kind).font(display).foregroundColor(theme.ink)
+            guard let detail else { return ctx.resolve(kind) }
+            let rest = Text(verbatim: " · " + detail).font(mono).foregroundColor(theme.subtleInk)
+            return ctx.resolve(kind + rest)
         }
-        let measureWidth: CGFloat = max(1, safe.width - 16 * unit)
+        let iconSize: CGFloat = max(1, (15 * theme.textScale).rounded())
+        let iconGap: CGFloat = 10 * unit
+        let measureWidth: CGFloat = max(1, safe.width - 16 * unit - iconSize - iconGap)
         let measureHeight: CGFloat = 60 * unit
         let singleLine = CGSize(width: 10_000, height: measureHeight)
-        var text = resolve(scope)
-        if text.measure(in: singleLine).width > measureWidth {
-            var prefix = scope
+        var text = resolve(parts.detail)
+        if text.measure(in: singleLine).width > measureWidth, var prefix = parts.detail {
             repeat {
                 if !prefix.isEmpty { prefix.removeLast() }
                 text = resolve(prefix + "…")
@@ -291,16 +298,30 @@ public enum MGCanvasRenderer {
         }
         let measured = text.measure(in: singleLine)
         guard measured.width <= measureWidth else { return nil }
-        let width = min(safe.width, (measured.width + 16 * unit).rounded(.up))
-        let height = (measured.height + 12 * unit).rounded(.up)
+        let content: CGFloat = iconSize + iconGap + measured.width
+        let width = min(safe.width, (content + 16 * unit).rounded(.up))
+        let height = (max(measured.height, iconSize) + 12 * unit).rounded(.up)
         let x = portrait ? left : max(left, safe.maxX - width)
         let chip = CGRect(x: x.rounded(), y: top.rounded(), width: width, height: height)
         let pill = Path(roundedRect: chip, cornerRadius: height / 2)
         ctx.fill(pill, with: .color(style.surface))
         ctx.stroke(pill, with: .color(style.rule), lineWidth: 2 * unit)
-        ctx.draw(text, in: chip.insetBy(dx: 8 * unit, dy: 6 * unit))
+        let icon = CGRect(x: chip.minX + 8 * unit, y: chip.midY - iconSize / 2, width: iconSize, height: iconSize)
+        let glyph = MGGlyph.scopeIcon(kind: parts.kind)
+        drawGlyph(ctx, glyph, in: icon, color: glyph == .solved ? theme.color(.good) : theme.ink)
+        ctx.draw(text, at: CGPoint(x: icon.maxX + iconGap, y: chip.midY), anchor: .leading)
         let keepOut = (24 + 1) * unit // space.md plus the chip outline
         return chip.insetBy(dx: -keepOut, dy: -keepOut)
+    }
+
+    /// Draws an `MGGlyph` in `box` at the glyph set's one stroke weight.
+    static func drawGlyph(_ ctx: GraphicsContext, _ glyph: MGGlyph, in box: CGRect, color: Color) {
+        let paths = glyph.paths(in: box)
+        let size = Double(min(box.width, box.height))
+        let width = CGFloat(MGGlyph.strokeWidth(size: size))
+        let style = StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
+        ctx.stroke(Path(paths.stroke), with: .color(color), style: style)
+        if let fill = paths.fill { ctx.fill(Path(fill), with: .color(color)) }
     }
 
     private static func vectorFan(_ items: [MGItem]) -> [String: CGFloat] {

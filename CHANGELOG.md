@@ -3,6 +3,11 @@
 ## [Unreleased]
 
 ### Changed
+- **Visible default change:** design v2 glyphs are drawn shapes from one set (`MGGlyph`, SPI `Experimental`) at one
+  stroke weight, never font characters. The 2D board scope chip shows its icon (half-filled circle, or a check in a
+  circle for Solved) with the kind in Bricolage Grotesque and the detail in DM Mono `ink2`. The ML scope chip shows the
+  same icon, and the agent board's Approve and Reject draw their ✓ and ✕. The plate still's chip is unchanged. The web
+  prototype ports the set (`glyphShape`, `drawGlyph`), checked against `tools/web-renderer/parity/glyphs.json`.
 - Design v2: `MGFrameGrid` (SPI `Experimental`) is the one source for the safe area, type table, scope chip and
   result chip metrics. The 2D board, its export, the ML boards and the 3D plate stills read it, and the web prototype
   ports it (`frameSafeArea`, `frameType`). Both sides are checked against `tools/web-renderer/parity/frame-grid.json`.
