@@ -51,7 +51,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "367c858e7ef7c122f656327760a63d3f4e03c33cd6299c59f25b849805ee0bb5"
+      "sha256": "77c378a49e6880e864915b5e5073dacfd745473cab010ca12dcc8c5a28129ce6"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1759,7 +1759,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidGearRefusalTests.swift",
-      "sha256": "e07d3134643cbcfd570542c5f14ec886bbf61a0be2b0501c9cb2814a8aad58cc"
+      "sha256": "52e2250e2cf2ff09dba82a2ceb5aa2cfbed36f9a9747275e3ade9271f1c74c5b"
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidGroundCacheTests.swift",

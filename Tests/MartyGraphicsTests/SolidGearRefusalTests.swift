@@ -62,6 +62,17 @@ final class SolidGearRefusalTests: XCTestCase {
                       "A part that the mesh solve moves also has its own drive.")
     }
 
+    /// A placement slip: the pinion's gear shape sits 0.0000009 mm off its joint axis along X (inside the 1e-6 mm
+    /// joint tolerance) and the wheel is at x = 45.0400008 mm. At rest the centre distance is 45.0399999 mm, inside the
+    /// 0.02-module (0.04 mm) tolerance of the standard 45 mm. Turning the pinion swings its offset centre round the axis,
+    /// so at the 1.7 rad replay sample the distance is about 45.0400009 mm and the mesh breaks in the compiled motion.
+    func testOffAxisGearThatDriftsOutOfToleranceInMotionIsRefused() {
+        let pinion = "{\"id\": \"pinion\", \"shape\": {\"gear\": {\"teeth\": 15, \"module\": 2, \"width\": 8, \"at\": [0.0000009, 0, 0]}}, \(spin), \"drive\": {\"input\": 1}}"
+        let wheel = "{\"id\": \"wheel\", \"at\": [45.0400008, 0, 0], \"shape\": \(gear(30)), \(spin)}"
+        assertRefusal(doc("\(pinion), \(wheel)"), "constraint.gearMesh.motion", part: "wheel",
+                      "Replaying the compiled motion breaks a mesh (axis, centre distance, tooth phase or tooth ratio).")
+    }
+
     /// An idler train 18 → 27 → 12 with an input scale of 0.75 and an authored phase on the input gear: the solve gives
     /// the idler −0.5 and the output +1.125, and the compile-time replay (five inputs, every mesh) accepts the motion.
     /// The residuals and the tooth sweep confirm it independently at other inputs.
@@ -95,7 +106,7 @@ final class SolidGearRefusalTests: XCTestCase {
             """, "{\"gearMesh\": {\"a\": \"a\", \"b\": \"b\"}}, {\"gearMesh\": {\"a\": \"c\", \"b\": \"d\"}}")).get()
         XCTAssertEqual(d.ratios["b"]!, -0.4, accuracy: 1e-12)
         XCTAssertEqual(d.ratios["d"]!, 0.16, accuracy: 1e-12)
-        for s in [0.0, 1.3, -7.75] {
+        for s in [0.0, 0.37, 1.3, -7.75] {
             for r in d.assembly.gearResiduals(MGPoseParameters(input: s)) { XCTAssertEqual(r, 0, accuracy: 1e-9) }
         }
         let report = MGSolidChecks.gearMeshes(d, samples: 48)

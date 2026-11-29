@@ -144,7 +144,8 @@
 
 ### Added
 - Tests only: `SolidGearRefusalTests` pins the gear-mesh refusals `constraint.gearMesh.gear`, `constraint.gearMesh.axis`,
-  `constraint.ratio` and `constraint.conflict.drive` (reason, part and catalog meaning, one small scene each), and adds
+  `constraint.gearMesh.motion`, `constraint.ratio` and `constraint.conflict.drive` (reason, part and catalog meaning, one
+  small scene each), and adds
   an idler train and a compound reduction with scaled input, authored phase and non-trivial ratios that must compile
   and stay meshed. No engine change.
 - Add a prototype TypeScript and Canvas renderer in `tools/web-renderer` for the original 19
