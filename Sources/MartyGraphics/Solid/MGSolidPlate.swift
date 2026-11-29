@@ -63,7 +63,8 @@ import Foundation
 
 /// One frame of a plate still: its size, unit, safe area and the boxes of the chrome. Every length is in pixels.
 @_spi(Experimental) public struct MGSolidPlateFrame: Equatable, Sendable {
-    public enum Format: String, Sendable { case portrait, square, landscape }
+    /// The shared frame grid's formats (`MGFrameGrid.Format`).
+    public typealias Format = MGFrameGrid.Format
 
     public var width: Double, height: Double
     /// u = short side ÷ 1080, floored at 0.5.
@@ -85,41 +86,21 @@ import Foundation
     /// Inner padding of the plate that labels keep.
     public var platePadding: Double
 
-    public static func unit(width: Double, height: Double) -> Double {
-        let short: Double = min(width, height)
-        return max(0.5, short / 1080)
-    }
+    public static func unit(width: Double, height: Double) -> Double { MGFrameGrid.unit(width: width, height: height) }
 
-    public static func format(width: Double, height: Double) -> Format {
-        if height > width { return .portrait }
-        return width > height ? .landscape : .square
-    }
+    public static func format(width: Double, height: Double) -> Format { MGFrameGrid.format(width: width, height: height) }
 
-    /// The design v2 type table at unit `u`.
+    /// The design v2 type table at unit `u` (`MGFrameGrid.type`).
     public static func type(_ format: Format, unit u: Double) -> MGPlateType {
-        switch format {
-        case .portrait:
-            return MGPlateType(title: 84 * u, titleLine: 88 * u, label: 40 * u, labelLine: 46 * u, value: 38 * u, valueLine: 46 * u,
-                               caption: 30 * u, captionLine: 38 * u, floor: 28 * u)
-        case .square:
-            return MGPlateType(title: 72 * u, titleLine: 76 * u, label: 36 * u, labelLine: 42 * u, value: 34 * u, valueLine: 42 * u,
-                               caption: 28 * u, captionLine: 36 * u, floor: 28 * u)
-        case .landscape:
-            return MGPlateType(title: 72 * u, titleLine: 76 * u, label: 38 * u, labelLine: 44 * u, value: 36 * u, valueLine: 44 * u,
-                               caption: 30 * u, captionLine: 38 * u, floor: 30 * u)
-        }
+        let t: MGFrameType = MGFrameGrid.type(format, unit: u)
+        return MGPlateType(title: t.title, titleLine: t.titleLine, label: t.label, labelLine: t.labelLine, value: t.value,
+                           valueLine: t.valueLine, caption: t.caption, captionLine: t.captionLine, floor: t.floor)
     }
 
     /// The design v2 safe area: 9:16 220 / 64 / 420 / 64, 1:1 64 on every side, 16:9 64 / 96 / 64 / 96 (top, right,
     /// bottom, left), in u.
     public static func safeArea(width: Double, height: Double, unit u: Double) -> MGAnnotationRect {
-        let f = format(width: width, height: height)
-        let side: Double = (f == .landscape ? 96 : 64) * u
-        let top: Double = (f == .portrait ? 220 : 64) * u
-        let bottom: Double = (f == .portrait ? 420 : 64) * u
-        let w: Double = max(0, width - 2 * side)
-        let h: Double = max(0, height - top - bottom)
-        return MGAnnotationRect(x: side, y: top, width: w, height: h)
+        MGFrameGrid.safeArea(width: width, height: height, unit: u)
     }
 }
 
@@ -334,9 +315,9 @@ import Foundation
         let format = MGSolidPlateFrame.format(width: width, height: height)
         let t = MGSolidPlateFrame.type(format, unit: u)
         let safe = MGSolidPlateFrame.safeArea(width: width, height: height, unit: u)
-        let keep: Double = 24 * u + 2 * u
+        let keep: Double = MGFrameGrid.scopeKeepOut(unit: u)
         let chipW: Double = min(safe.width, chipWidth(scope, type: t, unit: u, measure: measure))
-        let chipH: Double = (1.85 * t.caption).rounded(.up)
+        let chipH: Double = MGFrameGrid.scopeChipHeight(caption: t.caption)
         // Title beside the chip (landscape, square) when it fits on one line there.
         let besideWidth: Double = safe.width - chipW - keep
         let fitsBeside = format != .portrait && measure(title, .display700, t.title) <= besideWidth
@@ -355,14 +336,14 @@ import Foundation
         }
         let chipKeepOut = MGAnnotationRect(x: chip.x - keep, y: chip.y - keep, width: chip.width + 2 * keep, height: chip.height + 2 * keep)
         let readoutW: Double = readout.map { min(safe.width, readoutWidth($0, type: t, unit: u, measure: measure)) } ?? 0
-        let readoutH: Double = (1.62 * t.value).rounded(.up)
+        let readoutH: Double = MGFrameGrid.readoutHeight(value: t.value)
         var plateTop: Double = max(titleBox.maxY + 32 * u, chipKeepOut.maxY).rounded()
         let padding: Double = 40 * u
         var plateBottom: Double = safe.maxY
         var readoutBox: MGAnnotationRect?
         // Square: the readout shares the scope chip's row, right-aligned (as in landscape), when it fits outside the
         // chip's keep-out; the plate then runs to the bottom of the safe area.
-        let ringOut: Double = 6 * u
+        let ringOut: Double = MGFrameGrid.readoutReach(unit: u)
         let besideChip: Bool = format == .square && !fitsBeside && readout != nil
             && safe.maxX - ringOut - readoutW >= chipKeepOut.maxX + ringOut
         if readout != nil {

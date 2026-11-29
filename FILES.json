@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "af21f0c472d6e8d4d3c25b37d130891bb3256a991e9e9c5ac73b52a2e6809149"
+      "sha256": "8eb91985790da1ad4db70478a522350c5f7b16502300826b2630e8e746c849b0"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -963,7 +963,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGBoardExport.swift",
-      "sha256": "635f3300458dd16c7f0776b957f7564d2650dc2107e2ef731713cf5b132480b1"
+      "sha256": "ce552d84fac640757cc39916fe9443aebf42173f49e0177daa55794628db9f30"
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasLayers.swift",
@@ -1004,6 +1004,10 @@
     {
       "path": "Sources/MartyGraphics/MGFixtures.swift",
       "sha256": "f5cc5fc511a4390ad021f7c88ad28f0a07594f583192305a7070cbb81035a620"
+    },
+    {
+      "path": "Sources/MartyGraphics/MGFrameGrid.swift",
+      "sha256": "1411ac7448a709e3bb0f49b84163f4554ff6cb9c6d096b3441e211650a9a6c1b"
     },
     {
       "path": "Sources/MartyGraphics/MGGeometryPack.swift",
@@ -1099,7 +1103,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGSolidPlateStill.swift",
-      "sha256": "a038ba5a33d6fad2b84ef3b356f85edc5287ef633cbfb9bb2c3c72c966bca2e6"
+      "sha256": "4dd5df141aa960de8753020c6590e15f78c00eb94def470f481125c920187d90"
     },
     {
       "path": "Sources/MartyGraphics/MGStoryShots.swift",
@@ -1115,7 +1119,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGTheme.swift",
-      "sha256": "8fd95766f814a940ed2582c11d442e0de236b9368a43e2506bcc15fecef1dba4"
+      "sha256": "c39839d2066c3902cb73ee99a716a92ec47479e3d8e0455457d2ab01b77b1de8"
     },
     {
       "path": "Sources/MartyGraphics/MGTimeline.swift",
@@ -1271,7 +1275,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPlate.swift",
-      "sha256": "e91b85da9464ee4cb05165b59af58221b76b1e40da7dfde4f1c214f6701320a2"
+      "sha256": "43259df3ad8ce43c3d6cd1d1a2baf5da2aa1ce56d1529eca42468ef4591f496e"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPoses.swift",
@@ -1588,6 +1592,10 @@
     {
       "path": "Tests/MartyGraphicsTests/ExpressionTests.swift",
       "sha256": "3c990da878accd83b7a7785fb46ab569410fd74b38f4ebfc874fcacaadbf3fd8"
+    },
+    {
+      "path": "Tests/MartyGraphicsTests/FrameGridTests.swift",
+      "sha256": "27fe521b3dbde395783de9a809866dd2a10ce50ffa6426e83cfdd9d2b048f0d3"
     },
     {
       "path": "Tests/MartyGraphicsTests/GraphCaseTests.swift",
@@ -4086,6 +4094,10 @@
       "sha256": "ec910d65980ab1a726d186ac7bae10c8d529774340d782d0b36f40abd45f6576"
     },
     {
+      "path": "tools/web-renderer/parity/frame-grid.json",
+      "sha256": "3845f08890d051913f85c45c3f674d19f0bf976ecacc97851ee75413ac4a9445"
+    },
+    {
       "path": "tools/web-renderer/parity/native-parity.json",
       "sha256": "08d66d657fbe433afc36e1cb584e5926692893c77c57e2b63e477b5159d92a6e"
     },
@@ -4138,6 +4150,10 @@
       "sha256": "78989652ce04c75ca0f3b1e09a484bc3600ae355a86e05069ce464d9a9f87895"
     },
     {
+      "path": "tools/web-renderer/src/frame-grid.ts",
+      "sha256": "ea3303b01edddf74b9062e07f4cae14936479538765ca2c3f5f0676d459ca17d"
+    },
+    {
       "path": "tools/web-renderer/src/frame.ts",
       "sha256": "1687be717a3c70d7f69210958638c71993dd0dec43ddea1f8d1d30a6af6eeee8"
     },
@@ -4147,7 +4163,7 @@
     },
     {
       "path": "tools/web-renderer/src/index.ts",
-      "sha256": "0092e971ee4e9a0222e11a8a5cdd32c29c8406b7b69c32b93c03794f3c346c33"
+      "sha256": "23c6cc71800ca27daa73fd997f4eff0e03d99b60f7d28b743b432c9746f6f023"
     },
     {
       "path": "tools/web-renderer/src/json.ts",
@@ -4280,6 +4296,10 @@
     {
       "path": "tools/web-renderer/test/corpus/schema-branch/studio-draft.json",
       "sha256": "7fea18ba9cf9500d1973ffebe036aee54812f02c6043e5473c6017e2d6aa026b"
+    },
+    {
+      "path": "tools/web-renderer/test/design-v2.unit.test.mjs",
+      "sha256": "e5460aa00292bd76f33e608a122c66bf09df03277b53f9988657857d0dcd1d93"
     },
     {
       "path": "tools/web-renderer/test/engine.unit.test.mjs",

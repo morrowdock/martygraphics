@@ -266,13 +266,18 @@ import CoreText
     static func drawReadout(_ ctx: CGContext, _ r: MGPlateReadout, _ box: MGAnnotationRect, _ fr: MGSolidPlateFrame, _ p: MGPlatePalette) {
         let u = fr.unit, t = fr.type
         let rect = CGRect(x: CGFloat(box.x), y: CGFloat(box.y), width: CGFloat(box.width), height: CGFloat(box.height))
-        let radius = CGFloat(10 * u)
-        let layers: [(inset: Double, color: [Double])] = [(-6 * u, p.highlightRing), (-3 * u, p.stage), (0, p.highlightWash)]
-        for layer in layers {
-            let grow = CGFloat(-layer.inset)
-            ctx.addPath(CGPath(roundedRect: rect.insetBy(dx: -grow, dy: -grow), cornerWidth: radius + grow, cornerHeight: radius + grow,
+        for layer in MGFrameGrid.readoutLayers(unit: u) {
+            let grow = CGFloat(layer.outset)
+            let radius = CGFloat(layer.radius)
+            let color: [Double]
+            switch layer.layer {
+            case .ring: color = p.highlightRing
+            case .casing: color = p.stage
+            case .wash: color = p.highlightWash
+            }
+            ctx.addPath(CGPath(roundedRect: rect.insetBy(dx: -grow, dy: -grow), cornerWidth: radius, cornerHeight: radius,
                                transform: nil))
-            ctx.setFillColor(cg(layer.color))
+            ctx.setFillColor(cg(color))
             ctx.fillPath()
         }
         var x: Double = box.x + 20 * u

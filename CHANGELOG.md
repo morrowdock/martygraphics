@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Changed
+- Design v2: `MGFrameGrid` (SPI `Experimental`) is the one source for the safe area, type table, scope chip and
+  result chip metrics. The 2D board, its export, the ML boards and the 3D plate stills read it, and the web prototype
+  ports it (`frameSafeArea`, `frameType`). Both sides are checked against `tools/web-renderer/parity/frame-grid.json`.
+  No frame changes.
 - **Visible default change:** Studio and Paper use 36–40 px labels at full size and scale labels down for small frames.
   Focus dims non-structural marks. Modern exports reserve a title band, and bounded boards stage step reveals.
   Modern ML decisions show ✓ or ✕ beside the outcome. The opt-in web Studio and Paper themes omit the dot grid.

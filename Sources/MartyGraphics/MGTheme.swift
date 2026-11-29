@@ -57,14 +57,12 @@ public struct MGTheme: Sendable {
         max(0.5, min(fit.width, fit.height) / 1080)
     }
 
+    /// The design v2 safe area of a board (`MGFrameGrid.safeArea`).
     @_spi(Experimental) public static func boardSafeArea(size: CGSize, unit: CGFloat, presenter: Bool = false) -> CGRect {
-        let portrait = size.height > size.width
-        let side: CGFloat = (!portrait && size.width > size.height && !presenter ? 96 : 64) * unit
-        let top: CGFloat = (portrait ? 220 : 64) * unit
-        let bottom: CGFloat = (portrait ? 420 : 64) * unit
-        let left = side + (presenter ? size.width * 0.45 : 0)
-        return CGRect(x: left, y: top, width: max(0, size.width - left - side),
-                      height: max(0, size.height - top - bottom))
+        let width = Double(size.width)
+        let height = Double(size.height)
+        let safe = MGFrameGrid.safeArea(width: width, height: height, unit: Double(unit), presenter: presenter)
+        return CGRect(x: CGFloat(safe.x), y: CGFloat(safe.y), width: CGFloat(safe.width), height: CGFloat(safe.height))
     }
 
     @_spi(Experimental) public static func boardFontURL(mono: Bool) -> URL? {

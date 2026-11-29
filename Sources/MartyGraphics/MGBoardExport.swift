@@ -100,7 +100,7 @@ public struct MGBoardExport {
         let title = CGRect(x: safe.minX, y: safe.minY, width: titleWidth, height: titleHeight)
         let titleLines: [String]
         if showTitle {
-            let points: CGFloat = (portrait ? 84 : 72) * unit
+            let points: CGFloat = Self.titlePoints(size: size, unit: unit)
             let base = CTFontCreateWithName(MGCanvasRenderer.boardFonts.display as CFString, points, nil)
             let axes = [NSNumber(value: 0x77676874): NSNumber(value: 700)]
             let attributes = [kCTFontVariationAttribute as String: axes] as CFDictionary
@@ -153,6 +153,13 @@ public struct MGBoardExport {
         let board = CGRect(x: safe.minX, y: top, width: safe.width, height: boardHeight - top)
         return Layout(size: size, board: board, safe: safe, title: title, titleLines: titleLines, scopeSafe: scopeSafe,
                       bar: bar, unit: unit, lines: lines, lineHeight: lineHeight)
+    }
+
+    /// The `title` role size of the frame (`MGFrameGrid.type`): 84 px in 9:16, 72 px in 1:1 and 16:9 at u = 1.
+    static func titlePoints(size: CGSize, unit: CGFloat) -> CGFloat {
+        let format = MGFrameGrid.format(width: Double(size.width), height: Double(size.height))
+        let type: MGFrameType = MGFrameGrid.type(format, unit: Double(unit))
+        return CGFloat(type.title)
     }
 
     private static func wrap(_ text: String, font: CTFont, width: CGFloat, limit: Int) -> [String] {
@@ -233,8 +240,7 @@ public struct MGBoardExport {
                 MGCanvasRenderer.drawExportScopeChip(context, input: renderInput, scope: scope, safe: layout.scopeSafe)
             }
             if theme.v2 != nil, !layout.title.isEmpty {
-                let portrait = layout.size.height > layout.size.width
-                let points: CGFloat = (portrait ? 84 : 72) * layout.unit
+                let points: CGFloat = Self.titlePoints(size: layout.size, unit: layout.unit)
                 let font = Font.custom(MGCanvasRenderer.boardFonts.display, fixedSize: points).weight(.bold)
                 if preset.alpha != .none {
                     let plate = Path(roundedRect: layout.title, cornerRadius: 12 * layout.unit)

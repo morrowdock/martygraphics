@@ -13,6 +13,7 @@ export { itemsAtStep, frame, firstShown, spring, cycle } from "./timeline.js";
 export { Viewport, bounds, place, textSize, shaftStart } from "./layout.js";
 export { loadScene, prepareFrame, resolveStep } from "./frame.js";
 export { draw } from "./renderer.js";
+export { frameFormat, frameSafeArea, frameType, frameUnit, readoutHeight, readoutLayers, scopeChipHeight } from "./frame-grid.js";
 export { board as boardTheme } from "./theme.js";
 export { knownPacks } from "./templates.js";
 export { COLOR_ROLES, KINDS } from "./model.js";

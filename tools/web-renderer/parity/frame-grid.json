@@ -1,0 +1,381 @@
+{
+  "about": "Design v2 shared frame grid (DESIGN-V2.md: Tokens, Spacing, grid and safe areas; Type; Value chips). Expected values for MGFrameGrid (Swift) and frame-grid.ts (web). Lengths in output pixels.",
+  "cases": [
+    {
+      "width": 1080,
+      "height": 1920,
+      "presenter": false,
+      "format": "portrait",
+      "unit": 1.0,
+      "safe": {
+        "x": 64.0,
+        "y": 220.0,
+        "width": 952.0,
+        "height": 1280.0
+      },
+      "type": {
+        "title": 84.0,
+        "titleLine": 88.0,
+        "step": 44.0,
+        "stepLine": 54.0,
+        "label": 40.0,
+        "labelLine": 46.0,
+        "value": 38.0,
+        "valueLine": 46.0,
+        "caption": 30.0,
+        "captionLine": 38.0,
+        "floor": 28.0
+      },
+      "scopeChipHeight": 56,
+      "readoutHeight": 62,
+      "scopeKeepOut": 26.0,
+      "readoutReach": 6.0,
+      "readoutLayers": [
+        {
+          "layer": "ring",
+          "outset": 6.0,
+          "radius": 16.0
+        },
+        {
+          "layer": "casing",
+          "outset": 3.0,
+          "radius": 13.0
+        },
+        {
+          "layer": "wash",
+          "outset": 0,
+          "radius": 10.0
+        }
+      ]
+    },
+    {
+      "width": 1080,
+      "height": 1080,
+      "presenter": false,
+      "format": "square",
+      "unit": 1.0,
+      "safe": {
+        "x": 64.0,
+        "y": 64.0,
+        "width": 952.0,
+        "height": 952.0
+      },
+      "type": {
+        "title": 72.0,
+        "titleLine": 76.0,
+        "step": 40.0,
+        "stepLine": 50.0,
+        "label": 36.0,
+        "labelLine": 42.0,
+        "value": 34.0,
+        "valueLine": 42.0,
+        "caption": 28.0,
+        "captionLine": 36.0,
+        "floor": 28.0
+      },
+      "scopeChipHeight": 52,
+      "readoutHeight": 56,
+      "scopeKeepOut": 26.0,
+      "readoutReach": 6.0,
+      "readoutLayers": [
+        {
+          "layer": "ring",
+          "outset": 6.0,
+          "radius": 16.0
+        },
+        {
+          "layer": "casing",
+          "outset": 3.0,
+          "radius": 13.0
+        },
+        {
+          "layer": "wash",
+          "outset": 0,
+          "radius": 10.0
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "presenter": false,
+      "format": "landscape",
+      "unit": 1.0,
+      "safe": {
+        "x": 96.0,
+        "y": 64.0,
+        "width": 1728.0,
+        "height": 952.0
+      },
+      "type": {
+        "title": 72.0,
+        "titleLine": 76.0,
+        "step": 40.0,
+        "stepLine": 50.0,
+        "label": 38.0,
+        "labelLine": 44.0,
+        "value": 36.0,
+        "valueLine": 44.0,
+        "caption": 30.0,
+        "captionLine": 38.0,
+        "floor": 30.0
+      },
+      "scopeChipHeight": 56,
+      "readoutHeight": 59,
+      "scopeKeepOut": 26.0,
+      "readoutReach": 6.0,
+      "readoutLayers": [
+        {
+          "layer": "ring",
+          "outset": 6.0,
+          "radius": 16.0
+        },
+        {
+          "layer": "casing",
+          "outset": 3.0,
+          "radius": 13.0
+        },
+        {
+          "layer": "wash",
+          "outset": 0,
+          "radius": 10.0
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "presenter": true,
+      "format": "landscape",
+      "unit": 1.0,
+      "safe": {
+        "x": 928.0,
+        "y": 64.0,
+        "width": 928.0,
+        "height": 952.0
+      },
+      "type": {
+        "title": 72.0,
+        "titleLine": 76.0,
+        "step": 40.0,
+        "stepLine": 50.0,
+        "label": 38.0,
+        "labelLine": 44.0,
+        "value": 36.0,
+        "valueLine": 44.0,
+        "caption": 30.0,
+        "captionLine": 38.0,
+        "floor": 30.0
+      },
+      "scopeChipHeight": 56,
+      "readoutHeight": 59,
+      "scopeKeepOut": 26.0,
+      "readoutReach": 6.0,
+      "readoutLayers": [
+        {
+          "layer": "ring",
+          "outset": 6.0,
+          "radius": 16.0
+        },
+        {
+          "layer": "casing",
+          "outset": 3.0,
+          "radius": 13.0
+        },
+        {
+          "layer": "wash",
+          "outset": 0,
+          "radius": 10.0
+        }
+      ]
+    },
+    {
+      "width": 1080,
+      "height": 1080,
+      "presenter": true,
+      "format": "square",
+      "unit": 1.0,
+      "safe": {
+        "x": 550.0,
+        "y": 64.0,
+        "width": 466.0,
+        "height": 952.0
+      },
+      "type": {
+        "title": 72.0,
+        "titleLine": 76.0,
+        "step": 40.0,
+        "stepLine": 50.0,
+        "label": 36.0,
+        "labelLine": 42.0,
+        "value": 34.0,
+        "valueLine": 42.0,
+        "caption": 28.0,
+        "captionLine": 36.0,
+        "floor": 28.0
+      },
+      "scopeChipHeight": 52,
+      "readoutHeight": 56,
+      "scopeKeepOut": 26.0,
+      "readoutReach": 6.0,
+      "readoutLayers": [
+        {
+          "layer": "ring",
+          "outset": 6.0,
+          "radius": 16.0
+        },
+        {
+          "layer": "casing",
+          "outset": 3.0,
+          "radius": 13.0
+        },
+        {
+          "layer": "wash",
+          "outset": 0,
+          "radius": 10.0
+        }
+      ]
+    },
+    {
+      "width": 540,
+      "height": 960,
+      "presenter": false,
+      "format": "portrait",
+      "unit": 0.5,
+      "safe": {
+        "x": 32.0,
+        "y": 110.0,
+        "width": 476.0,
+        "height": 640.0
+      },
+      "type": {
+        "title": 42.0,
+        "titleLine": 44.0,
+        "step": 22.0,
+        "stepLine": 27.0,
+        "label": 20.0,
+        "labelLine": 23.0,
+        "value": 19.0,
+        "valueLine": 23.0,
+        "caption": 15.0,
+        "captionLine": 19.0,
+        "floor": 14.0
+      },
+      "scopeChipHeight": 28,
+      "readoutHeight": 31,
+      "scopeKeepOut": 13.0,
+      "readoutReach": 3.0,
+      "readoutLayers": [
+        {
+          "layer": "ring",
+          "outset": 3.0,
+          "radius": 8.0
+        },
+        {
+          "layer": "casing",
+          "outset": 1.5,
+          "radius": 6.5
+        },
+        {
+          "layer": "wash",
+          "outset": 0,
+          "radius": 5.0
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "presenter": false,
+      "format": "portrait",
+      "unit": 0.5,
+      "safe": {
+        "x": 32.0,
+        "y": 110.0,
+        "width": 326.0,
+        "height": 524.0
+      },
+      "type": {
+        "title": 42.0,
+        "titleLine": 44.0,
+        "step": 22.0,
+        "stepLine": 27.0,
+        "label": 20.0,
+        "labelLine": 23.0,
+        "value": 19.0,
+        "valueLine": 23.0,
+        "caption": 15.0,
+        "captionLine": 19.0,
+        "floor": 14.0
+      },
+      "scopeChipHeight": 28,
+      "readoutHeight": 31,
+      "scopeKeepOut": 13.0,
+      "readoutReach": 3.0,
+      "readoutLayers": [
+        {
+          "layer": "ring",
+          "outset": 3.0,
+          "radius": 8.0
+        },
+        {
+          "layer": "casing",
+          "outset": 1.5,
+          "radius": 6.5
+        },
+        {
+          "layer": "wash",
+          "outset": 0,
+          "radius": 5.0
+        }
+      ]
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "presenter": false,
+      "format": "landscape",
+      "unit": 2.0,
+      "safe": {
+        "x": 192.0,
+        "y": 128.0,
+        "width": 3456.0,
+        "height": 1904.0
+      },
+      "type": {
+        "title": 144.0,
+        "titleLine": 152.0,
+        "step": 80.0,
+        "stepLine": 100.0,
+        "label": 76.0,
+        "labelLine": 88.0,
+        "value": 72.0,
+        "valueLine": 88.0,
+        "caption": 60.0,
+        "captionLine": 76.0,
+        "floor": 60.0
+      },
+      "scopeChipHeight": 111,
+      "readoutHeight": 117,
+      "scopeKeepOut": 52.0,
+      "readoutReach": 12.0,
+      "readoutLayers": [
+        {
+          "layer": "ring",
+          "outset": 12.0,
+          "radius": 32.0
+        },
+        {
+          "layer": "casing",
+          "outset": 6.0,
+          "radius": 26.0
+        },
+        {
+          "layer": "wash",
+          "outset": 0,
+          "radius": 20.0
+        }
+      ]
+    }
+  ]
+}
