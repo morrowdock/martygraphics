@@ -54,6 +54,11 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
   const vp = input.viewport;
   const theme = input.theme ?? board;
   const size = vp.size;
+  const modern = theme.focus !== undefined;
+  const unit = Math.max(0.5, Math.min(size.width, size.height) / 1080);
+  const floor = size.width > size.height ? 30 : 28;
+  const roleSize = size.width > size.height ? 38 : size.height > size.width ? 40 : 36;
+  const labelType: TextStyle = modern ? { ...LABEL, size: Math.max(floor, Math.round(roleSize * unit)) } : LABEL;
   const appear = input.appear ?? {};
   const emphasis = input.emphasis ?? new Set<string>();
   const markers = input.markers ?? {};
@@ -62,7 +67,7 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
   // Board.
   const full = rect(0, 0, size.width, size.height);
   fill(ctx, rectPath(full), linearGradient(ctx, [theme.backgroundTop, theme.backgroundBottom], { x: 0, y: 0 }, { x: 0, y: size.height }));
-  if (!input.scene.is3D) grid(ctx, vp, input.scene, theme);
+  if (!modern && !input.scene.is3D) grid(ctx, vp, input.scene, theme);
 
   const byID = new Map<string, MGItem>();
   for (const i of input.items) if (!byID.has(i.id)) byID.set(i.id, i);
@@ -93,7 +98,7 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
     const labelColor = emphasis.has(item.id) ? roleColor(theme, "yellow") : color;
     const label = (text: string | undefined, anchor: Pt, dir: { dx: number; dy: number }, alpha = 1) => {
       if (!text || !(alpha > 0.01)) return;
-      const s = layoutText(ctx, text, LABEL, 400);
+      const s = layoutText(ctx, text, labelType, 400);
       const id = `${item.id}#${labels.length}`;
       labels.push({ id, anchor, direction: dir, size: { width: s.width + 14, height: s.height + 8 } });
       labelStyle.set(id, { text, color: labelColor, alpha });
@@ -188,7 +193,13 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
         const shift = fan.get(item.id);
         if (shift !== undefined) start = { x: start.x - dy * shift, y: start.y + dx * shift };
         const tip = { x: start.x + dx * len, y: start.y + dy * len };
-        arrow(ctx, dpr, start, tip, color, item.flags.has("dashed"), item.flags.has("dashed") ? 2 : 3.2);
+        const focused = modern && input.focus === item.id;
+        const strokeColor = focused ? theme.focus! : color;
+        const faded = modern && !focused && byID.get(input.focus ?? "")?.kind === "vector";
+        const ink = faded ? opacity(strokeColor, theme.dim ?? 1) : strokeColor;
+        const dashed = item.flags.has("dashed");
+        const width = modern ? (focused ? 8 : 4) * unit : dashed ? 2 : 3.2;
+        arrow(ctx, dpr, start, tip, ink, dashed, width, !modern);
         label(item.label, tip, { dx, dy }, p > 0.6 ? (p - 0.6) / 0.4 : 0);
         break;
       }
@@ -394,7 +405,7 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
   if (input.focus !== undefined) {
     const target = byID.get(input.focus);
     const r = target && target.kind !== "highlight" ? bounds(target, input.items, vp) : null;
-    if (r) {
+    if (r && !(modern && target?.kind === "vector")) {
       const pulse = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(input.time * 3.2));
       const box = inset(r, -8, -8)!;
       stroke(ctx, roundedRect(box, 10), css(opacity(theme.ink, pulse)), { width: 1.5, dash: [4, 4] });
@@ -410,7 +421,7 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
     ctx.globalAlpha = st.alpha;
     fill(ctx, roundedRect(box, 7), css(theme.labelFill));
     stroke(ctx, roundedRect(box, 7), css(opacity(st.color, 0.55)), { width: 1 });
-    drawText(ctx, st.text, LABEL, theme.ink, { x: midX(box), y: midY(box) });
+    drawText(ctx, st.text, labelType, theme.ink, { x: midX(box), y: midY(box) });
     ctx.restore();
   }
 }

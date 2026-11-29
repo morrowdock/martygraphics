@@ -73,6 +73,7 @@ public struct MGBoardExport {
         let size: CGSize
         let board: CGRect
         let safe: CGRect
+        let title: CGRect
         let bar: CGRect
         let unit: CGFloat
         let lines: [[String]]
@@ -90,10 +91,12 @@ public struct MGBoardExport {
         let safe = shorts ? standard.intersection(railSafe) : standard
         let boardUnit = MGTheme.boardUnit(fit: size)
         let scopeBand: CGFloat = scope == nil ? 0 : 97 * boardUnit
-        let top = safe.minY + scopeBand
+        let titleHeight: CGFloat = scene.title.isEmpty ? 0 : 96 * unit
+        let title = CGRect(x: safe.minX, y: safe.minY + scopeBand, width: safe.width, height: titleHeight)
+        let top = title.maxY
         let full = CGRect(x: safe.minX, y: top, width: safe.width, height: max(0, safe.maxY - top))
         guard burnCaptions, !scene.steps.isEmpty else {
-            return Layout(size: size, board: full, safe: safe, bar: .zero, unit: unit, lines: [], lineHeight: 0)
+            return Layout(size: size, board: full, safe: safe, title: title, bar: .zero, unit: unit, lines: [], lineHeight: 0)
         }
 
         let fontSize: CGFloat = (40 * unit).rounded(.up)
@@ -122,7 +125,7 @@ public struct MGBoardExport {
             throw MGError("board.export.captionLayout")
         }
         let board = CGRect(x: safe.minX, y: top, width: safe.width, height: boardHeight - top)
-        return Layout(size: size, board: board, safe: safe, bar: bar, unit: unit, lines: lines, lineHeight: lineHeight)
+        return Layout(size: size, board: board, safe: safe, title: title, bar: bar, unit: unit, lines: lines, lineHeight: lineHeight)
     }
 
     private static func wrap(_ text: String, font: CTFont, width: CGFloat, limit: Int) -> [String] {
@@ -195,6 +198,17 @@ public struct MGBoardExport {
             MGCanvasRenderer.draw(renderInput, in: board)
             if let scope {
                 MGCanvasRenderer.drawExportScopeChip(context, input: renderInput, scope: scope, safe: layout.safe)
+            }
+            if !layout.title.isEmpty {
+                let portrait = layout.size.height > layout.size.width
+                let points: CGFloat = (portrait ? 84 : 72) * layout.unit
+                let font = Font.custom(MGCanvasRenderer.boardFonts.display, fixedSize: points).weight(.bold)
+                let title = Text(verbatim: scene.title).font(font).foregroundColor(theme.ink)
+                if preset.alpha != .none {
+                    let plate = Path(roundedRect: layout.title, cornerRadius: 12 * layout.unit)
+                    context.fill(plate, with: .color(theme.labelFill))
+                }
+                context.draw(context.resolve(title), in: layout.title)
             }
             if burnCaptions, !layout.bar.isEmpty {
                 drawCaption(context, layout: layout, step: step, theme: theme)

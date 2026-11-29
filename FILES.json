@@ -963,7 +963,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGBoardExport.swift",
-      "sha256": "598223868a808413f9cfb6d09e7c50683faf734ecb0cb2addabb78b42b9afc3a"
+      "sha256": "c53d9f49b1083ed3883970abe103612073b7baa12c943b0d22d0ef26525a8e6f"
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasLayers.swift",
@@ -971,7 +971,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "2fb5975d3ed9c373540994e225f59a03384e874f90ffd68abc546dc097f253ec"
+      "sha256": "a0993475fc0b6a2f903bee7e6b86b6d15952941cd502252d120b1f5bf1455b4c"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -1143,7 +1143,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MartyGraphicsView.swift",
-      "sha256": "ebceb7c371801b4ba60584e57ed5230aac23d02dd8b747d211d63a001e1ee60a"
+      "sha256": "ab245e0096dc89258c5fac6b659469855135ed7f0de202d3bed9155694ce61df"
     },
     {
       "path": "Sources/MartyGraphics/Resources/BricolageGrotesque-OFL.txt",
@@ -1471,7 +1471,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardTransitionTests.swift",
-      "sha256": "59f2964a45d9a42b7ab13645a3a212af4cdf24867a5213009fd7c731846d4f1f"
+      "sha256": "e4559217c2413c63261eb1fc437484962608db75468bc787608fd61ae5e47f7b"
     },
     {
       "path": "Tests/MartyGraphicsTests/CaptionExportTests.swift",
@@ -4139,7 +4139,7 @@
     },
     {
       "path": "tools/web-renderer/src/frame.ts",
-      "sha256": "f3ea25e6ce0d9f3b7d2c189f4dc02cf1871110c6eb352f4742f8e8cea2d919e1"
+      "sha256": "1687be717a3c70d7f69210958638c71993dd0dec43ddea1f8d1d30a6af6eeee8"
     },
     {
       "path": "tools/web-renderer/src/gfx.ts",
@@ -4187,7 +4187,7 @@
     },
     {
       "path": "tools/web-renderer/src/renderer.ts",
-      "sha256": "aa806be510faace2941c05994274023712d6a72382137d1cf8edf8377939ba60"
+      "sha256": "68094f01f6b888da9328cdba4c7671ea8ccb8b50e220aead2efd6a7f773baec7"
     },
     {
       "path": "tools/web-renderer/src/templates-core.ts",
@@ -4199,7 +4199,7 @@
     },
     {
       "path": "tools/web-renderer/src/theme.ts",
-      "sha256": "c5e42770258e1adc8cf6cd43eab8fccfc47bb36f3417e55da55599333d3e5aba"
+      "sha256": "0c788e107ebc6640732098079cb5961d5043c6ca7eba957848245f46de90db22"
     },
     {
       "path": "tools/web-renderer/src/timeline.ts",

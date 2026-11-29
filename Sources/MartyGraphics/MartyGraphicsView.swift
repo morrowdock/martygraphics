@@ -310,6 +310,7 @@ struct MGSceneHost: View {
     @State private var motion = MGBoardMotion()
     @State private var cameraFrom: MGCamera?
     @State private var cameraStart = Date.distantPast
+    @State private var revealStart = Date.distantPast
     @State private var shownScene: MGScene?
     @State private var heldAt: Date?
     // Render gating: the frame loop runs only for real motion or a short transition on a visible board.
@@ -380,7 +381,9 @@ struct MGSceneHost: View {
     private func header(_ scene: MGScene) -> some View {
         HStack(spacing: 8) {
             Image(systemName: scene.is3D ? "cube.transparent" : "sparkles").foregroundStyle(theme.color(.accent))
-            Text(scene.title.isEmpty ? "Marty's sketch" : scene.title).font(.headline).foregroundStyle(theme.ink)
+            Text(scene.title.isEmpty ? "Marty's sketch" : scene.title)
+                .font(theme.v2 == nil ? .headline : .custom(MGCanvasRenderer.boardFonts.display, size: 24, relativeTo: .title2).weight(.bold))
+                .foregroundStyle(theme.ink)
             Spacer(minLength: 0)
             if controller.isStreaming { ProgressView().controlSize(.small).tint(theme.ink) }
         }
@@ -584,12 +587,17 @@ struct MGSceneHost: View {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(state.caption(hiding: teaching.concealed).enumerated()), id: \.offset) { _, line in
-                        Text(line).font(.callout.monospacedDigit()).foregroundStyle(theme.subtleInk)
+                        Text(line).font(theme.v2 == nil ? .callout.monospacedDigit() : .custom(MGCanvasRenderer.boardFonts.mono, size: 15, relativeTo: .callout))
+                            .foregroundStyle(theme.subtleInk)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let note = state.refusal?.text {
-                        Text(note).font(.callout).foregroundStyle(theme.color(.warn))
-                            .fixedSize(horizontal: false, vertical: true)
+                        Label {
+                            Text(note).font(.callout).fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            if theme.v2 != nil { Image(systemName: "exclamationmark.triangle") }
+                        }
+                            .foregroundStyle(theme.color(.warn))
                             .accessibilityIdentifier("board.slider.note")
                     }
                 }
@@ -676,9 +684,19 @@ struct MGSceneHost: View {
         let before = Set(leaving.items.map(\.id))
         cameraFrom = scene.steps[step].camera ?? scene.camera; cameraStart = controller.presentationDate()
         motion.blend(from: leaving.frame(time: time(controller.presentationDate())), at: controller.presentationDate())
-        step = next; sliderState?.show(step: next); bumpTransient()
+        step = next; sliderState?.show(step: next)
         let now = controller.presentationDate()
-        for id in controller.timelineItems(scene, step: next).map(\.id) where !before.contains(id) { appearStart[id] = now }
+        let modern = theme.v2 != nil && teaching.transitionStyle == .bounded && !reduceMotion
+        revealStart = modern ? now : .distantPast
+        let entering = controller.timelineItems(scene, step: next).filter { !before.contains($0.id) }
+        let stagger = entering.count <= 5
+        for (index, item) in entering.enumerated() {
+            let stroke = item.kind == .vector || item.kind == .line
+            let offset = !stroke && stagger ? Double(index) * 3 : 0
+            let delay = ((stroke ? 25 : 16) + offset) / 30
+            appearStart[item.id] = modern ? now.addingTimeInterval(delay) : now
+        }
+        bumpTransient(modern ? 1.6 : MGRenderPolicy.transientSeconds)
     }
 
     /// New scene or patched scene. `.blend`: blend from what is on screen now; new items draw on. `.direct`: no blend
@@ -687,6 +705,7 @@ struct MGSceneHost: View {
     private func adopt(_ scene: MGScene, animated: Bool, transition: MGTransition = .blend, drawsOn: Bool = true) {
         let now = controller.presentationDate()
         let previous = shownScene
+        revealStart = .distantPast
         let plan = MGAdoption.plan(previous: animated ? previous?.items : nil, next: scene.items, transition: transition, step: step, drawsOn: drawsOn)
         if !drawsOn { appearStart.removeAll() }   // no draw-on left over from an earlier, interrupted transition
         if plan.blends, let previous {
@@ -756,14 +775,32 @@ struct MGSceneHost: View {
         let camera = scene.steps.indices.contains(step) ? (scene.steps[step].camera ?? scene.camera) : scene.camera
         let fit = teaching.fitSize ?? size
         var vp = MGViewport(size: fit, width: scene.width, height: scene.height, camera: camera).resized(to: size)
-        if let progress = MGBoardTransition.cameraProgress(style, elapsed: now.timeIntervalSince(cameraStart), reduceMotion: reduceMotion) {
+        let cameraElapsed = now.timeIntervalSince(cameraStart)
+        let moveProgress = revealStart == .distantPast || reduceMotion
+            ? MGBoardTransition.cameraProgress(style, elapsed: cameraElapsed, reduceMotion: reduceMotion)
+            : Self.revealCameraProgress(cameraElapsed)
+        if let progress = moveProgress {
             let from = MGViewport(size: fit, width: scene.width, height: scene.height, camera: cameraFrom).resized(to: size)
             vp = from.lerp(vp, CGFloat(progress))
         }
-        let appear = MGBoardTransition.appear(appearStart, at: now, reduceMotion: reduceMotion)
-        let focus = scene.steps.indices.contains(step) ? scene.steps[step].focus : nil
+        var appear = MGBoardTransition.appear(appearStart, at: now, reduceMotion: reduceMotion)
+        var opacity = blend.opacity
+        if !reduceMotion, revealStart != .distantPast {
+            for item in items {
+                guard let start = appearStart[item.id], start >= revealStart else { continue }
+                let elapsed = now.timeIntervalSince(start)
+                let stroke = item.kind == .vector || item.kind == .line
+                let duration = (stroke ? 12.0 : 9.0) / 30
+                let progress = min(1, max(0, elapsed / duration))
+                if progress < 1 { appear[item.id] = progress } else { appear.removeValue(forKey: item.id) }
+                if progress == 0 { opacity[item.id] = 0 }
+            }
+        }
+        let focusReady = reduceMotion || now.timeIntervalSince(revealStart) >= 37.0 / 30
+        let focus = focusReady && scene.steps.indices.contains(step) ? scene.steps[step].focus : nil
         var out = MGRenderInput(scene: scene, items: items, viewport: vp, theme: theme, appear: appear, focus: focus, time: t)
-        out.opacity = blend.opacity
+        out.opacity = opacity
+        out.allowsFocus = focusReady
         out.transitionStyle = style
         out.textFitSize = teaching.fitSize
         out.emphasis = teaching.emphasis.union(teaching.selection?.wrappedValue.map { [$0] } ?? [])
@@ -771,6 +808,13 @@ struct MGSceneHost: View {
         out.tableRows = teaching.tableRows
         out.tableCells = teaching.tableCells
         return out
+    }
+
+    private static func revealCameraProgress(_ elapsed: Double) -> Double? {
+        let move = elapsed - 4.0 / 30
+        let duration = 18.0 / 30
+        guard move < duration else { return nil }
+        return MGStepTransition(duration: duration).progress(max(0, move))
     }
 }
 

@@ -304,6 +304,43 @@ final class BoardTransitionTests: XCTestCase {
 /// tap handler (its tap gesture), the theme environment, a resized window and the teaching modifiers. A probe records
 /// what the board decided and drew; pixels are re-rendered from the inputs it drew with, at 1x and 2x.
 final class BoardTransitionHostTests: XCTestCase {
+    @MainActor func testPhaseFivePhoneReview() throws {
+        let json = #"{"v":1,"title":"Phone review","world":{"w":12,"h":8},"items":[{"id":"dot","k":"body","at":[4,4],"size":1,"label":"Cart"},{"id":"arrow","k":"vector","from":[4,4],"angle":25,"len":3,"label":"Push"}],"steps":[{"say":"Find the cart."},{"say":"Follow the force.","show":["arrow"],"focus":"arrow"}]}"#
+        let scene = try MGParser.scene(data: Data(json.utf8)).get()
+        let size = CGSize(width: 320, height: 568)
+        let path = ProcessInfo.processInfo.environment["MG_PHASE5_SHOTS"]
+        for reduced in [false, true] {
+            let rig = BoardRig(scene, style: .bounded, reduceMotion: reduced)
+            defer { rig.close() }
+            rig.theme = .studio
+            rig.rebuild()
+            rig.resize(size)
+            rig.settle()
+            try XCTUnwrap(rig.probe.go)(1)
+            rig.settle()
+            rig.advance(1)
+            let frame = try rig.frame(size)
+            if reduced {
+                XCTAssertNil(frame.appear["arrow"])
+                XCTAssertEqual(frame.focus, "arrow")
+            } else {
+                XCTAssertNotNil(frame.appear["arrow"])
+                XCTAssertNil(frame.focus)
+            }
+            guard let path else { continue }
+            let folder = URL(fileURLWithPath: path, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let canvas = Canvas { context, _ in MGCanvasRenderer.draw(frame, in: context) }
+            let renderer = ImageRenderer(content: canvas.frame(width: size.width, height: size.height))
+            let image = try XCTUnwrap(renderer.cgImage)
+            let name = reduced ? "phone-reduced-motion.png" : "phone-draw-on.png"
+            let file = folder.appendingPathComponent(name)
+            let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil))
+            CGImageDestinationAddImage(destination, image, nil)
+            XCTAssertTrue(CGImageDestinationFinalize(destination))
+        }
+    }
+
     /// A moving body (so the board splits while motion plays), static base items, a static vector, a text item that
     /// a patch removes, and two steps (the second zooms the camera).
     static let json = #"{"v":1,"title":"Layer check","world":{"w":12,"h":8},"items":[{"id":"zone","k":"region","pts":[[1,1],[5,1],[5,4],[1,4]]},{"id":"floor","k":"line","from":[0,1],"to":[12,1]},{"id":"dot","k":"body","at":[3,5.5],"shape":"ball","size":1,"move":{"to":[7,5.5],"t":2}},{"id":"arrow","k":"vector","from":[9,2],"angle":90,"len":2,"label":"Lift"},{"id":"note","k":"text","at":[6,7],"text":"Synthetic motion"}],"steps":[{"say":"First step."},{"say":"Second step.","cam":{"zoom":1.5}}]}"#

@@ -10,6 +10,7 @@ import { applyPatch, parsePatchBytes } from "./patch.js";
 import { type ParseOptions, parseSceneBytes } from "./parser.js";
 import type { RenderInput } from "./renderer.js";
 import { frame, itemsAtStep } from "./timeline.js";
+import { paper, studio } from "./theme.js";
 
 export interface FrameOptions {
   /** Step index, 0-based; "last" for the final step. Default: the scene's start step (0 unless a patch jumped). */
@@ -19,6 +20,7 @@ export interface FrameOptions {
   /** Board size in points. */
   width: number;
   height: number;
+  theme?: "classic" | "studio" | "paper";
 }
 
 export interface Prepared {
@@ -50,5 +52,6 @@ export function prepareFrame(scene: MGScene, opts: FrameOptions): Prepared {
   const current = scene.steps[step];
   const camera = current?.camera ?? scene.camera;
   const viewport = Viewport.fit({ width: opts.width, height: opts.height }, scene.width, scene.height, camera);
-  return { scene, step, input: { scene, items, viewport, focus: current?.focus, time } };
+  const theme = opts.theme === "studio" ? studio : opts.theme === "paper" ? paper : undefined;
+  return { scene, step, input: { scene, items, viewport, focus: current?.focus, time, theme } };
 }

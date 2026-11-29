@@ -10,6 +10,7 @@ public struct MGRenderInput {
     /// Reference pane size for typography when the viewport is cropped during a slide.
     var textFitSize: CGSize? = nil
     var drawsBackground = true
+    var allowsFocus = true
     public var theme: MGTheme = .studio
     /// Draw-on progress per item id, 0...1. Missing means fully drawn.
     public var appear: [String: Double] = [:]
@@ -136,7 +137,7 @@ public enum MGCanvasRenderer {
         }
         let orderedItems = ordered(input.items)
         let highlight = orderedItems.last {
-            $0.kind == .highlight && ($0.ref.flatMap { byID[$0] } != nil)
+            input.allowsFocus && $0.kind == .highlight && ($0.ref.flatMap { byID[$0] } != nil)
                 && (input.opacity[$0.id] ?? 1) > 0.001
         }
         let focusID = highlight?.ref ?? input.focus
