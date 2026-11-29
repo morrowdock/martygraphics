@@ -48,7 +48,8 @@ public enum MGTransitionStyle: String, CaseIterable, Sendable {
     case spring
     /// Opt-in: `MGStepTransition` (bounded easing over 0.6 s, no value past either step), leaving items fade out, a
     /// step's camera moves over 0.8 s, pops land exactly on their size (`MGEasing.Curve.settle`), and with Reduce
-    /// Motion the board dissolves (nothing moves; the frame loop runs for the dissolve only, `MGRenderPolicy.dissolving`).
+    /// Motion the board dissolves over 6 frames, linear, on the same clock as the focus crossfade (`MGFocusMotion`;
+    /// nothing moves; the frame loop runs for the dissolve only, `MGRenderPolicy.dissolving`).
     case bounded
 }
 
@@ -71,7 +72,7 @@ enum MGBoardTransition {
             guard !reduceMotion else { return MGStepTransition.Frame(items: to, opacity: [:]) }
             return MGStepTransition.Frame(items: MGTimeline.blend(from: from, to: to, t: MGTimeline.spring(elapsed)), opacity: [:])
         case .bounded:
-            return MGStepTransition(reduceMotion: reduceMotion).frame(from: from, to: to, elapsed: elapsed)
+            return MGStepTransition.board(reduceMotion: reduceMotion).frame(from: from, to: to, elapsed: elapsed)
         }
     }
 
@@ -139,7 +140,7 @@ enum MGBoardTransition {
         if let e = blendElapsed, e < blendWindow {
             switch style {
             case .spring: if !reduceMotion { return .moving }
-            case .bounded: if MGStepTransition(reduceMotion: reduceMotion).progress(e) < 1 { return .moving }
+            case .bounded: if MGStepTransition.board(reduceMotion: reduceMotion).progress(e) < 1 { return .moving }
             }
         }
         return drawingOn ? .drawingOn : .settled
@@ -281,6 +282,16 @@ public struct MGStepTransition: Equatable, Sendable {
     public static let standardSeconds = 0.6
     /// A step's camera move (inside the 1.0 s camera window of the 2D board).
     public static let cameraSeconds = 0.8
+    /// The Reduce Motion dissolve of a `.bounded` 2D board: 6 frames at 30 fps, the one crossfade of the design v2
+    /// step reveal, so the step and the focus (`MGFocusMotion.fadeFrames`) settle on one clock.
+    public static let dissolveSeconds = 6.0 / 30
+
+    /// The step transition of a `.bounded` 2D board: the 0.6 s default, or with Reduce Motion the linear
+    /// `dissolveSeconds` dissolve.
+    static func board(reduceMotion: Bool) -> MGStepTransition {
+        guard reduceMotion else { return MGStepTransition() }
+        return MGStepTransition(duration: dissolveSeconds, curve: .linear, reduceMotion: true)
+    }
 
     /// Eased progress at `elapsed` seconds: 0 before the start (or for NaN), exactly 1 from `duration` on.
     public func progress(_ elapsed: Double) -> Double {

@@ -420,7 +420,10 @@ extension MLBoard {
                 let approved = edge.to == .act
                 let start = CGPoint(x: from.midX + (approved ? 1 : -1) * width / 4, y: down.y)
                 let branchY = from.maxY + 45
-                let tint = approved ? color(.good) : modern != nil ? subtle : color(.warn)
+                // v2: Approve in `positive` green, Reject in `negative` red (`MGGlyph.statusRole`: the arrow and the
+                // glyph; the word stays ink).
+                let classic: CGColor = approved ? color(.good) : color(.warn)
+                let tint: CGColor = modern != nil ? statusTint(approved ? .check : .cross) : classic
                 arrow([start, CGPoint(x: start.x, y: branchY), CGPoint(x: to.midX, y: branchY), topOfTarget],
                       tint: tint)
                 let decision = approved ? "Approve" : "Reject"
@@ -433,7 +436,7 @@ extension MLBoard {
                            maxWidth: width, tint: tint)
                 }
             case (.review, .stop):
-                let tint = modern != nil ? subtle : color(.warn)
+                let tint: CGColor = modern != nil ? statusTint(.cross) : color(.warn)
                 arrow([down, topOfTarget], tint: tint)
                 if modern == nil {
                     text("Reject", x: to.midX + 10 / 1.5, y: to.minY - 29, size: 28 / 1.5,

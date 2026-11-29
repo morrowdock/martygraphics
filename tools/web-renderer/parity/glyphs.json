@@ -20,7 +20,8 @@
       ],
       "circle": false,
       "halfFill": false,
-      "spokenName": "Correct"
+      "spokenName": "Correct",
+      "statusRole": "good"
     },
     "cross": {
       "polylines": [
@@ -47,7 +48,8 @@
       ],
       "circle": false,
       "halfFill": false,
-      "spokenName": "Wrong"
+      "spokenName": "Wrong",
+      "statusRole": "red"
     },
     "solved": {
       "polylines": [
@@ -68,13 +70,15 @@
       ],
       "circle": true,
       "halfFill": false,
-      "spokenName": "Solved"
+      "spokenName": "Solved",
+      "statusRole": null
     },
     "simplified": {
       "polylines": [],
       "circle": true,
       "halfFill": true,
-      "spokenName": "Simplified"
+      "spokenName": "Simplified",
+      "statusRole": null
     }
   },
   "strokeWidth": [

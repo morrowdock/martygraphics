@@ -68,6 +68,11 @@ import Foundation
         }
     }
 
+    /// The burned-in caption of a board export's caption bar: 40 u in every format, 9:16 Shorts too, so approved
+    /// Shorts keep their wrapping. This is the export value; the `step` role (44 u in 9:16) is the board's step size
+    /// everywhere else.
+    public static func exportCaption(unit u: Double) -> Double { 40 * u }
+
     /// The scope chip ("Simplified", "Solved"): a pill 1.85 × the `caption` size tall.
     public static func scopeChipHeight(caption: Double) -> Double { (1.85 * caption).rounded(.up) }
 

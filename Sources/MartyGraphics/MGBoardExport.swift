@@ -126,7 +126,7 @@ public struct MGBoardExport {
                           bar: .zero, unit: unit, lines: [], lineHeight: 0)
         }
 
-        let fontSize: CGFloat = (40 * unit).rounded(.up)
+        let fontSize: CGFloat = CGFloat(MGFrameGrid.exportCaption(unit: Double(unit))).rounded(.up)
         let baseFont = CTFontCreateWithName(MGCanvasRenderer.boardFonts.display as CFString, fontSize, nil)
         let descriptor = CTFontCopyFontDescriptor(baseFont)
         let axes = [NSNumber(value: 0x77676874): NSNumber(value: 500)]
@@ -272,39 +272,26 @@ public struct MGBoardExport {
         let top = rect.minY + 28 * unit
         let portrait = layout.size.height > layout.size.width
         let mono = Font.custom(MGCanvasRenderer.boardFonts.mono, fixedSize: ceil((layout.size.width > layout.size.height ? 30 : 28) * unit))
-        let font = Font.custom(MGCanvasRenderer.boardFonts.display, fixedSize: ceil(40 * unit)).weight(.medium)
+        let captionPoints = CGFloat(MGFrameGrid.exportCaption(unit: Double(unit)))
+        let font = Font.custom(MGCanvasRenderer.boardFonts.display, fixedSize: ceil(captionPoints)).weight(.medium)
         let pill = CGRect(x: left, y: top, width: 152 * unit, height: 40 * unit)
         context.fill(Path(roundedRect: pill, cornerRadius: 18 * unit), with: .color(theme.ink))
         let current = Text(verbatim: "\(step + 1)").foregroundColor(theme.backgroundTop)
         let total = Text(verbatim: "/\(stepFrames.count)").foregroundColor(theme.backgroundTop.opacity(0.60))
         let badge = (current + total).font(mono)
         context.draw(badge, at: CGPoint(x: pill.midX, y: pill.midY))
-        let firstTick: CGFloat
-        if theme.v2 != nil {
-            let center = CGPoint(x: pill.maxX + 24 * unit, y: pill.midY)
-            let radius = 12 * unit
-            var glyph = Path()
-            glyph.move(to: CGPoint(x: center.x, y: center.y - radius))
-            glyph.addLine(to: CGPoint(x: center.x + radius, y: center.y))
-            glyph.addLine(to: CGPoint(x: center.x, y: center.y + radius))
-            glyph.addLine(to: CGPoint(x: center.x - radius, y: center.y))
-            glyph.closeSubpath()
-            context.fill(glyph, with: .color(theme.ink))
-            firstTick = pill.maxX + 50 * unit
-        } else {
-            firstTick = pill.maxX + 12 * unit
-        }
-        let tickEnd = portrait ? rect.maxX - 230 * unit : left + 256 * unit
-        let tickRoom = tickEnd - firstTick
-        let tickCount = theme.v2 == nil ? stepFrames.count : stepFrames.count - 1
-        let stride = min(12 * unit, tickRoom / CGFloat(max(1, tickCount)))
+        // The badge, then one 8 u tick per step from 12 u after the pill: done and current ticks in `ink`, the rest in
+        // `rule`. No other mark (DESIGN-V2.md, "Caption bar").
+        let firstTick: CGFloat = pill.maxX + 12 * unit
+        let tickEnd: CGFloat = portrait ? rect.maxX - 230 * unit : left + 256 * unit
+        let tickRoom: CGFloat = tickEnd - firstTick
+        let stride: CGFloat = min(12 * unit, tickRoom / CGFloat(max(1, stepFrames.count)))
         if stride > 0 {
-            let width = min(8 * unit, stride * 0.70)
-            for tick in stepFrames.indices where theme.v2 == nil || tick != step {
-                let index = theme.v2 != nil && tick > step ? tick - 1 : tick
-                let x = firstTick + CGFloat(index) * stride
+            let width: CGFloat = min(8 * unit, stride * 0.70)
+            for tick in stepFrames.indices {
+                let x: CGFloat = firstTick + CGFloat(tick) * stride
                 let box = CGRect(x: x, y: pill.midY - 4 * unit, width: width, height: 8 * unit)
-                let color = tick <= step ? theme.ink : (style?.rule ?? theme.subtleInk)
+                let color: Color = tick <= step ? theme.ink : (style?.rule ?? theme.subtleInk)
                 context.fill(Path(roundedRect: box, cornerRadius: 2 * unit), with: .color(color))
             }
         }

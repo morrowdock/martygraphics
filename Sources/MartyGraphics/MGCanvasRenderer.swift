@@ -35,8 +35,12 @@ public struct MGRenderInput {
     /// Where the v2 focus choreography stands (`MGFocusMotion`): settled unless the live board is changing step, so
     /// exports and snapshots draw the settled focus.
     var focusMotion: MGFocusMotion = .settled
-    /// The focus of the step the board is leaving, whose ring fades out (`MGFocusMotion.leaving`).
+    /// The focus of the step the board is leaving, whose ring and wash fade out (`MGFocusMotion.leaving`).
     var leavingFocus: String? = nil
+    /// True when `focus` already is the focus to draw (`MGCanvasRenderer.resolvedFocus` of the step the board shows),
+    /// as the live board's choreography sets it: the renderer then does not look for a highlight among the drawn
+    /// items, which during a step change still hold the leaving step's fading highlight.
+    var focusResolved = false
     /// Selection uses the same resolved positions and viewport that are handed to the renderer.
     func hit(_ point: CGPoint, among selectable: Set<String>? = nil) -> MGItem? {
         MGLayout.hit(point, items: items, viewport: viewport, among: selectable)
@@ -142,23 +146,18 @@ public enum MGCanvasRenderer {
             obstacles.append(chip)
         }
         let orderedItems = ordered(input.items)
-        let highlight = orderedItems.last {
-            input.allowsFocus && $0.kind == .highlight && ($0.ref.flatMap { byID[$0] } != nil)
-                && (input.opacity[$0.id] ?? 1) > 0.001
-        }
-        let focusID = highlight?.ref ?? input.focus
-        let hasFocus = focusID.flatMap { byID[$0] } != nil
-        // The focus choreography: marks dim as `motion.dim` goes to 1; the ring, the wash and a focused vector's
-        // treatment start with the ring (`ringID`).
-        let motion: MGFocusMotion = theme.v2 == nil ? .settled : input.focusMotion
-        let ringID: String? = motion.ring > 0 ? focusID : nil
+        // The focus choreography (`focusFrame`): marks dim as `motion.dim` goes to 1; the ring, the wash and a focused
+        // vector's treatment start with the ring (`ringID`); the old ring and wash fade out.
+        let focus: FocusFrame = focusFrame(input, orderedItems, byID, theme)
+        let ringID: String? = focus.ringID
         let firstPlotID = orderedItems.first(where: { $0.kind == .plot })?.id
 
         let fan = vectorFan(input.items)
 
         for item in orderedItems {
             let transitionOpacity = min(1, max(0, input.opacity[item.id] ?? 1))
-            let fade = transitionOpacity * focusOpacity(item, focusID: hasFocus ? focusID : nil, theme: theme, progress: motion.dim)
+            let dimming: Double = focusOpacity(item, focusID: focus.dimsFor, theme: theme, progress: focus.motion.dim)
+            let fade: Double = transitionOpacity * dimming
             guard fade > 0.001 else { continue }
             let drawn = selection.draws(item.id)
             // The base layer skips everything else; the live layer still lays out a base item's label and obstacle.
@@ -166,13 +165,7 @@ public enum MGCanvasRenderer {
             var ctx = ctx
             if fade < 1 { ctx.opacity *= fade }
             if !drawn { ctx.clip(to: Path()) }
-            if drawn, item.id == ringID, let style = theme.v2, motion.wash > 0,
-               let shape = focusShape(item, input.items, vp, unit) {
-                // The focus wash, under the mark and inside its ring.
-                var wash = ctx
-                wash.opacity *= motion.wash
-                wash.fill(shape, with: .color(style.highlightWash))
-            }
+            if drawn { drawFocusWash(ctx, item, focus, input.items, vp, theme, unit) }
             let p = ease(input.appear[item.id] ?? 1)
             let color = theme.color(item.color)
             // A selected/emphasised object's own label takes the emphasis colour (the object keeps its semantic colour),
@@ -202,7 +195,7 @@ public enum MGCanvasRenderer {
                 drawAxes(ctx, item, vp, theme, color)
             case .plot:
                 let series = theme.v2 != nil && item.id == firstPlotID ? theme.color(.blue) : color
-                plot(ctx, item, vp, theme, series, p, unit: unit, focused: item.id == ringID, motion: motion)
+                plot(ctx, item, vp, theme, series, p, unit: unit)
                 if let o = item.pts.first { label(item.label, at: vp.point(o + MGPoint(item.n("w") / 2, item.n("h"))), dir: CGVector(dx: 0, dy: -1)) }
                 let plotBounds = MGLayout.bounds(item, in: input.items, vp) ?? .null
                 let gap: CGFloat = theme.v2 == nil ? 0 : 12 * unit
@@ -268,7 +261,7 @@ public enum MGCanvasRenderer {
         // The base layer ends with the items: rings, markers, the focus ring and labels belong to the live layer.
         guard selection.drawsOverlays else { return }
 
-        drawOverlayMarks(ctx, input, vp, theme, unit, byID, ringID, motion, &obstacles)
+        drawOverlayMarks(ctx, input, vp, theme, unit, byID, focus, &obstacles)
         drawLabels(ctx, theme, input.labelBounds ?? rect, labels, labelStyle, obstacles,
                    keepInside: input.labelBounds != nil)
     }
@@ -286,48 +279,58 @@ public enum MGCanvasRenderer {
     private static func drawScopeChip(_ ctx: GraphicsContext, _ input: MGRenderInput, _ theme: MGTheme,
                                       _ size: CGSize, _ unit: CGFloat, safeArea: CGRect? = nil) -> CGRect? {
         guard let style = theme.v2, let scope = input.scope ?? scopeText(input.scene), !scope.isEmpty else { return nil }
-        let portrait = size.height > size.width
-        let safe = safeArea ?? MGTheme.boardSafeArea(size: size, unit: unit)
-        let left = safe.minX
-        let top = safe.minY
-        // Icon (`MGGlyph`), then the kind in Bricolage 600 `ink` and " · detail" in DM Mono `ink2`.
+        let portrait: Bool = size.height > size.width
+        let safe: CGRect = safeArea ?? MGTheme.boardSafeArea(size: size, unit: unit)
+        // The plate's chip metrics (`MGFrameGrid`): 16 u side padding, 1.85 × the `caption` size tall, the icon at the
+        // caption size and a 10 u gap before the words.
         let parts = MGGlyph.scopeParts(scope)
-        let mono = boardFont(theme, size: 15, mono: true)
-        let display = boardFont(theme, size: 15, weight: .semibold)
-        func resolve(_ detail: String?) -> GraphicsContext.ResolvedText {
-            let kind = Text(verbatim: parts.kind).font(display).foregroundColor(theme.ink)
-            guard let detail else { return ctx.resolve(kind) }
-            let rest = Text(verbatim: " · " + detail).font(mono).foregroundColor(theme.subtleInk)
-            return ctx.resolve(kind + rest)
-        }
-        let iconSize: CGFloat = max(1, (15 * theme.textScale).rounded())
+        let caption: CGFloat = max(1, (15 * theme.textScale).rounded())
+        let padding: CGFloat = 16 * unit
         let iconGap: CGFloat = 10 * unit
-        let measureWidth: CGFloat = max(1, safe.width - 16 * unit - iconSize - iconGap)
-        let measureHeight: CGFloat = 60 * unit
-        let singleLine = CGSize(width: 10_000, height: measureHeight)
-        var text = resolve(parts.detail)
-        if text.measure(in: singleLine).width > measureWidth, var prefix = parts.detail {
-            repeat {
-                if !prefix.isEmpty { prefix.removeLast() }
-                text = resolve(prefix + "…")
-            } while !prefix.isEmpty && text.measure(in: singleLine).width > measureWidth
-        }
-        let measured = text.measure(in: singleLine)
-        guard measured.width <= measureWidth else { return nil }
-        let content: CGFloat = iconSize + iconGap + measured.width
-        let width = min(safe.width, (content + 16 * unit).rounded(.up))
-        let height = (max(measured.height, iconSize) + 12 * unit).rounded(.up)
-        let x = portrait ? left : max(left, safe.maxX - width)
-        let chip = CGRect(x: x.rounded(), y: top.rounded(), width: width, height: height)
+        let room: CGFloat = max(1, safe.width - 2 * padding - caption - iconGap)
+        guard let text = scopeChipText(ctx, theme, parts, room: room, unit: unit) else { return nil }
+        let content: CGFloat = caption + iconGap + text.width
+        let width: CGFloat = min(safe.width, (content + 2 * padding).rounded(.up))
+        let height = CGFloat(MGFrameGrid.scopeChipHeight(caption: Double(caption)))
+        let x: CGFloat = portrait ? safe.minX : max(safe.minX, safe.maxX - width)
+        let chip = CGRect(x: x.rounded(), y: safe.minY.rounded(), width: width, height: height)
         let pill = Path(roundedRect: chip, cornerRadius: height / 2)
         ctx.fill(pill, with: .color(style.surface))
         ctx.stroke(pill, with: .color(style.rule), lineWidth: 2 * unit)
-        let icon = CGRect(x: chip.minX + 8 * unit, y: chip.midY - iconSize / 2, width: iconSize, height: iconSize)
+        let icon = CGRect(x: chip.minX + padding, y: chip.midY - caption / 2, width: caption, height: caption)
         let glyph = MGGlyph.scopeIcon(kind: parts.kind)
-        drawGlyph(ctx, glyph, in: icon, color: glyph == .solved ? theme.color(.good) : theme.ink)
-        ctx.draw(text, at: CGPoint(x: icon.maxX + iconGap, y: chip.midY), anchor: .leading)
-        let keepOut = (24 + 1) * unit // space.md plus the chip outline
+        let iconColor: Color = glyph == .solved ? theme.color(.good) : theme.ink
+        drawGlyph(ctx, glyph, in: icon, color: iconColor)
+        let words = CGPoint(x: icon.maxX + iconGap, y: chip.midY)
+        ctx.draw(text.resolved, at: words, anchor: .leading)
+        let keepOut: CGFloat = (24 + 1) * unit // space.md plus the chip outline
         return chip.insetBy(dx: -keepOut, dy: -keepOut)
+    }
+
+    /// The scope chip's words, the kind in Bricolage 600 `ink` and " · detail" in DM Mono `ink2`, with the detail cut
+    /// short with "…" until the words fit `room`. Nil when even the kind alone does not fit.
+    private static func scopeChipText(_ ctx: GraphicsContext, _ theme: MGTheme, _ parts: (kind: String, detail: String?),
+                                      room: CGFloat, unit: CGFloat) -> (resolved: GraphicsContext.ResolvedText, width: CGFloat)? {
+        let mono: Font = boardFont(theme, size: 15, mono: true)
+        let display: Font = boardFont(theme, size: 15, weight: .semibold)
+        let kind: Text = Text(verbatim: parts.kind).font(display).foregroundColor(theme.ink)
+        func resolve(_ detail: String?) -> GraphicsContext.ResolvedText {
+            guard let detail else { return ctx.resolve(kind) }
+            let rest: Text = Text(verbatim: " · " + detail).font(mono).foregroundColor(theme.subtleInk)
+            return ctx.resolve(kind + rest)
+        }
+        let singleLine = CGSize(width: 10_000, height: 60 * unit)
+        func width(_ text: GraphicsContext.ResolvedText) -> CGFloat { text.measure(in: singleLine).width }
+        var text: GraphicsContext.ResolvedText = resolve(parts.detail)
+        if width(text) > room, var prefix = parts.detail {
+            repeat {
+                if !prefix.isEmpty { prefix.removeLast() }
+                text = resolve(prefix + "…")
+            } while !prefix.isEmpty && width(text) > room
+        }
+        let measured: CGFloat = width(text)
+        guard measured <= room else { return nil }
+        return (text, measured)
     }
 
     /// Draws an `MGGlyph` in `box` at the glyph set's one stroke weight.
@@ -460,7 +463,8 @@ public enum MGCanvasRenderer {
         } else {
             width = dashed ? 2 : 3.2
         }
-        let arrowColor = focused ? (theme.v2?.highlight ?? color) : color
+        // A focused vector: `heavy` in `highlightRing` (Studio amber, Paper ink) over the 3 u casing.
+        let arrowColor = focused ? (theme.v2?.highlightRing ?? color) : color
         let casing: Color? = theme.v2 == nil ? nil : theme.backgroundTop
         arrow(ctx, from: start, to: tip, color: arrowColor, dashed: dashed, width: width,
               glow: theme.v2 == nil, casing: casing, casingWidth: 3 * unit, knockout: theme.transparentCasing)
@@ -631,14 +635,14 @@ public enum MGCanvasRenderer {
 
     private static func drawOverlayMarks(_ ctx: GraphicsContext, _ input: MGRenderInput, _ vp: MGViewport,
                                          _ theme: MGTheme, _ unit: CGFloat, _ byID: [String: MGItem],
-                                         _ focusID: String?, _ motion: MGFocusMotion, _ obstacles: inout [CGRect]) {
+                                         _ focus: FocusFrame, _ obstacles: inout [CGRect]) {
         // Emphasis rings, then numbered markers (object list ↔ board), drawn under labels.
         for id in input.emphasis.sorted() {
             guard let target = byID[id], let r = MGLayout.bounds(target, in: input.items, vp) else { continue }
             let box = r.insetBy(dx: -9, dy: -9)
             let outline = Path(roundedRect: box, cornerRadius: 10)
             if theme.v2 != nil {
-                guard id != focusID else { continue }
+                guard id != focus.ringID else { continue }
                 ctx.stroke(outline, with: .color(theme.backgroundTop), lineWidth: 5)
                 ctx.stroke(outline, with: .color(theme.ink), lineWidth: 2)
                 continue
@@ -659,16 +663,9 @@ public enum MGCanvasRenderer {
             ctx.stroke(disc, with: .color(ring), lineWidth: 1.5)
             ctx.draw(Text("\(n)").font(boardFont(theme, size: 11, weight: .bold, design: .rounded)).foregroundColor(theme.ink), at: c)
         }
-        // Focus rings (step focus), drawn under labels so text stays readable: the old focus fades out while the new
-        // one draws on (`MGFocusMotion`).
+        // Focus rings (step focus), drawn under labels so text stays readable.
         if let style = theme.v2 {
-            if let old = input.leavingFocus, old != focusID, motion.leaving > 0, let target = byID[old],
-               let shape = focusShape(target, input.items, vp, unit) {
-                drawFocusRing(ctx, shape, theme, style, unit: unit, progress: motion.leaving)
-            }
-            if let id = focusID, let target = byID[id], let shape = focusShape(target, input.items, vp, unit) {
-                drawFocusRing(ctx, shape, theme, style, unit: unit, progress: motion.ring, drawsOn: motion.ringDrawsOn)
-            }
+            drawFocusRings(ctx, input, vp, theme, style, unit, byID, focus)
         } else if theme.v2 == nil, let f = input.focus, let target = byID[f], target.kind != .highlight, let r = MGLayout.bounds(target, in: input.items, vp) {
             let pulse = 0.35 + 0.35 * (0.5 + 0.5 * sin(input.time * 3.2))
             let box = r.insetBy(dx: -8, dy: -8)
@@ -743,6 +740,124 @@ public enum MGCanvasRenderer {
         let box = r.insetBy(dx: -10 * unit, dy: -10 * unit)
         if target.kind == .node || target.has("ball") { return Path(ellipseIn: box) }
         return Path(roundedRect: box, cornerRadius: 10 * unit)
+    }
+
+    /// The ring path of `target`'s focus: `focusShape`, or for a plot a 10 u circle on the plotted point near three
+    /// quarters of its trace (`plotFocusPoint`) once the plot has drawn on (`appear` 1). Nil for a vector, which
+    /// shows focus by its own treatment.
+    static func ringShape(_ target: MGItem, _ input: MGRenderInput, _ vp: MGViewport, _ unit: CGFloat) -> Path? {
+        guard target.kind == .plot else { return focusShape(target, input.items, vp, unit) }
+        let drawnOn: Double = input.appear[target.id] ?? 1
+        guard drawnOn >= 1, let point = plotFocusPoint(target, vp) else { return nil }
+        let radius: CGFloat = 10 * unit
+        let box = CGRect(x: point.x - radius, y: point.y - radius, width: 2 * radius, height: 2 * radius)
+        return Path(ellipseIn: box)
+    }
+
+    /// The plot's frame in view coordinates.
+    static func plotFrame(_ item: MGItem, _ vp: MGViewport) -> CGRect? {
+        guard let o = item.pts.first else { return nil }
+        let w: Double = item.n("w")
+        let h: Double = item.n("h")
+        let origin: CGPoint = vp.point(o + MGPoint(0, h))
+        let size = CGSize(width: vp.length(w), height: vp.length(h))
+        return CGRect(origin: origin, size: size)
+    }
+
+    /// The plotted points of `item` in `frame` (`MGGraph.plotTrace`), nil unless every one is finite.
+    static func plotPoints(_ item: MGItem, _ frame: CGRect) -> [CGPoint]? {
+        guard let trace = MGGraph.plotTrace(item) else { return nil }
+        let mapped: [CGPoint] = trace.map { q in
+            let x: CGFloat = frame.minX + frame.width * CGFloat(q.x)
+            let y: CGFloat = frame.maxY - frame.height * CGFloat(q.y)
+            return CGPoint(x: x, y: y)
+        }
+        return mapped.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) ? mapped : nil
+    }
+
+    /// Where a focused plot's ring sits: the plotted point near three quarters of the trace.
+    static func plotFocusPoint(_ item: MGItem, _ vp: MGViewport) -> CGPoint? {
+        guard let frame = plotFrame(item, vp), let mapped = plotPoints(item, frame), !mapped.isEmpty else { return nil }
+        let index: Int = Int((Double(mapped.count - 1) * 0.75).rounded())
+        return mapped[index]
+    }
+
+    /// The focus a frame draws for `items` with the step's `focus`: the target of the last highlight that points at an
+    /// item on the board and is visible in `opacity`, else `focus`. With `allowsHighlight` false only `focus` counts.
+    /// The live board resolves the step it leaves and the step it shows with this, so the ring and wash that fade out
+    /// are the ones that were drawn.
+    static func resolvedFocus(_ items: [MGItem], focus: String?, opacity: [String: Double] = [:],
+                              allowsHighlight: Bool = true) -> String? {
+        guard allowsHighlight else { return focus }
+        var ids: Set<String> = []
+        for item in items { ids.insert(item.id) }
+        let highlight: MGItem? = items.last { item in
+            guard item.kind == .highlight, let ref = item.ref, ids.contains(ref) else { return false }
+            let shown: Double = opacity[item.id] ?? 1
+            return shown > 0.001
+        }
+        return highlight?.ref ?? focus
+    }
+
+    /// Where the v2 focus of one frame stands: the focus (`id`), the id that dims the other marks (`dimsFor`, nil when
+    /// the focus is not on the board), the motion, the focus whose ring and wash show (`ringID`, from the ring's start)
+    /// and the old focus fading out (`leavingID`).
+    struct FocusFrame {
+        var id: String?
+        var dimsFor: String?
+        var motion: MGFocusMotion
+        var ringID: String?
+        var leavingID: String?
+    }
+
+    static func focusFrame(_ input: MGRenderInput, _ ordered: [MGItem], _ byID: [String: MGItem],
+                           _ theme: MGTheme) -> FocusFrame {
+        let id: String?
+        if input.focusResolved {
+            id = input.focus
+        } else {
+            id = resolvedFocus(ordered, focus: input.focus, opacity: input.opacity, allowsHighlight: input.allowsFocus)
+        }
+        let onBoard: Bool = id.flatMap { byID[$0] } != nil
+        let motion: MGFocusMotion = theme.v2 == nil ? .settled : input.focusMotion
+        let ringID: String? = motion.ring > 0 ? id : nil
+        var leavingID: String? = nil
+        if theme.v2 != nil, motion.leaving > 0, let old = input.leavingFocus, old != id, byID[old] != nil {
+            leavingID = old
+        }
+        return FocusFrame(id: id, dimsFor: onBoard ? id : nil, motion: motion, ringID: ringID, leavingID: leavingID)
+    }
+
+    /// The focus wash under `item`, inside its ring: the new focus's at `motion.wash`, the old focus's at
+    /// `motion.leaving`. Plots and vectors have none.
+    static func drawFocusWash(_ ctx: GraphicsContext, _ item: MGItem, _ focus: FocusFrame, _ items: [MGItem],
+                              _ vp: MGViewport, _ theme: MGTheme, _ unit: CGFloat) {
+        guard let style = theme.v2 else { return }
+        let amount: Double
+        if item.id == focus.ringID {
+            amount = focus.motion.wash
+        } else if item.id == focus.leavingID {
+            amount = focus.motion.leaving
+        } else {
+            return
+        }
+        guard amount > 0, let shape = focusShape(item, items, vp, unit) else { return }
+        var wash = ctx
+        wash.opacity *= amount
+        wash.fill(shape, with: .color(style.highlightWash))
+    }
+
+    /// The old focus ring fading out (`motion.leaving`) and the new one drawing on or fading in (`motion.ring`).
+    private static func drawFocusRings(_ ctx: GraphicsContext, _ input: MGRenderInput, _ vp: MGViewport,
+                                       _ theme: MGTheme, _ style: MGTheme.V2, _ unit: CGFloat,
+                                       _ byID: [String: MGItem], _ focus: FocusFrame) {
+        let motion: MGFocusMotion = focus.motion
+        if let old = focus.leavingID, let target = byID[old], let shape = ringShape(target, input, vp, unit) {
+            drawFocusRing(ctx, shape, theme, style, unit: unit, progress: motion.leaving)
+        }
+        if let id = focus.ringID, let target = byID[id], let shape = ringShape(target, input, vp, unit) {
+            drawFocusRing(ctx, shape, theme, style, unit: unit, progress: motion.ring, drawsOn: motion.ringDrawsOn)
+        }
     }
 
     static func scopeText(_ scene: MGScene) -> String? {
@@ -907,7 +1022,7 @@ public enum MGCanvasRenderer {
     }
 
     static func plot(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme, _ color: Color,
-                     _ p: Double, unit: CGFloat, focused: Bool, motion: MGFocusMotion = .settled) {
+                     _ p: Double, unit: CGFloat) {
         guard let o = item.pts.first else { return }
         let w = item.n("w"), h = item.n("h")
         let lineWidth: CGFloat = theme.v2 != nil ? 2.8 * unit : 2.8
@@ -938,15 +1053,6 @@ public enum MGCanvasRenderer {
                 clip.drawLayer { l in
                     if theme.v2 == nil { l.addFilter(.shadow(color: color.opacity(0.7), radius: 5)) }
                     l.stroke(line.trimmedPath(from: 0, to: p), with: .color(color), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
-                }
-                if focused, let style = theme.v2, p >= 1, !mapped.isEmpty {
-                    // Pick a plotted point near three quarters of the trace.
-                    let index = Int((Double(mapped.count - 1) * 0.75).rounded())
-                    let point = mapped[index]
-                    let radius = 10 * unit
-                    let ring = Path(ellipseIn: CGRect(x: point.x - radius, y: point.y - radius,
-                                                      width: 2 * radius, height: 2 * radius))
-                    drawFocusRing(ctx, ring, theme, style, unit: unit, progress: motion.ring, drawsOn: motion.ringDrawsOn)
                 }
             }
         }

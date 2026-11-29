@@ -68,9 +68,12 @@ final class BoardTransitionTests: XCTestCase {
         }
         let mid = MGBoardTransition.items(.bounded, from: [a, leaving], to: [b, entering], elapsed: 0.3, reduceMotion: false)
         XCTAssertEqual(mid.opacity["old"] ?? -1, 1 - MGStepTransition().progress(0.3), accuracy: 1e-12, "the leaving item fades out")
-        let dissolve = MGBoardTransition.items(.bounded, from: [a, leaving], to: [b, entering], elapsed: 0.3, reduceMotion: true)
+        let dissolve = MGBoardTransition.items(.bounded, from: [a, leaving], to: [b, entering], elapsed: 0.1, reduceMotion: true)
         XCTAssertEqual(dissolve.items.first { $0.id == "v" }, b, "nothing moves in the dissolve")
-        XCTAssertEqual(dissolve.opacity["new"] ?? -1, MGStepTransition().progress(0.3), accuracy: 1e-12)
+        // One 6 f linear crossfade, the clock of the focus crossfade (`MGFocusMotion`): half way at f3.
+        XCTAssertEqual(dissolve.opacity["new"] ?? -1, 0.5, accuracy: 1e-12)
+        XCTAssertEqual(MGStepTransition.board(reduceMotion: true).progress(MGStepTransition.dissolveSeconds), 1)
+        XCTAssertEqual(MGStepTransition.dissolveSeconds, MGFocusMotion.fadeFrames / MGFocusMotion.fps, accuracy: 1e-12)
     }
 
     func testCameraMovesAndPopsFollowTheStyle() {
@@ -616,12 +619,63 @@ final class BoardTransitionHostTests: XCTestCase {
         rig.advance(0.1)
         let f = try rig.frame(Self.size)
         XCTAssertEqual(try item("arrow", f).n("len"), 6, "nothing moves")
-        XCTAssertEqual(f.opacity["note"] ?? -1, 1 - MGStepTransition(reduceMotion: true).progress(rig.now.timeIntervalSince(start)), accuracy: 1e-9)
+        XCTAssertEqual(f.opacity["note"] ?? -1, 1 - MGStepTransition.board(reduceMotion: true).progress(rig.now.timeIntervalSince(start)), accuracy: 1e-9)
         rig.settle(2.4)                                       // the dissolve's transition window ends
         XCTAssertEqual(rig.probe.decisions.last?.running, false, "no tick after the dissolve")
         let settled = rig.probe.liveDraws
         rig.settle(0.5)
         XCTAssertLessThan(rig.probe.liveDraws - settled, 3, "the loop stays paused")
+    }
+
+    /// The focus exit on the real board, inside the six-frame window: the old ring and wash are still drawn and
+    /// fading (`MGFocusMotion.leaving`), whether the step named its focus or a highlight gave it, with full motion
+    /// and with Reduce Motion. The renderer draws them: the frame differs from the same frame without the old focus.
+    @MainActor func testTheOldRingAndWashFadeInsideTheSixFrameWindow() throws {
+        let named = #"{"v":1,"title":"Exit","world":{"w":12,"h":8},"items":[{"id":"a","k":"body","at":[3,4],"size":1.5},{"id":"b","k":"body","at":[9,4],"size":1.5}],"steps":[{"say":"This one.","focus":"a"},{"say":"Now that one.","focus":"b"}]}"#
+        // No step names a focus: the highlights give it, the last one shown winning (`resolvedFocus`).
+        let highlighted = #"{"v":1,"title":"Exit","world":{"w":12,"h":8},"items":[{"id":"a","k":"body","at":[3,4],"size":1.5},{"id":"b","k":"body","at":[9,4],"size":1.5},{"id":"ha","k":"highlight","target":"a"},{"id":"hb","k":"highlight","target":"b"}],"steps":[{"say":"This one."},{"say":"Now that one.","show":["hb"]}]}"#
+        let size = CGSize(width: 480, height: 320)
+        for json in [named, highlighted] {
+            let scene = try MGParser.scene(data: Data(json.utf8)).get()
+            for reduced in [false, true] {
+                let name = "\(json == named ? "named" : "highlight") reduced \(reduced)"
+                let rig = BoardRig(scene, style: .bounded, reduceMotion: reduced)
+                defer { rig.close() }
+                rig.theme = .studio
+                rig.rebuild()
+                rig.resize(size)
+                rig.settle()
+                rig.advance(2)
+                let before = try rig.frame(size)
+                XCTAssertEqual(MGCanvasRenderer.resolvedFocus(before.items, focus: before.focus), "a", name)
+                try XCTUnwrap(rig.probe.go)(1)
+                rig.settle()
+                rig.advance(3.0 / 30)
+                let frame = try rig.frame(size)
+                XCTAssertEqual(frame.focus, "b", name)
+                XCTAssertTrue(frame.focusResolved, name)
+                XCTAssertEqual(frame.leavingFocus, "a", name)
+                XCTAssertGreaterThan(frame.focusMotion.leaving, 0, name)
+                XCTAssertLessThan(frame.focusMotion.leaving, 1, name)
+                XCTAssertTrue(MGSceneHost.liveItems(for: frame).contains("a"), name)
+                var without = frame
+                without.leavingFocus = nil
+                let drawn = try Self.rgba(try Self.render(frame, size))
+                let bare = try Self.rgba(try Self.render(without, size))
+                var differing = 0
+                for i in Swift.stride(from: 0, to: drawn.count, by: 4) where drawn[i] != bare[i] || drawn[i + 1] != bare[i + 1] { differing += 1 }
+                XCTAssertGreaterThan(differing, 200, "\(name): the old ring and wash are drawn at f3")
+                rig.advance(6.0 / 30)
+                let done = try rig.frame(size)
+                XCTAssertNil(done.leavingFocus, "\(name): gone from f6 on")
+            }
+        }
+    }
+
+    @MainActor static func render(_ frame: MGRenderInput, _ size: CGSize) throws -> CGImage {
+        let canvas = Canvas { context, _ in MGCanvasRenderer.draw(frame, in: context) }
+        let renderer = ImageRenderer(content: canvas.frame(width: size.width, height: size.height))
+        return try XCTUnwrap(renderer.cgImage)
     }
 
     // MARK: Item 4: the split board across ticks and changes

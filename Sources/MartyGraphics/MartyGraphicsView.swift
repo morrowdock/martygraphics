@@ -311,7 +311,8 @@ struct MGSceneHost: View {
     @State private var cameraFrom: MGCamera?
     @State private var cameraStart = Date.distantPast
     @State private var revealStart = Date.distantPast
-    /// When the board last changed step, for the focus choreography (`MGFocusMotion`), and the focus it left.
+    /// When the board last changed step, for the focus choreography (`MGFocusMotion`), and the focus it left as the
+    /// renderer drew it (`MGCanvasRenderer.resolvedFocus`: a highlight's target before the step's `focus`).
     @State private var focusStart = Date.distantPast
     @State private var leavingFocus: String?
     @State private var shownScene: MGScene?
@@ -468,7 +469,8 @@ struct MGSceneHost: View {
         var live = MGCanvasLayers.live(still.scene, items: still.items).union(MGCanvasLayers.settling(appear: still.appear, opacity: still.opacity))
         if still.theme.v2 != nil {
             // An animated highlight can change the opacity of other marks while the board ticks.
-            if !still.allowsFocus || still.focus != nil || still.items.contains(where: { $0.kind == .highlight }) {
+            if !still.allowsFocus || still.focus != nil || still.leavingFocus != nil
+                || still.items.contains(where: { $0.kind == .highlight }) {
                 live.formUnion(still.items.map(\.id))
             }
         }
@@ -688,7 +690,8 @@ struct MGSceneHost: View {
         let before = Set(leaving.items.map(\.id))
         cameraFrom = scene.steps[step].camera ?? scene.camera; cameraStart = controller.presentationDate()
         motion.blend(from: leaving.frame(time: time(controller.presentationDate())), at: controller.presentationDate())
-        leavingFocus = scene.steps.indices.contains(step) ? scene.steps[step].focus : nil
+        let oldFocus: String? = scene.steps.indices.contains(step) ? scene.steps[step].focus : nil
+        leavingFocus = MGCanvasRenderer.resolvedFocus(leaving.items, focus: oldFocus)
         step = next; sliderState?.show(step: next)
         let now = controller.presentationDate()
         focusStart = now
@@ -777,47 +780,22 @@ struct MGSceneHost: View {
         // fades leaving items out and dissolves with Reduce Motion (`MGStepTransition`). The items are the ones this
         // evaluation of the board read (`MGBoardFrames`): the learner's once a slider sits at a non-default value, else
         // the cached step items.
-        let style = teaching.transitionStyle
-        let blend = motion.frame(frames, style: style, now: now, time: t, hiding: teaching.concealed, reduceMotion: reduceMotion)
-        let items = blend.items
-        let camera = scene.steps.indices.contains(step) ? (scene.steps[step].camera ?? scene.camera) : scene.camera
-        let fit = teaching.fitSize ?? size
-        var vp = MGViewport(size: fit, width: scene.width, height: scene.height, camera: camera).resized(to: size)
-        let cameraElapsed = now.timeIntervalSince(cameraStart)
-        let moveProgress = revealStart == .distantPast || reduceMotion
-            ? MGBoardTransition.cameraProgress(style, elapsed: cameraElapsed, reduceMotion: reduceMotion)
-            : Self.revealCameraProgress(cameraElapsed)
-        if let progress = moveProgress {
-            let from = MGViewport(size: fit, width: scene.width, height: scene.height, camera: cameraFrom).resized(to: size)
-            vp = from.lerp(vp, CGFloat(progress))
-        }
-        var appear = MGBoardTransition.appear(appearStart, at: now, reduceMotion: reduceMotion)
-        var opacity = blend.opacity
-        if !reduceMotion, revealStart != .distantPast {
-            for item in items {
-                guard let start = appearStart[item.id], start >= revealStart else { continue }
-                let elapsed = now.timeIntervalSince(start)
-                let stroke = item.kind == .vector || item.kind == .line
-                let duration = (stroke ? 12.0 : 9.0) / 30
-                let progress = min(1, max(0, elapsed / duration))
-                if progress < 1 { appear[item.id] = progress } else { appear.removeValue(forKey: item.id) }
-                if progress == 0 { opacity[item.id] = 0 }
-            }
-        }
-        let focusReady = reduceMotion || now.timeIntervalSince(revealStart) >= 37.0 / 30
-        let stepFocus = scene.steps.indices.contains(step) ? scene.steps[step].focus : nil
-        // A v2 board with bounded motion runs the focus choreography (`MGFocusMotion`): the step's focus is known from
-        // the change on, and the motion says how far the dimming, the old ring and the new ring and wash have gone.
-        let choreographed = theme.v2 != nil && style == .bounded
-        let focusMotion = choreographed
-            ? Self.focusMotion(from: leavingFocus, to: stepFocus, elapsed: now.timeIntervalSince(focusStart), reduceMotion: reduceMotion)
-            : MGFocusMotion.settled
-        let focus = choreographed || focusReady ? stepFocus : nil
-        var out = MGRenderInput(scene: scene, items: items, viewport: vp, theme: theme, appear: appear, focus: focus, time: t)
+        let style: MGTransitionStyle = teaching.transitionStyle
+        let blend: MGStepTransition.Frame = motion.frame(frames, style: style, now: now, time: t, hiding: teaching.concealed,
+                                                         reduceMotion: reduceMotion)
+        let items: [MGItem] = blend.items
+        let vp: MGViewport = viewport(scene, step: step, size: size, now: now, style: style)
+        var appear: [String: Double] = MGBoardTransition.appear(appearStart, at: now, reduceMotion: reduceMotion)
+        var opacity: [String: Double] = blend.opacity
+        revealDrawOn(items, now: now, appear: &appear, opacity: &opacity)
+        let focusReady: Bool = reduceMotion || now.timeIntervalSince(revealStart) >= 37.0 / 30
+        let focus: BoardFocus = boardFocus(frames, drawn: items, now: now, style: style, ready: focusReady)
+        var out = MGRenderInput(scene: scene, items: items, viewport: vp, theme: theme, appear: appear, focus: focus.id, time: t)
         out.opacity = opacity
         out.allowsFocus = focusReady
-        out.focusMotion = focusMotion
-        out.leavingFocus = choreographed && focusMotion.leaving > 0 ? leavingFocus : nil
+        out.focusMotion = focus.motion
+        out.leavingFocus = focus.leaving
+        out.focusResolved = focus.resolved
         out.transitionStyle = style
         out.textFitSize = teaching.fitSize
         out.emphasis = teaching.emphasis.union(teaching.selection?.wrappedValue.map { [$0] } ?? [])
@@ -827,9 +805,76 @@ struct MGSceneHost: View {
         return out
     }
 
+    /// The board's viewport at `now`: the step's camera, or on its way there from `cameraFrom` while the camera moves.
+    private func viewport(_ scene: MGScene, step: Int, size: CGSize, now: Date, style: MGTransitionStyle) -> MGViewport {
+        let camera: MGCamera? = scene.steps.indices.contains(step) ? (scene.steps[step].camera ?? scene.camera) : scene.camera
+        let fit: CGSize = teaching.fitSize ?? size
+        let target: MGViewport = MGViewport(size: fit, width: scene.width, height: scene.height, camera: camera).resized(to: size)
+        let cameraElapsed: Double = now.timeIntervalSince(cameraStart)
+        let moveProgress: Double?
+        if revealStart == .distantPast || reduceMotion {
+            moveProgress = MGBoardTransition.cameraProgress(style, elapsed: cameraElapsed, reduceMotion: reduceMotion)
+        } else {
+            moveProgress = Self.revealCameraProgress(cameraElapsed)
+        }
+        guard let progress = moveProgress else { return target }
+        let from: MGViewport = MGViewport(size: fit, width: scene.width, height: scene.height, camera: cameraFrom).resized(to: size)
+        return from.lerp(target, CGFloat(progress))
+    }
+
+    /// The staged step reveal's draw-on (a bounded v2 step change): each entering item draws on over 9 f, or 12 f for
+    /// a vector or a line, from its own start, and is hidden until then.
+    private func revealDrawOn(_ items: [MGItem], now: Date, appear: inout [String: Double], opacity: inout [String: Double]) {
+        guard !reduceMotion, revealStart != .distantPast else { return }
+        for item in items {
+            guard let start = appearStart[item.id], start >= revealStart else { continue }
+            let elapsed: Double = now.timeIntervalSince(start)
+            let stroke: Bool = item.kind == .vector || item.kind == .line
+            let duration: Double = (stroke ? 12.0 : 9.0) / 30
+            let progress: Double = min(1, max(0, elapsed / duration))
+            if progress < 1 { appear[item.id] = progress } else { appear.removeValue(forKey: item.id) }
+            if progress == 0 { opacity[item.id] = 0 }
+        }
+    }
+
+    /// The focus one frame of the board draws (`MGRenderInput.focus`, `focusMotion`, `leavingFocus`, `focusResolved`).
+    struct BoardFocus {
+        var id: String?
+        var motion: MGFocusMotion
+        var leaving: String?
+        var resolved: Bool
+    }
+
+    /// A v2 board with bounded motion runs the focus choreography (`MGFocusMotion`): its focus is the one the renderer
+    /// resolves for the step shown (`shownFocus`), known from the step change on, and the motion says how far the
+    /// dimming, the old ring and wash and the new ring and wash have gone. Any other board shows the step's focus once
+    /// `ready`, and the renderer resolves highlights itself.
+    private func boardFocus(_ frames: MGBoardFrames, drawn: [MGItem], now: Date, style: MGTransitionStyle,
+                            ready: Bool) -> BoardFocus {
+        let scene: MGScene = frames.scene
+        let stepFocus: String? = scene.steps.indices.contains(frames.step) ? scene.steps[frames.step].focus : nil
+        guard theme.v2 != nil, style == .bounded else {
+            return BoardFocus(id: ready ? stepFocus : nil, motion: .settled, leaving: nil, resolved: false)
+        }
+        let shown: String? = Self.shownFocus(drawn, current: frames.items, stepFocus: stepFocus)
+        let elapsed: Double = now.timeIntervalSince(focusStart)
+        let motion: MGFocusMotion = Self.focusMotion(from: leavingFocus, to: shown, elapsed: elapsed, reduceMotion: reduceMotion)
+        let leaving: String? = motion.leaving > 0 ? leavingFocus : nil
+        return BoardFocus(id: shown, motion: motion, leaving: leaving, resolved: true)
+    }
+
+    /// The focus the board shows for its step (`MGCanvasRenderer.resolvedFocus`), among the drawn items that belong to
+    /// the step (`current`): a leaving step's highlight, still fading out, never counts.
+    nonisolated static func shownFocus(_ drawn: [MGItem], current: [MGItem], stepFocus: String?) -> String? {
+        var ids: Set<String> = []
+        for item in current { ids.insert(item.id) }
+        let kept: [MGItem] = drawn.filter { ids.contains($0.id) }
+        return MGCanvasRenderer.resolvedFocus(kept, focus: stepFocus)
+    }
+
     /// The focus choreography `elapsed` seconds after a step change from focus `old` to `new`: settled when the focus
     /// did not change (its ring stays), or once the board has not changed step (`elapsed` is then very large).
-    static func focusMotion(from old: String?, to new: String?, elapsed: Double, reduceMotion: Bool) -> MGFocusMotion {
+    nonisolated static func focusMotion(from old: String?, to new: String?, elapsed: Double, reduceMotion: Bool) -> MGFocusMotion {
         guard old != new, elapsed < MGFocusMotion.settledAfter(reduceMotion: reduceMotion) else { return .settled }
         return MGFocusMotion.at(elapsed, reduceMotion: reduceMotion)
     }

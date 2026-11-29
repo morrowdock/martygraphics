@@ -65,7 +65,7 @@ solid tests in `Tests/MartyGraphicsTests/SolidLoopTests.swift`, export tests in
   `BoardTransitionHostTests`, `testEveryCurveIsBoundedMonotoneAndExactAtTheEnds`,
   `testStepTransitionsStayBetweenTheTwoStates`)
 - **Reduced motion.** With Reduce Motion the default board dissolves: nothing moves, entering and leaving
-  items cross-fade over 0.6 s, and the frame loop runs for that dissolve only. Explicit spring motion snaps to the new state.
+  items cross-fade linearly over 6 frames (0.2 s, the clock of the v2 focus crossfade), and the frame loop runs for that dissolve only. Explicit spring motion snaps to the new state.
   (`testWithReduceMotionSpringSnapsAndNeverTicks`, `testWithReduceMotionTheBoundedBoardTicksOnlyDuringTheDissolve`,
   `testOnlyABoundedBoardRunsTheLoopForAReduceMotionDissolve`, `testReduceMotionDissolvesWithoutMoving`,
   `testDissolveAndLayerPolicyTruthTable`)
@@ -112,7 +112,7 @@ The pure decisions are `MGBoardTransition`; the board host and the renderer call
 | Camera move on a step | `MGTimeline.spring(t)` for 1.0 s | 0.8 s on the same curve as the blend |
 | Body and node draw-on pop | `MGTimeline.spring(p · 0.9)` (overshoots, rests just under the size) | `MGEasing.Curve.settle` (lands exactly on the size) |
 | Items that leave | vanish at once | fade out from where they were |
-| Reduce Motion | snaps: the new state at once, no frame loop | dissolves: nothing moves, items cross-fade over 0.6 s, the loop runs for the dissolve only |
+| Reduce Motion | snaps: the new state at once, no frame loop | dissolves: nothing moves, items cross-fade linearly over 6 frames (0.2 s), the loop runs for the dissolve only |
 
 `MGRenderInput.transitionStyle` defaults to `.bounded` and carries the pop choice to `MGCanvasRenderer`.
 Hosts can select `.spring` on the input or through the view's `transitionStyle(_:)` modifier.

@@ -65,6 +65,17 @@ import Foundation
         }
     }
 
+    /// The colour role of a status glyph and its mark (an arrow beside it): ✓ takes `positive` (the `good` green), ✕
+    /// takes `negative` (the `red`, Studio #E24947, Paper #C2272D). The word beside it stays `ink`. Nil for the scope
+    /// icons, which are `ink` or, for Solved, `good`.
+    public var statusRole: MGColorRole? {
+        switch self {
+        case .check: return .good
+        case .cross: return .red
+        case .solved, .simplified: return nil
+        }
+    }
+
     /// The scope chip icon for a scope's kind (the words before " · "): solved for "Solved", else the half-filled circle.
     public static func scopeIcon(kind: String) -> MGGlyph { kind == "Solved" ? .solved : .simplified }
 

@@ -7,7 +7,7 @@ import XCTest
 /// The design v2 glyph set (`MGGlyph`) against the fixture the web renderer's port also reads
 /// (tools/web-renderer/parity/glyphs.json).
 final class GlyphTests: XCTestCase {
-    struct Entry: Decodable { let polylines: [[[Double]]], circle: Bool, halfFill: Bool, spokenName: String }
+    struct Entry: Decodable { let polylines: [[[Double]]], circle: Bool, halfFill: Bool, spokenName: String, statusRole: String? }
     struct Fixture: Decodable {
         let glyphs: [String: Entry]
         let strokeWidth: [[Double]], statusSize: [[Double]], statusGap: [[Double]]
@@ -30,6 +30,7 @@ final class GlyphTests: XCTestCase {
             XCTAssertEqual(shape.circle, entry.circle, glyph.rawValue)
             XCTAssertEqual(shape.halfFill, entry.halfFill, glyph.rawValue)
             XCTAssertEqual(glyph.spokenName, entry.spokenName, glyph.rawValue)
+            XCTAssertEqual(glyph.statusRole?.rawValue, entry.statusRole, glyph.rawValue)
             XCTAssertFalse(glyph.spokenName.isEmpty)
         }
         for pair in fx.strokeWidth { XCTAssertEqual(MGGlyph.strokeWidth(size: pair[0]), pair[1]) }
@@ -41,6 +42,14 @@ final class GlyphTests: XCTestCase {
             XCTAssertEqual(parts.detail, row[2])
         }
         for row in fx.scopeIcon { XCTAssertEqual(MGGlyph.scopeIcon(kind: row[0]).rawValue, row[1]) }
+    }
+
+    /// ML Reject is `negative` red in both modern themes: the ✕ and its arrow (Studio #E24947, Paper #C2272D).
+    func testRejectIsNegativeRed() throws {
+        let role = try XCTUnwrap(MGGlyph.cross.statusRole)
+        XCTAssertEqual(MGTheme.studio.color(role), MGTheme.hex(0xE24947))
+        XCTAssertEqual(MGTheme.paper.color(role), MGTheme.hex(0xC2272D))
+        XCTAssertEqual(MGGlyph.check.statusRole, .good)
     }
 
     /// Every glyph stays inside its box, so it can sit beside text of any face at one weight.

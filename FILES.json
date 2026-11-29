@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "2e955ae50013e5aa1a6d4563d3aaa990489deeb18edb41c1d054d7103db2f07a"
+      "sha256": "a80f43cce1b5ab137f093f65f644fc81c4af26afdca54a340565108ee1ff8155"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -963,7 +963,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGBoardExport.swift",
-      "sha256": "ce552d84fac640757cc39916fe9443aebf42173f49e0177daa55794628db9f30"
+      "sha256": "7222e653f7c4c88f327a10dd448fbf35e5852d533ba0686d1638a707aac02861"
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasLayers.swift",
@@ -971,7 +971,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "3020a6e50419b33cd32e458b9732d30ef0b69f8c2408354abd42558cfdf05497"
+      "sha256": "6cc901ce88c8d358bce5bacb5e096db40488046d2646633b279635c70dc3eec0"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -987,7 +987,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGEasing.swift",
-      "sha256": "1652bb3444f4804fea99e26699817e9a6ecd9209000a1de0eb4ec3637676c492"
+      "sha256": "78c98d72667450b2429bbd04499c88e284be45227b5605979a7f267b2d5964c6"
     },
     {
       "path": "Sources/MartyGraphics/MGEngine.swift",
@@ -1011,7 +1011,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGFrameGrid.swift",
-      "sha256": "1411ac7448a709e3bb0f49b84163f4554ff6cb9c6d096b3441e211650a9a6c1b"
+      "sha256": "5e1918ea6aed38afc5ae4c2e3efb0ef159bbc5af57e4bcbcd87a9a4a0c2f550d"
     },
     {
       "path": "Sources/MartyGraphics/MGGeometryPack.swift",
@@ -1019,7 +1019,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGGlyph.swift",
-      "sha256": "794f62db99d5c2273adc70995c44517968cce51ed9126b11961b10878d6e2829"
+      "sha256": "0457dcc28426667dfc36dd9f1f2983a8b0947875e7670b6e95f5c9a77a2c61e0"
     },
     {
       "path": "Sources/MartyGraphics/MGGlyphDrawing.swift",
@@ -1159,7 +1159,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MartyGraphicsView.swift",
-      "sha256": "7f59270452a6e7396bcdb4b7e8f36bcf9df63d146d532da0e1c5d1663f74e06c"
+      "sha256": "3c654543f673104bbcb8dc0080bfe796488bbab1e8e524720efe60880ddd6b6c"
     },
     {
       "path": "Sources/MartyGraphics/Resources/BricolageGrotesque-OFL.txt",
@@ -1351,7 +1351,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLDrawItems.swift",
-      "sha256": "dac309c3bd7182084df9e34c819d9de99eedd66e3d4d00242f25ef4f34365126"
+      "sha256": "bc89e64f00451ca35bb8e1368266f29066a1e2f35ab9fe111cce21d622745b34"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLExport.swift",
@@ -1367,7 +1367,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLRendering.swift",
-      "sha256": "a1c586c5e26348c643ce816917039ce864ebfdbfba7c6259ca7c9ce952658200"
+      "sha256": "74aa040af4dacef1571fbbe9d513fa841c22d4f1073b789ccffe1d7438dbcd2f"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLVision.swift",
@@ -1487,7 +1487,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardTransitionTests.swift",
-      "sha256": "e4b67925f79dba4dd26dd067d34090aa59e71ffeb5048ab269a2ecd9c5d721d6"
+      "sha256": "bbf7d521ac0737617bae8bd49d6d19f1e0846638921dd6709c5c701e9c72aae6"
     },
     {
       "path": "Tests/MartyGraphicsTests/CaptionExportTests.swift",
@@ -1607,7 +1607,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/FocusMotionTests.swift",
-      "sha256": "6dadda686e544f2e03a651ec95db60c97f91d540826be749d1511b830eb1af24"
+      "sha256": "79924f0b6c09fd440e8b4803aaad1d739f8e06e2e821da84bf8ebf55dc36e420"
     },
     {
       "path": "Tests/MartyGraphicsTests/FrameGridTests.swift",
@@ -1615,7 +1615,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/GlyphTests.swift",
-      "sha256": "469dff7fecc916c851b0184f5ac8174ea636578ddeeabc871acdd98a718d5e58"
+      "sha256": "62062acb136f2b09b6a4917d7cfd2a0a94d7224648396190152f4acdca4c90eb"
     },
     {
       "path": "Tests/MartyGraphicsTests/GraphCaseTests.swift",
@@ -2559,7 +2559,7 @@
     },
     {
       "path": "docs/ENGINE.md",
-      "sha256": "a87637d5fb7bfe75e05c7be28ca8ed64fe2eb998513ae62b0f10e0922d06ba7d"
+      "sha256": "76ee90153d1f8ffee3018f95d1d8afaba5c86bd44068883143da1dd8306305b1"
     },
     {
       "path": "docs/EXPLAINER.md",
@@ -2607,7 +2607,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "676405d4caa683bca0ac75e48789ac9a1e1990004e23ecd3f6e1ded8ef63d7b6"
+      "sha256": "efbc7a992e3429dbeea877bde96fc727a5714aa644002f7c6870afe357bf43fe"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -4131,7 +4131,7 @@
     },
     {
       "path": "tools/web-renderer/parity/glyphs.json",
-      "sha256": "4d1fbeaa28bcca169088ba0c190f7ac23eca31814cebc507620a9d8a48e820e0"
+      "sha256": "9566e20068969630b0e0eea62e45d229db2ce08f1285252530f70907ce766893"
     },
     {
       "path": "tools/web-renderer/parity/native-parity.json",
@@ -4203,11 +4203,11 @@
     },
     {
       "path": "tools/web-renderer/src/glyphs.ts",
-      "sha256": "549d3154b3eda37f631db1db1775b82e34488fa9d2f550684240b3c153603b57"
+      "sha256": "3bcde69e8f39d8f834c88c040b5cab92b5642954a2f1c37e0986b372160135ad"
     },
     {
       "path": "tools/web-renderer/src/index.ts",
-      "sha256": "f64d0dcd20fe7dee8cfee90765cf62cc10af17b630358e09de0c250af41d288f"
+      "sha256": "c6eb2cf698a2ac26db426e707634c15d7bbeb2eca0e99ec4c0db55f808d3e195"
     },
     {
       "path": "tools/web-renderer/src/json.ts",
@@ -4247,7 +4247,7 @@
     },
     {
       "path": "tools/web-renderer/src/renderer.ts",
-      "sha256": "192d205ef56c7cca896fe8f31f4fe07522cb5488f7d11d6e19afe01dca80ca60"
+      "sha256": "7fb3fcd1c0ad5f732d18901b92fc3e2451fcc29fdfbf747197747250a31fed5c"
     },
     {
       "path": "tools/web-renderer/src/templates-core.ts",
@@ -4343,11 +4343,11 @@
     },
     {
       "path": "tools/web-renderer/test/design-v2.render.test.mjs",
-      "sha256": "fbfd7c197b1012b52dc215ce5816a5c41298d4f7ccf09479f2ecd88c34ceb383"
+      "sha256": "38fc42499ecb4741cb380bc9d8dab282b4f7a6c042915fdcfa307fdd5e19c219"
     },
     {
       "path": "tools/web-renderer/test/design-v2.unit.test.mjs",
-      "sha256": "568502f8a28e30f6c0444c85048f96f9e6c71ebd95f557e80c35788cd6485c5b"
+      "sha256": "00ae11b5faa32c0eacda11f1f69711914a3d70368cae221a8d3f86a2354d886f"
     },
     {
       "path": "tools/web-renderer/test/engine.unit.test.mjs",

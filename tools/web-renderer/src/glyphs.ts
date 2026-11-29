@@ -30,6 +30,11 @@ export const glyphStrokeWidth = (size: number): number => Math.max(2, 0.09 * siz
 export const statusGlyphSize = (textSize: number): number => Math.round(0.72 * textSize);
 export const statusGlyphGap = (textSize: number): number => Math.round(0.3 * textSize);
 export const scopeIcon = (kind: string): Glyph => (kind === "Solved" ? "solved" : "simplified");
+/**
+ * Swift `MGGlyph.statusRole`: the colour role of a status glyph and its arrow. ✓ is `positive` (`good`), ✕ is
+ * `negative` (`red`: Studio #E24947, Paper #C2272D); the word beside it stays ink. Null for the scope icons.
+ */
+export const statusRole = (g: Glyph): "good" | "red" | null => (g === "check" ? "good" : g === "cross" ? "red" : null);
 
 export function scopeParts(scope: string): { kind: string; detail: string | null } {
   const at = scope.indexOf(" · ");

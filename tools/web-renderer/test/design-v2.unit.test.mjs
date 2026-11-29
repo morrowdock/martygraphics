@@ -12,11 +12,11 @@ import {
   frameFormat, frameSafeArea, frameType, frameUnit, readoutHeight, readoutLayers, readoutReach, scopeChipHeight, scopeKeepOut,
 } from "../dist/frame-grid.js";
 import {
-  glyphShape, glyphSpokenName, glyphStrokeWidth, scopeIcon, scopeParts, statusGlyphGap, statusGlyphSize,
+  glyphShape, glyphSpokenName, glyphStrokeWidth, scopeIcon, scopeParts, statusGlyphGap, statusGlyphSize, statusRole,
 } from "../dist/glyphs.js";
 import { focusMotionAt } from "../dist/focus-motion.js";
 import { focusOpacity } from "../dist/renderer.js";
-import { board, paper, studio } from "../dist/theme.js";
+import { board, color, paper, studio } from "../dist/theme.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const parity = (name) => JSON.parse(fs.readFileSync(path.join(here, "..", "parity", name), "utf8"));
@@ -46,6 +46,7 @@ test("glyph set matches the shared fixture", () => {
     const { polylines, circle, halfFill } = glyphShape(name);
     assert.deepEqual({ polylines, circle, halfFill }, { polylines: g.polylines, circle: g.circle, halfFill: g.halfFill }, name);
     assert.equal(glyphSpokenName(name), g.spokenName, name);
+    assert.equal(statusRole(name), g.statusRole, name);
     assert.ok(g.spokenName.length > 0, name);
   }
   for (const [size, w] of fx.strokeWidth) assert.equal(glyphStrokeWidth(size), w, `stroke ${size}`);
@@ -80,4 +81,11 @@ test("focus dimming and ring colours follow the Swift board", () => {
   assert.deepEqual(paper.ring, paper.ink);
   assert.notDeepEqual(paper.ring, paper.focus);
   assert.deepEqual(studio.ring, studio.focus);
+});
+
+test("Reject is negative red in both modern themes (Swift MGGlyph.statusRole)", () => {
+  const hex = (c) => [c.r, c.g, c.b];
+  assert.deepEqual(hex(color(studio, statusRole("cross"))), [0xe2, 0x49, 0x47]);
+  assert.deepEqual(hex(color(paper, statusRole("cross"))), [0xc2, 0x27, 0x2d]);
+  assert.equal(statusRole("check"), "good");
 });

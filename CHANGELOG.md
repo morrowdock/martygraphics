@@ -3,6 +3,17 @@
 ## [Unreleased]
 
 ### Changed
+- **Visible default change:** design v2 follow-up. The focus exit follows the renderer: a highlight's target counts as
+  the focus before the step's `focus`, and the old ring and its wash fade out over 6 frames (`leavingFocus`). A focused
+  plot's point ring goes through the same motion. A focused vector is `heavy` in `highlightRing` over its 3 u casing,
+  so it is ink in Paper. With Reduce Motion the bounded board's step dissolve is one 6-frame linear crossfade
+  (`MGStepTransition.dissolveSeconds`), the clock of the focus crossfade. The board scope chip takes the plate's
+  metrics (16 u side padding, 1.85 × `caption` tall). The ML scope chip sets the kind in Bricolage 600 `ink` and the
+  detail in DM Mono `ink2`, and ML Reject draws its arrow and ✕ in `negative` red (`MGGlyph.statusRole`). Status
+  glyphs centre on the word's cap-height midline. The export caption bar shows the step badge and one tick per step
+  (no diamond), and its caption stays 40 px in every format (`MGFrameGrid.exportCaption`). The web prototype draws
+  the focused plot ring and the old wash with the same motion, gives focused vectors the ring colour on a casing, and
+  ports `statusRole`.
 - Web prototype (opt-in Studio and Paper themes): the v2 focus now matches the Swift board. Non-structural marks dim,
   the focus gets an 8 u ring 10 u out over a stage casing with its wash under the mark, and the ring follows
   `focusMotion` with no pulse. The Paper ring is ink. Emphasis draws as an ink outline. `tools/tests/test_design_v2_parity.py`
@@ -16,7 +27,7 @@
 - **Visible default change:** design v2 glyphs are drawn shapes from one set (`MGGlyph`, SPI `Experimental`) at one
   stroke weight, never font characters. The 2D board scope chip shows its icon (half-filled circle, or a check in a
   circle for Solved) with the kind in Bricolage Grotesque and the detail in DM Mono `ink2`. The ML scope chip shows the
-  same icon, and the agent board's Approve and Reject draw their ✓ and ✕. The plate still's chip is unchanged. The web
+  same icon and the same two faces, and the agent board's Approve and Reject draw their ✓ and ✕. The plate still's chip is unchanged. The web
   prototype ports the set (`glyphShape`, `drawGlyph`), checked against `tools/web-renderer/parity/glyphs.json`.
 - Design v2: `MGFrameGrid` (SPI `Experimental`) is the one source for the safe area, type table, scope chip and
   result chip metrics. The 2D board, its export, the ML boards and the 3D plate stills read it, and the web prototype

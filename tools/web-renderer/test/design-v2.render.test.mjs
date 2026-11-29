@@ -20,8 +20,8 @@ const SCENE = JSON.stringify({
   steps: [{ say: "Look at this one.", focus: "a" }],
 });
 
-/** Pixels within 6 of each colour, drawn at 480 × 320 with `motion` (undefined: settled). */
-const count = (theme, motion, colors) => session.page.evaluate(({ scene, theme, motion, colors }) => {
+/** Pixels within 6 of each colour, drawn at 480 × 320 with `motion` (undefined: settled) and `extra` input fields. */
+const count = (theme, motion, colors, scene = SCENE, extra = {}) => session.page.evaluate(({ scene, theme, motion, colors, extra }) => {
   const MG = window.MGWeb.MG;
   const canvas = document.createElement("canvas");
   canvas.width = 480; canvas.height = 320;
@@ -29,6 +29,7 @@ const count = (theme, motion, colors) => session.page.evaluate(({ scene, theme, 
   const s = MG.loadScene(new TextEncoder().encode(scene));
   const { input } = MG.prepareFrame(s, { width: 480, height: 320, theme });
   if (motion) input.focusMotion = motion;
+  Object.assign(input, extra);
   MG.draw(input, ctx, 1);
   const data = ctx.getImageData(0, 0, 480, 320).data;
   return colors.map(([r, g, b]) => {
@@ -38,7 +39,7 @@ const count = (theme, motion, colors) => session.page.evaluate(({ scene, theme, 
     }
     return n;
   });
-}, { scene: SCENE, theme, motion, colors });
+}, { scene, theme, motion, colors, extra });
 
 const AMBER_PAPER = [0xf5, 0xb4, 0x00];
 const AMBER_STUDIO = [0xff, 0xbe, 0x2e];
@@ -62,4 +63,53 @@ test("the ring draws on with the focus motion and is absent before f37", async (
   const [full] = await count("studio", MG.focusMotionAt(46 / 30, false), [AMBER_STUDIO]);
   assert.equal(none, 0);
   assert.ok(part > 0 && part < full, `part ${part} full ${full}`);
+});
+
+const PLOT = JSON.stringify({
+  v: 1, title: "Plot", world: { w: 12, h: 8 },
+  items: [
+    { id: "p", k: "plot", at: [1, 1], w: 8, h: 5, xr: [0, 4], yr: [0, 4], pts: [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]] },
+    { id: "dot", k: "body", at: [10.5, 6], size: 0.8 },
+  ],
+  steps: [{ say: "The samples.", focus: "p" }],
+});
+
+test("a focused plot draws its point ring, with the motion (Swift parity)", async () => {
+  const MG = await import("../dist/focus-motion.js");
+  const [settled] = await count("studio", undefined, [AMBER_STUDIO], PLOT);
+  const [before] = await count("studio", MG.focusMotionAt(30 / 30, false), [AMBER_STUDIO], PLOT);
+  const [part] = await count("studio", MG.focusMotionAt(39 / 30, false), [AMBER_STUDIO], PLOT);
+  assert.ok(settled > 20, `plot ring pixels: ${settled}`);
+  assert.equal(before, 0);
+  assert.ok(part > 0 && part < settled, `part ${part} settled ${settled}`);
+});
+
+test("the old ring and wash fade out inside the six-frame window", async () => {
+  const MG = await import("../dist/focus-motion.js");
+  const WASH_STUDIO = [0x48, 0x3c, 0x20];
+  const leaving = { focus: "b", leavingFocus: "a" };
+  const [ringAt0, washAt0] = await count("studio", MG.focusMotionAt(0, false), [AMBER_STUDIO, WASH_STUDIO], SCENE, leaving);
+  const [ringAt3] = await count("studio", MG.focusMotionAt(3 / 30, false), [AMBER_STUDIO], SCENE, leaving);
+  const [ringAt6, washAt6] = await count("studio", MG.focusMotionAt(6 / 30, false), [AMBER_STUDIO, WASH_STUDIO], SCENE, leaving);
+  assert.ok(ringAt0 > 200, `old ring at f0: ${ringAt0}`);
+  assert.ok(washAt0 > 0, `old wash at f0: ${washAt0}`); // the band between the mark and its ring
+  assert.ok(ringAt3 < ringAt0, `fading at f3: ${ringAt3} < ${ringAt0}`);
+  assert.equal(ringAt6, 0);
+  assert.equal(washAt6, 0);
+  const [plotRing] = await count("studio", MG.focusMotionAt(0, false), [AMBER_STUDIO], PLOT, { focus: "dot", leavingFocus: "p" });
+  assert.ok(plotRing > 20, `old plot ring at f0: ${plotRing}`);
+});
+
+const VECTOR = JSON.stringify({
+  v: 1, title: "Push", world: { w: 12, h: 8 },
+  items: [{ id: "dot", k: "body", at: [4, 4], size: 1 }, { id: "push", k: "vector", from: [4, 4], angle: 0, len: 4 }],
+  steps: [{ say: "Follow the force.", focus: "push" }],
+});
+
+test("a focused vector takes the ring colour: Paper ink, Studio amber", async () => {
+  const [ink, amber] = await count("paper", undefined, [INK_PAPER, AMBER_PAPER], VECTOR);
+  assert.ok(ink > 100, `ink vector pixels: ${ink}`);
+  assert.equal(amber, 0);
+  const [studioAmber] = await count("studio", undefined, [AMBER_STUDIO], VECTOR);
+  assert.ok(studioAmber > 100, `amber vector pixels: ${studioAmber}`);
 });

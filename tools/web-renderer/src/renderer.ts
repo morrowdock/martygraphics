@@ -34,7 +34,7 @@ export interface RenderInput {
   tableCells?: Record<string, Set<number>>;
   /** v2 focus choreography (`focusMotionAt`); settled when missing, as a still frame draws it. */
   focusMotion?: FocusMotion;
-  /** The focus of the step being left, whose ring fades out. */
+  /** The focus of the step being left, whose ring and wash fade out. */
   leavingFocus?: string;
 }
 
@@ -57,6 +57,26 @@ function focusShape(target: MGItem, items: MGItem[], vp: Viewport, unit: number)
   const box = inset(r, -10 * unit, -10 * unit)!;
   const round = target.kind === "node" || target.flags.has("ball");
   return { path: round ? ellipse(box) : roundedRect(box, 10 * unit), box, round };
+}
+
+/** Swift `MGCanvasRenderer.plotFocusPoint`: the plotted point near three quarters of the trace. */
+export function plotFocusPoint(item: MGItem, vp: Viewport): Pt | null {
+  const mapped = plotPoints(item, vp);
+  if (mapped.length === 0) return null;
+  const point = mapped[Math.round((mapped.length - 1) * 0.75)];
+  return Number.isFinite(point.x) && Number.isFinite(point.y) ? point : null;
+}
+
+/** Swift `ringShape`: `focusShape`, or for a plot a 10 u circle on `plotFocusPoint` once the plot has drawn on. */
+function ringShape(target: MGItem, items: MGItem[], vp: Viewport, unit: number, appear: Record<string, number>):
+  { path: Path2D; box: Rect; round: boolean } | null {
+  if (target.kind !== "plot") return focusShape(target, items, vp, unit);
+  if (!((appear[target.id] ?? 1) >= 1)) return null;
+  const point = plotFocusPoint(target, vp);
+  if (!point) return null;
+  const radius = 10 * unit;
+  const box = rect(point.x - radius, point.y - radius, 2 * radius, 2 * radius);
+  return { path: ellipse(box), box, round: true };
 }
 
 /** Swift `drawFocusRing`: `heavy` (8 u) in the ring colour over a (8 + 6) u stage casing; drawn on tail to tip or faded. */
@@ -145,16 +165,20 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
   // the ring.
   const focusID = modern && input.focus !== undefined && byID.has(input.focus) ? input.focus : undefined;
   const ringID = motion.ring > 0 ? focusID : undefined;
+  const leavingID = modern && motion.leaving > 0 && input.leavingFocus !== undefined && input.leavingFocus !== focusID
+    && byID.has(input.leavingFocus) ? input.leavingFocus : undefined;
   const baseAlpha = ctx.globalAlpha;
   for (const item of sorted) {
     const fade = modern ? focusOpacity(item, focusID, theme, motion.dim) : 1;
     if (!(fade > 0.001)) continue;
     ctx.globalAlpha = baseAlpha * fade;
-    if (modern && item.id === ringID && theme.wash && motion.wash > 0) {
+    // The wash under the mark: the new focus's at `motion.wash`, the old focus's at `motion.leaving`.
+    const washAmount = item.id === ringID ? motion.wash : item.id === leavingID ? motion.leaving : 0;
+    if (modern && theme.wash && washAmount > 0) {
       const shape = focusShape(item, input.items, vp, unit);
       if (shape) {
         ctx.save();
-        ctx.globalAlpha *= motion.wash;
+        ctx.globalAlpha *= washAmount;
         fill(ctx, shape.path, css(theme.wash));
         ctx.restore();
       }
@@ -259,11 +283,13 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
         const shift = fan.get(item.id);
         if (shift !== undefined) start = { x: start.x - dy * shift, y: start.y + dx * shift };
         const tip = { x: start.x + dx * len, y: start.y + dy * len };
+        // Swift: a focused vector is `heavy` in the ring colour (Studio amber, Paper ink); v2 vectors sit on a 3 u
+        // stage casing.
         const focused = modern && ringID === item.id;
-        const ink = focused ? theme.focus! : color;
+        const ink = focused ? theme.ring ?? theme.focus! : color;
         const dashed = item.flags.has("dashed");
         const width = modern ? (focused ? 8 : 4) * unit : dashed ? 2 : 3.2;
-        arrow(ctx, dpr, start, tip, ink, dashed, width, !modern);
+        arrow(ctx, dpr, start, tip, ink, dashed, width, !modern, modern ? { color: theme.backgroundTop, width: 3 * unit } : undefined);
         label(item.label, tip, { dx, dy }, p > 0.6 ? (p - 0.6) / 0.4 : 0);
         break;
       }
@@ -476,11 +502,11 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
   // Focus rings (step focus), drawn under labels so text stays readable. v2: the old ring fades out while the new one
   // draws on (Swift `drawOverlayMarks`).
   if (modern) {
-    const old = input.leavingFocus !== undefined && input.leavingFocus !== ringID ? byID.get(input.leavingFocus) : undefined;
-    const oldShape = old && motion.leaving > 0 ? focusShape(old, input.items, vp, unit) : null;
+    const old = leavingID !== undefined ? byID.get(leavingID) : undefined;
+    const oldShape = old ? ringShape(old, input.items, vp, unit, appear) : null;
     if (oldShape) focusRing(ctx, oldShape, theme, unit, motion.leaving, false);
     const target = ringID !== undefined ? byID.get(ringID) : undefined;
-    const shape = target ? focusShape(target, input.items, vp, unit) : null;
+    const shape = target ? ringShape(target, input.items, vp, unit, appear) : null;
     if (shape) focusRing(ctx, shape, theme, unit, motion.ring, motion.ringDrawsOn);
   } else if (input.focus !== undefined) {
     const target = byID.get(input.focus);
@@ -541,7 +567,8 @@ function grid(ctx: CanvasRenderingContext2D, vp: Viewport, scene: MGScene, theme
   fill(ctx, dots, css(theme.grid));
 }
 
-function arrow(ctx: CanvasRenderingContext2D, dpr: number, a: Pt, b: Pt, color: RGBA, dashed: boolean, width: number, glow = true): void {
+function arrow(ctx: CanvasRenderingContext2D, dpr: number, a: Pt, b: Pt, color: RGBA, dashed: boolean, width: number, glow = true,
+               casing?: { color: RGBA; width: number }): void {
   const d = Math.hypot(b.x - a.x, b.y - a.y);
   if (!(d > 0.5)) return;
   const ux = (b.x - a.x) / d;
@@ -551,6 +578,11 @@ function arrow(ctx: CanvasRenderingContext2D, dpr: number, a: Pt, b: Pt, color: 
   const shaft = polyline([a, base]);
   const tip = polyline([b, { x: base.x - uy * head * 0.55, y: base.y + ux * head * 0.55 }, { x: base.x + uy * head * 0.55, y: base.y - ux * head * 0.55 }], true);
   const body = (l: CanvasRenderingContext2D) => {
+    if (casing) {
+      // Swift `arrow(casing:)`: the shaft and head outlined `casing.width` on each side in the stage colour.
+      stroke(l, shaft, css(casing.color), { width: width + 2 * casing.width, cap: "round", dash: dashed ? [7, 5] : [] });
+      stroke(l, tip, css(casing.color), { width: 2 * casing.width, join: "round" });
+    }
     stroke(l, shaft, css(color), { width, cap: "round", dash: dashed ? [7, 5] : [] });
     fill(l, tip, css(color));
   };
@@ -583,6 +615,28 @@ function coil(ctx: CanvasRenderingContext2D, dpr: number, a: Pt, b: Pt, coils: n
   layer(ctx, dpr, (l) => stroke(l, polyline(pts), css(color), { width: 2.5, cap: "round", join: "round" }), { shadow: { color: opacity(color, 0.5), radius: 4 } });
 }
 
+/** The plot's frame in view coordinates. */
+function plotFrame(item: MGItem, vp: Viewport): Rect | null {
+  const o = item.pts[0];
+  if (!o) return null;
+  const tl = vp.point(add(o, P(0, n(item, "h"))));
+  return rect(tl.x, tl.y, vp.length(n(item, "w")), vp.length(n(item, "h")));
+}
+
+/** The plotted points in view coordinates. */
+function plotPoints(item: MGItem, vp: Viewport): Pt[] {
+  const frame = plotFrame(item, vp);
+  if (!frame) return [];
+  const x0 = n(item, "x0");
+  const x1 = n(item, "x1");
+  const y0 = n(item, "y0");
+  const y1 = n(item, "y1");
+  return item.pts.slice(1).map((q) => ({
+    x: minX(frame) + frame.w * ((q.x - x0) / (x1 - x0)),
+    y: maxY(frame) - frame.h * ((q.y - y0) / (y1 - y0)),
+  }));
+}
+
 function plot(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: Viewport, theme: Theme, color: RGBA, p: number): void {
   const o = item.pts[0];
   if (!o) return;
@@ -606,10 +660,7 @@ function plot(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: View
   const x1 = n(item, "x1");
   const y0 = n(item, "y0");
   const y1 = n(item, "y1");
-  const mapped = item.pts.slice(1).map((q) => ({
-    x: minX(frame) + frame.w * ((q.x - x0) / (x1 - x0)),
-    y: maxY(frame) - frame.h * ((q.y - y0) / (y1 - y0)),
-  }));
+  const mapped = plotPoints(item, vp);
   ctx.save();
   const clip = inset(frame, -2, -2)!;
   ctx.beginPath();

@@ -67,6 +67,7 @@ final class FocusMotionTests: XCTestCase {
         XCTAssertEqual(MGFocusMotion.settledAfter(reduceMotion: true), 6.0 / 30, accuracy: 1e-12)
     }
 
+    /// `MGSceneHost.focusMotion` is `nonisolated`: pure, callable from a test off the main actor.
     func testBoardKeepsAnUnchangedFocusSettled() {
         for reduced in [false, true] {
             XCTAssertEqual(MGSceneHost.focusMotion(from: "a", to: "a", elapsed: 0, reduceMotion: reduced), .settled)
@@ -74,6 +75,54 @@ final class FocusMotionTests: XCTestCase {
             XCTAssertNotEqual(MGSceneHost.focusMotion(from: nil, to: "a", elapsed: 0, reduceMotion: reduced), .settled)
         }
         XCTAssertEqual(MGSceneHost.focusMotion(from: "a", to: "b", elapsed: .nan, reduceMotion: false), .settled)
+    }
+
+    /// The renderer's precedence: the last visible highlight's target, else the step's focus. The board resolves the
+    /// step it shows among that step's own items, so a leaving step's fading highlight never counts.
+    func testFocusResolutionFollowsTheRenderer() {
+        var a = MGItem(id: "a", kind: .body, color: .accent); a.pts = [MGPoint(1, 1)]
+        var b = MGItem(id: "b", kind: .body, color: .accent); b.pts = [MGPoint(3, 1)]
+        var ha = MGItem(id: "ha", kind: .highlight, color: .yellow); ha.ref = "a"
+        var hb = MGItem(id: "hb", kind: .highlight, color: .yellow); hb.ref = "b"
+        var lost = MGItem(id: "lost", kind: .highlight, color: .yellow); lost.ref = "missing"
+        XCTAssertEqual(MGCanvasRenderer.resolvedFocus([a, b], focus: "b"), "b")
+        XCTAssertEqual(MGCanvasRenderer.resolvedFocus([a, b, ha], focus: "b"), "a")
+        XCTAssertEqual(MGCanvasRenderer.resolvedFocus([a, b, ha, hb], focus: nil), "b")
+        XCTAssertEqual(MGCanvasRenderer.resolvedFocus([a, b, ha, lost], focus: nil), "a", "a highlight of nothing on the board")
+        XCTAssertEqual(MGCanvasRenderer.resolvedFocus([a, b, ha, hb], focus: nil, opacity: ["hb": 0]), "a", "a hidden highlight")
+        XCTAssertEqual(MGCanvasRenderer.resolvedFocus([a, b, ha], focus: "b", allowsHighlight: false), "b")
+        XCTAssertEqual(MGSceneHost.shownFocus([a, b, ha, hb], current: [a, b, ha], stepFocus: nil), "a",
+                       "the leaving step's highlight hb does not count")
+    }
+
+    /// A focused plot's ring goes through the motion like any other ring: it fades out as the old focus and is drawn
+    /// from the overlay (`ringShape`), on the point near three quarters of the trace, once the plot has drawn on.
+    @MainActor func testPlotRingFollowsTheMotion() throws {
+        let json = #"{"v":1,"title":"Plot","world":{"w":12,"h":8},"items":[{"id":"p","k":"plot","at":[1,1],"w":8,"h":5,"xr":[0,4],"yr":[0,4],"pts":[[0,0],[1,1],[2,2],[3,3],[4,4]]},{"id":"dot","k":"body","at":[10.5,6],"size":0.8}],"steps":[{"say":"The samples.","focus":"p"}]}"#
+        let scene = try MGParser.scene(data: Data(json.utf8)).get()
+        let size = CGSize(width: 480, height: 320)
+        let vp = MGViewport(size: size, width: scene.width, height: scene.height, camera: nil)
+        var input = MGRenderInput(scene: scene, items: scene.items, viewport: vp, theme: .studio, appear: [:], focus: "p", time: 0)
+        let plot = try XCTUnwrap(scene.items.first { $0.id == "p" })
+        let point = try XCTUnwrap(MGCanvasRenderer.plotFocusPoint(plot, vp))
+        XCTAssertNotNil(MGCanvasRenderer.ringShape(plot, input, vp, 1))
+        input.appear = ["p": 0.5]
+        XCTAssertNil(MGCanvasRenderer.ringShape(plot, input, vp, 1), "no ring while the plot draws on")
+        input.appear = [:]
+        // As the old focus at f3: the ring is drawn, fading.
+        var leaving = input
+        leaving.focus = "dot"
+        leaving.leavingFocus = "p"
+        leaving.focusMotion = MGFocusMotion.at(3.0 / 30, reduceMotion: false)
+        var gone = leaving
+        gone.leavingFocus = nil
+        let drawn = try BoardTransitionHostTests.rgba(try BoardTransitionHostTests.render(leaving, size))
+        let bare = try BoardTransitionHostTests.rgba(try BoardTransitionHostTests.render(gone, size))
+        // On the ring: 10 u above the point (u = 0.5 here).
+        let unit = MGTheme.boardUnit(fit: size)
+        let x = Int(point.x.rounded()), y = Int((point.y - 10 * unit).rounded())
+        let index = (y * Int(size.width) + x) * 4
+        XCTAssertNotEqual(Array(drawn[index..<index + 3]), Array(bare[index..<index + 3]), "the old plot ring at f3")
     }
 
     func testDimmingFollowsTheMotion() {

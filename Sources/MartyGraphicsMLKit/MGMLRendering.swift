@@ -478,24 +478,43 @@ final class MLBoard {
              maxWidth: area.width, alignment: .left)
         context.restoreGState()
 
-        let chip = scopeChip(scope)
-        fill(chip, color: surface, radius: scopeHeight / 2)
-        stroke(chip, color: rule, width: 2 * unit, radius: scopeHeight / 2)
-        // Icon (`MGGlyph`) at the left padding, then the words.
-        let icon = CGRect(x: chip.minX + 16 * unit, y: chip.midY - scopeIconSize / 2, width: scopeIconSize, height: scopeIconSize)
-        let glyph = MGGlyph.scopeIcon(kind: MGGlyph.scopeParts(scope).kind)
-        glyph.draw(in: context, box: icon, color: glyph == .solved ? color(.good) : ink)
-        let words: Double = ceil(textWidth(scope, size: smallText, face: .mono))
-        singleLine(scope, x: icon.maxX + scopeIconGap + words / 2, y: chip.midY, size: smallText)
+        let chip: CGRect = scopeChip(scope)
+        let radius: Double = scopeHeight / 2
+        fill(chip, color: surface, radius: radius)
+        stroke(chip, color: rule, width: 2 * unit, radius: radius)
+        // Icon (`MGGlyph`) at the left padding, then the words (`scopeLine`).
+        let size: Double = scopeIconSize
+        let left: Double = Double(chip.minX) + scopePadding
+        let middle: Double = Double(chip.midY)
+        let icon = CGRect(x: left, y: middle - size / 2, width: size, height: size)
+        let glyph: MGGlyph = MGGlyph.scopeIcon(kind: MGGlyph.scopeParts(scope).kind)
+        let iconColor: CGColor = glyph == .solved ? color(.good) : ink
+        glyph.draw(in: context, box: icon, color: iconColor)
+        let wordsX: Double = left + size + scopeIconGap
+        paint(scopeLine(scope), x: wordsX, y: middle, alignment: .left)
     }
 
     var scopeIconSize: Double { smallText }
     var scopeIconGap: Double { 10 * unit }
+    var scopePadding: Double { 16 * unit }
+
+    /// The scope chip's words in two faces, as on the board and the plate: the kind in Bricolage 600 `ink`, then
+    /// " · " and the detail in DM Mono `ink2`.
+    func scopeLine(_ scope: String) -> CTLine {
+        let parts = MGGlyph.scopeParts(scope)
+        let kind: NSAttributedString = attributed(parts.kind, size: smallText, face: .heading, color: ink)
+        let words = NSMutableAttributedString(attributedString: kind)
+        if let detail = parts.detail {
+            words.append(attributed(" · " + detail, size: smallText, face: .mono, color: subtle))
+        }
+        return CTLineCreateWithAttributedString(words)
+    }
 
     func scopeChip(_ scope: String) -> CGRect {
-        let words: Double = ceil(textWidth(scope, size: smallText, face: .mono))
-        let width: Double = words + 32 * unit + scopeIconSize + scopeIconGap
-        return CGRect(x: headerArea.minX + unit, y: scopeTop, width: width, height: scopeHeight)
+        let words: Double = ceil(Double(CTLineGetTypographicBounds(scopeLine(scope), nil, nil, nil)))
+        let width: Double = words + 2 * scopePadding + scopeIconSize + scopeIconGap
+        let x: Double = Double(headerArea.minX) + unit
+        return CGRect(x: x, y: scopeTop, width: width, height: scopeHeight)
     }
 
     /// Width of a status label: the drawn ✓ or ✕, its gap and the word (`status`).
@@ -503,8 +522,9 @@ final class MLBoard {
         MGGlyph.statusSize(textSize: size) + MGGlyph.statusGap(textSize: size) + textWidth(word, size: size, face: .heading)
     }
 
-    /// A status word with its ✓ or ✕ drawn before it (`MGGlyph`, never a font character). The glyph takes `tint`; the
-    /// word follows the board's text colour. `x` is the centre, or the left edge with `.left`.
+    /// A status word with its ✓ or ✕ drawn before it (`MGGlyph`, never a font character): the glyph 0.72 × the text
+    /// size with a 0.3 × gap, centred on the word's cap-height midline. The glyph takes `tint`; the word follows the
+    /// board's text colour. `x` is the centre, or the left edge with `.left`.
     func status(_ glyph: MGGlyph, _ word: String, x: Double, y: Double, size: Double, maxWidth: Double,
                 tint: CGColor, alignment: MLTextAlignment = .center) {
         let d: Double = MGGlyph.statusSize(textSize: size)
@@ -513,8 +533,23 @@ final class MLBoard {
         let wordWidth: Double = min(room, textWidth(word, size: size, face: .heading))
         let total: Double = d + gap + wordWidth
         let left: Double = alignment == .left ? x : x - total / 2
-        glyph.draw(in: context, box: CGRect(x: left, y: y - d / 2, width: d, height: d), color: tint)
+        let middle: Double = capMidline(y: y, size: size, face: .heading)
+        glyph.draw(in: context, box: CGRect(x: left, y: middle - d / 2, width: d, height: d), color: tint)
         text(word, x: left + d + gap, y: y, size: size, maxWidth: room, face: .heading, alignment: .left)
+    }
+
+    /// The colour of a status glyph and its arrow (`MGGlyph.statusRole`): ✓ green, ✕ red.
+    func statusTint(_ glyph: MGGlyph) -> CGColor { color(glyph.statusRole ?? .muted) }
+
+    /// The cap-height midline of one line of `face` at `size` set centred on `y` (as `paint` sets it, y down): the
+    /// baseline is at y + (ascent − descent) / 2, the midline half the cap height above it.
+    func capMidline(y: Double, size: Double, face: MLTextFace) -> Double {
+        let font: CTFont = face.font(size: size, modern: modern != nil)
+        let ascent: Double = Double(CTFontGetAscent(font))
+        let descent: Double = Double(CTFontGetDescent(font))
+        let cap: Double = Double(CTFontGetCapHeight(font))
+        let baseline: Double = y + (ascent - descent) / 2
+        return baseline - cap / 2
     }
 
     func line(_ points: [CGPoint], color: CGColor, width: Double = MLStyle.stroke) {
