@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "a80f43cce1b5ab137f093f65f644fc81c4af26afdca54a340565108ee1ff8155"
+      "sha256": "c995efb966c45d9fdbd41d4955b58249146d93f03711e430df06f7f432e81931"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -971,7 +971,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "6cc901ce88c8d358bce5bacb5e096db40488046d2646633b279635c70dc3eec0"
+      "sha256": "00e84a83e41edd079da2f4bda479b39e6e6978caff0ef97842dc30ab516bcf8a"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -1108,6 +1108,10 @@
     {
       "path": "Sources/MartyGraphics/MGSceneDiff.swift",
       "sha256": "e51833369e000dab724c6f40dc8dadcf85bea9ef1e3250365a674cda632e279f"
+    },
+    {
+      "path": "Sources/MartyGraphics/MGScopeChipFit.swift",
+      "sha256": "7523273e578b4dba4f47a071679c90d84a62f875664b52bc89ef9fd2b429df77"
     },
     {
       "path": "Sources/MartyGraphics/MGSliders.swift",
@@ -1367,7 +1371,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLRendering.swift",
-      "sha256": "74aa040af4dacef1571fbbe9d513fa841c22d4f1073b789ccffe1d7438dbcd2f"
+      "sha256": "81b2732661cefb2a3f298a35272ea84e4fb5261e29d7479762abacf0ba5eaafb"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLVision.swift",
@@ -1431,7 +1435,7 @@
     },
     {
       "path": "Tests/MartyGraphicsMLKitTests/MLDesignReviewTests.swift",
-      "sha256": "f0d808abd52e92b9ab680c1244935acda4ddc87ac78237616c62331b98ae4763"
+      "sha256": "c20a69b26b08f9b849b5943a8897bf5912ce9ed183388c95259484dcc6e327e8"
     },
     {
       "path": "Tests/MartyGraphicsMLKitTests/MLKitTests.swift",
@@ -1487,7 +1491,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardTransitionTests.swift",
-      "sha256": "bbf7d521ac0737617bae8bd49d6d19f1e0846638921dd6709c5c701e9c72aae6"
+      "sha256": "438b3ea2fc3c36ec9f83bb2f4cf5d45d2eed23adf78a84e3460a7fae9926beaf"
     },
     {
       "path": "Tests/MartyGraphicsTests/CaptionExportTests.swift",
@@ -1754,8 +1758,12 @@
       "sha256": "e0d655619d263152e682178ebbd20c30870f90439b71659931c7f3d8d4bbf3fa"
     },
     {
+      "path": "Tests/MartyGraphicsTests/ScopeChipFitTests.swift",
+      "sha256": "d930d0861edbc11fcc49fa135d196499e90cb01edb1b1c8677b3acad076f6eb0"
+    },
+    {
       "path": "Tests/MartyGraphicsTests/SliderTests.swift",
-      "sha256": "73ae11dd0f1a5de6313307c06fb134ba489098b0c660faaeb0cca9f8e2507f1a"
+      "sha256": "c7a7b526b52ca54c71bb1f4ffc08e3c2efdc2563d301dddd6259c1a878d5da80"
     },
     {
       "path": "Tests/MartyGraphicsTests/SmallUnitTests.swift",
@@ -2607,7 +2615,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "efbc7a992e3429dbeea877bde96fc727a5714aa644002f7c6870afe357bf43fe"
+      "sha256": "66ba1a6af9732fa519417b018cb2e51a46513fa97f59c7a4907b364c0315d85c"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",

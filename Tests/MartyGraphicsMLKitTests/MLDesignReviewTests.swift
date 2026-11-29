@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import CoreGraphics
 import Foundation
-import MartyGraphics
+@_spi(Experimental) import MartyGraphics
 import XCTest
 @testable import MartyGraphicsMLKit
 
@@ -211,8 +211,14 @@ final class MLDesignReviewTests: XCTestCase {
             for document in [agent, vision] {
                 let board = try MLBoard(size: size, theme: .studio, transparent: true, composition: composition)
                 let chip = board.scopeChip(scope)
-                let text = board.textWidth(scope, size: board.smallText, face: .mono)
-                XCTAssertLessThanOrEqual(text, chip.width - 32 * board.unit)
+                // The chip follows `MGScopeChipFit` (two faces, 16 u padding when it fits, then 8 u, then a shortened
+                // detail). Its drawn words, icon and side padding all fit inside it; the kind is whole, never clipped;
+                // and the chip stays inside the header.
+                let fit = board.scopeFit(scope)
+                let icon = fit.showsIcon ? board.scopeIconSize + board.scopeIconGap : 0
+                XCTAssertFalse(fit.clipsKind, "the kind is drawn whole")
+                XCTAssertGreaterThanOrEqual(fit.padding, MGScopeChipFit.tightPadding * board.unit)
+                XCTAssertLessThanOrEqual(fit.wordsWidth + icon + 2 * fit.padding, chip.width)
                 XCTAssertLessThanOrEqual(chip.maxX, board.headerArea.maxX)
                 let item = try XCTUnwrap(document.items.first)
                 switch item.content {

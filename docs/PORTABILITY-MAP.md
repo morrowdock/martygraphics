@@ -114,7 +114,7 @@ The second count is every file importing the group at all.
 
 | Group | Sources (primary) | Sources (any import) | tools (primary) | tools (any import) |
 | --- | ---: | ---: | ---: | ---: |
-| Foundation-only | 86 | 103 | 0 | 5 |
+| Foundation-only | 87 | 104 | 0 | 5 |
 | CoreGraphics | 16 | 21 | 0 | 0 |
 | SwiftUI | 9 | 11 | 0 | 0 |
 | SceneKit | 1 | 3 | 0 | 0 |
@@ -123,7 +123,7 @@ The second count is every file importing the group at all.
 | Combine | 0 | 3 | 0 | 0 |
 | other | 5 | 17 | 6 | 6 |
 
-Swift files scanned: 123 under `Sources/`, 6 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
+Swift files scanned: 124 under `Sources/`, 6 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
 
 ### Core candidates
 
@@ -154,13 +154,13 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 
 | Module | Public declarations | Name platform types | Name `Any` |
 | --- | ---: | ---: | ---: |
-| MartyGraphics | 2975 | 92 | 10 |
+| MartyGraphics | 2985 | 92 | 10 |
 | MartyGraphicsMLKit | 34 | 2 | 0 |
 | MartyGraphicsPathTracer | 158 | 59 | 0 |
 
 #### MartyGraphics: public scopes with matching signatures
 
-402 scope/file pairs scanned, of which 32 match.
+403 scope/file pairs scanned, of which 32 match.
 
 | Type (scope) | File | Public decls | Platform tokens | Untyped |
 | --- | --- | ---: | --- | --- |
@@ -276,6 +276,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphics/MGRenderPolicy.swift` | SwiftUI | SwiftUI | — | — |
 | `Sources/MartyGraphics/MGRepairHint.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGSceneDiff.swift` | Foundation-only | Foundation | — | — |
+| `Sources/MartyGraphics/MGScopeChipFit.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGSliders.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGSolidPlateStill.swift` | CoreGraphics | CoreGraphics, CoreText, Foundation | — | CoreGraphics: `CGAffineTransform`, `CGColor`, `CGColorSpace` +8; CoreText: `CTFont`, `CTFontCreateWithFontDescriptor`, `CTFontCreateWithName` +10 |
 | `Sources/MartyGraphics/MGStoryShots.swift` | Foundation-only | Foundation | — | — |

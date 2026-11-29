@@ -61,9 +61,21 @@ final class BoardTransitionTests: XCTestCase {
             for k in 0...130 {
                 let t = Double(k) / 100
                 let f = MGBoardTransition.items(.bounded, from: [a, leaving], to: [b, entering], elapsed: t, reduceMotion: reduce)
-                let want = t < 1.2 ? MGStepTransition(reduceMotion: reduce).frame(from: [a, leaving], to: [b, entering], elapsed: t)
+                // Design v2 call 7 (Fable): with Reduce Motion the bounded board dissolves in one 6 f linear crossfade
+                // (`MGStepTransition.board`), the clock of the focus crossfade; without it, the 0.6 s default.
+                let want = t < 1.2 ? MGStepTransition.board(reduceMotion: reduce).frame(from: [a, leaving], to: [b, entering], elapsed: t)
                                    : MGStepTransition.Frame(items: [b, entering], opacity: [:])
                 XCTAssertEqual(f, want, "at \(t) s, Reduce Motion \(reduce)")
+                if reduce {
+                    // Linear over 6 f: f0 to f6 are 0 to 0.2 s, so 21 of these samples fall inside the dissolve.
+                    let p = min(1, t / MGStepTransition.dissolveSeconds)
+                    if p < 1 {
+                        XCTAssertEqual(f.opacity["new"] ?? -1, p, accuracy: 1e-12, "the entering item at \(t) s")
+                        XCTAssertEqual(f.opacity["old"] ?? -1, 1 - p, accuracy: 1e-12, "the leaving item at \(t) s")
+                    } else {
+                        XCTAssertEqual(f, MGStepTransition.Frame(items: [b, entering], opacity: [:]), "settled at \(t) s")
+                    }
+                }
             }
         }
         let mid = MGBoardTransition.items(.bounded, from: [a, leaving], to: [b, entering], elapsed: 0.3, reduceMotion: false)

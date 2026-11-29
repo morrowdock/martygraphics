@@ -9,7 +9,9 @@
   so it is ink in Paper. With Reduce Motion the bounded board's step dissolve is one 6-frame linear crossfade
   (`MGStepTransition.dissolveSeconds`), the clock of the focus crossfade. The board scope chip takes the plate's
   metrics (16 u side padding, 1.85 × `caption` tall). The ML scope chip sets the kind in Bricolage 600 `ink` and the
-  detail in DM Mono `ink2`, and ML Reject draws its arrow and ✕ in `negative` red (`MGGlyph.statusRole`). Status
+  detail in DM Mono `ink2`. Both chips fit their band by one rule (`MGScopeChipFit`, SPI `Experimental`): 16 u side
+  padding when it fits, then 8 u, then the detail shortened with "…" and then left out, then the icon left out. The
+  kind is never shortened, and the chip never passes its band or disappears, and ML Reject draws its arrow and ✕ in `negative` red (`MGGlyph.statusRole`). Status
   glyphs centre on the word's cap-height midline. The export caption bar shows the step badge and one tick per step
   (no diamond), and its caption stays 40 px in every format (`MGFrameGrid.exportCaption`). The web prototype draws
   the focused plot ring and the old wash with the same motion, gives focused vectors the ring colour on a casing, and

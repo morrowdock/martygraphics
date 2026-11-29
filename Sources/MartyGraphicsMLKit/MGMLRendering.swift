@@ -478,41 +478,57 @@ final class MLBoard {
              maxWidth: area.width, alignment: .left)
         context.restoreGState()
 
+        let fit: MGScopeChipFit = scopeFit(scope)
         let chip: CGRect = scopeChip(scope)
         let radius: Double = scopeHeight / 2
         fill(chip, color: surface, radius: radius)
         stroke(chip, color: rule, width: 2 * unit, radius: radius)
-        // Icon (`MGGlyph`) at the left padding, then the words (`scopeLine`).
-        let size: Double = scopeIconSize
-        let left: Double = Double(chip.minX) + scopePadding
+        // Icon (`MGGlyph`) at the left padding when it fits, then the words (`scopeLine`), as `MGScopeChipFit` set them.
+        let kind: String = MGGlyph.scopeParts(scope).kind
         let middle: Double = Double(chip.midY)
-        let icon = CGRect(x: left, y: middle - size / 2, width: size, height: size)
-        let glyph: MGGlyph = MGGlyph.scopeIcon(kind: MGGlyph.scopeParts(scope).kind)
-        let iconColor: CGColor = glyph == .solved ? color(.good) : ink
-        glyph.draw(in: context, box: icon, color: iconColor)
-        let wordsX: Double = left + size + scopeIconGap
-        paint(scopeLine(scope), x: wordsX, y: middle, alignment: .left)
+        var wordsX: Double = Double(chip.minX) + fit.padding
+        if fit.showsIcon {
+            let size: Double = scopeIconSize
+            let icon = CGRect(x: wordsX, y: middle - size / 2, width: size, height: size)
+            let glyph: MGGlyph = MGGlyph.scopeIcon(kind: kind)
+            let iconColor: CGColor = glyph == .solved ? color(.good) : ink
+            glyph.draw(in: context, box: icon, color: iconColor)
+            wordsX += size + scopeIconGap
+        }
+        context.saveGState()
+        if fit.clipsKind { context.clip(to: chip.insetBy(dx: CGFloat(fit.padding), dy: 0)) }
+        paint(scopeLine(kind: kind, detail: fit.detail), x: wordsX, y: middle, alignment: .left)
+        context.restoreGState()
     }
 
     var scopeIconSize: Double { smallText }
     var scopeIconGap: Double { 10 * unit }
-    var scopePadding: Double { 16 * unit }
 
     /// The scope chip's words in two faces, as on the board and the plate: the kind in Bricolage 600 `ink`, then
-    /// " · " and the detail in DM Mono `ink2`.
-    func scopeLine(_ scope: String) -> CTLine {
-        let parts = MGGlyph.scopeParts(scope)
-        let kind: NSAttributedString = attributed(parts.kind, size: smallText, face: .heading, color: ink)
-        let words = NSMutableAttributedString(attributedString: kind)
-        if let detail = parts.detail {
+    /// " · " and the detail in DM Mono `ink2`. A nil detail gives the kind alone.
+    func scopeLine(kind: String, detail: String?) -> CTLine {
+        let first: NSAttributedString = attributed(kind, size: smallText, face: .heading, color: ink)
+        let words = NSMutableAttributedString(attributedString: first)
+        if let detail {
             words.append(attributed(" · " + detail, size: smallText, face: .mono, color: subtle))
         }
         return CTLineCreateWithAttributedString(words)
     }
 
+    /// How the scope chip fits the header right of its 1 u inset (`MGScopeChipFit`): 16 u side padding when it fits,
+    /// then 8 u, then a shortened detail. The kind is never shortened and the chip never passes the header's edge.
+    func scopeFit(_ scope: String) -> MGScopeChipFit {
+        let parts = MGGlyph.scopeParts(scope)
+        let band: Double = Double(headerArea.width) - unit
+        return MGScopeChipFit.fit(detail: parts.detail, band: band, unit: unit, iconSize: scopeIconSize,
+                                  iconGap: scopeIconGap) { detail in
+            let line: CTLine = self.scopeLine(kind: parts.kind, detail: detail)
+            return Double(CTLineGetTypographicBounds(line, nil, nil, nil))
+        }
+    }
+
     func scopeChip(_ scope: String) -> CGRect {
-        let words: Double = ceil(Double(CTLineGetTypographicBounds(scopeLine(scope), nil, nil, nil)))
-        let width: Double = words + 2 * scopePadding + scopeIconSize + scopeIconGap
+        let width: Double = scopeFit(scope).width
         let x: Double = Double(headerArea.minX) + unit
         return CGRect(x: x, y: scopeTop, width: width, height: scopeHeight)
     }

@@ -281,56 +281,63 @@ public enum MGCanvasRenderer {
         guard let style = theme.v2, let scope = input.scope ?? scopeText(input.scene), !scope.isEmpty else { return nil }
         let portrait: Bool = size.height > size.width
         let safe: CGRect = safeArea ?? MGTheme.boardSafeArea(size: size, unit: unit)
-        // The plate's chip metrics (`MGFrameGrid`): 16 u side padding, 1.85 × the `caption` size tall, the icon at the
-        // caption size and a 10 u gap before the words.
+        // The plate's chip metrics (`MGFrameGrid`): 1.85 × the `caption` size tall, the icon at the caption size and a
+        // 10 u gap before the words. The width follows `MGScopeChipFit`: 16 u side padding when it fits, then 8 u,
+        // then a shortened detail; the kind is never shortened and the chip never leaves the safe area.
         let parts = MGGlyph.scopeParts(scope)
         let caption: CGFloat = max(1, (15 * theme.textScale).rounded())
-        let padding: CGFloat = 16 * unit
         let iconGap: CGFloat = 10 * unit
-        let room: CGFloat = max(1, safe.width - 2 * padding - caption - iconGap)
-        guard let text = scopeChipText(ctx, theme, parts, room: room, unit: unit) else { return nil }
-        let content: CGFloat = caption + iconGap + text.width
-        let width: CGFloat = min(safe.width, (content + 2 * padding).rounded(.up))
+        let words = ScopeChipWords(ctx: ctx, theme: theme, kind: parts.kind, unit: unit)
+        let fit: MGScopeChipFit = MGScopeChipFit.fit(detail: parts.detail, band: Double(safe.width), unit: Double(unit),
+                                                     iconSize: Double(caption), iconGap: Double(iconGap),
+                                                     measure: { Double(words.width(words.resolve($0))) })
+        let width = CGFloat(fit.width)
         let height = CGFloat(MGFrameGrid.scopeChipHeight(caption: Double(caption)))
         let x: CGFloat = portrait ? safe.minX : max(safe.minX, safe.maxX - width)
         let chip = CGRect(x: x.rounded(), y: safe.minY.rounded(), width: width, height: height)
         let pill = Path(roundedRect: chip, cornerRadius: height / 2)
         ctx.fill(pill, with: .color(style.surface))
         ctx.stroke(pill, with: .color(style.rule), lineWidth: 2 * unit)
-        let icon = CGRect(x: chip.minX + padding, y: chip.midY - caption / 2, width: caption, height: caption)
-        let glyph = MGGlyph.scopeIcon(kind: parts.kind)
-        let iconColor: Color = glyph == .solved ? theme.color(.good) : theme.ink
-        drawGlyph(ctx, glyph, in: icon, color: iconColor)
-        let words = CGPoint(x: icon.maxX + iconGap, y: chip.midY)
-        ctx.draw(text.resolved, at: words, anchor: .leading)
+        let padding = CGFloat(fit.padding)
+        var wordsX: CGFloat = chip.minX + padding
+        if fit.showsIcon {
+            let icon = CGRect(x: wordsX, y: chip.midY - caption / 2, width: caption, height: caption)
+            let glyph = MGGlyph.scopeIcon(kind: parts.kind)
+            let iconColor: Color = glyph == .solved ? theme.color(.good) : theme.ink
+            drawGlyph(ctx, glyph, in: icon, color: iconColor)
+            wordsX = icon.maxX + iconGap
+        }
+        var text = ctx
+        if fit.clipsKind { text.clip(to: Path(chip.insetBy(dx: padding, dy: 0))) }
+        text.draw(words.resolve(fit.detail), at: CGPoint(x: wordsX, y: chip.midY), anchor: .leading)
         let keepOut: CGFloat = (24 + 1) * unit // space.md plus the chip outline
         return chip.insetBy(dx: -keepOut, dy: -keepOut)
     }
 
-    /// The scope chip's words, the kind in Bricolage 600 `ink` and " · detail" in DM Mono `ink2`, with the detail cut
-    /// short with "…" until the words fit `room`. Nil when even the kind alone does not fit.
-    private static func scopeChipText(_ ctx: GraphicsContext, _ theme: MGTheme, _ parts: (kind: String, detail: String?),
-                                      room: CGFloat, unit: CGFloat) -> (resolved: GraphicsContext.ResolvedText, width: CGFloat)? {
-        let mono: Font = boardFont(theme, size: 15, mono: true)
-        let display: Font = boardFont(theme, size: 15, weight: .semibold)
-        let kind: Text = Text(verbatim: parts.kind).font(display).foregroundColor(theme.ink)
+    /// The scope chip's words: the kind in Bricolage 600 `ink`, then " · detail" in DM Mono `ink2`.
+    private struct ScopeChipWords {
+        let ctx: GraphicsContext
+        let kind: Text
+        let mono: Font
+        let detailColor: Color
+        let singleLine: CGSize
+
+        init(ctx: GraphicsContext, theme: MGTheme, kind: String, unit: CGFloat) {
+            self.ctx = ctx
+            let display: Font = MGCanvasRenderer.boardFont(theme, size: 15, weight: .semibold)
+            self.kind = Text(verbatim: kind).font(display).foregroundColor(theme.ink)
+            self.mono = MGCanvasRenderer.boardFont(theme, size: 15, mono: true)
+            self.detailColor = theme.subtleInk
+            self.singleLine = CGSize(width: 10_000, height: 60 * unit)
+        }
+
         func resolve(_ detail: String?) -> GraphicsContext.ResolvedText {
             guard let detail else { return ctx.resolve(kind) }
-            let rest: Text = Text(verbatim: " · " + detail).font(mono).foregroundColor(theme.subtleInk)
+            let rest: Text = Text(verbatim: " · " + detail).font(mono).foregroundColor(detailColor)
             return ctx.resolve(kind + rest)
         }
-        let singleLine = CGSize(width: 10_000, height: 60 * unit)
+
         func width(_ text: GraphicsContext.ResolvedText) -> CGFloat { text.measure(in: singleLine).width }
-        var text: GraphicsContext.ResolvedText = resolve(parts.detail)
-        if width(text) > room, var prefix = parts.detail {
-            repeat {
-                if !prefix.isEmpty { prefix.removeLast() }
-                text = resolve(prefix + "…")
-            } while !prefix.isEmpty && width(text) > room
-        }
-        let measured: CGFloat = width(text)
-        guard measured <= room else { return nil }
-        return (text, measured)
     }
 
     /// Draws an `MGGlyph` in `box` at the glyph set's one stroke weight.

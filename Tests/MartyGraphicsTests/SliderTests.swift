@@ -635,7 +635,11 @@ final class SliderTests: XCTestCase {
                             XCTAssertEqual(frame, MGStepTransition.Frame(items: rest, opacity: [:]), "\(what): split mid-transition at \(t) s")
                         }
                     }
-                    let mid = motion.frame(board, style: style, now: t0.addingTimeInterval(0.3), time: 0, hiding: hiding, reduceMotion: reduce)
+                    // Mid-transition: 0.3 s into the 0.6 s blend, or with Reduce Motion on a bounded board half way (f3)
+                    // through its 6 f linear dissolve (design v2 call 7, `MGStepTransition.dissolveSeconds`), which
+                    // has already ended at 0.3 s.
+                    let midTime: Double = style == .bounded && reduce ? MGStepTransition.dissolveSeconds / 2 : 0.3
+                    let mid = motion.frame(board, style: style, now: t0.addingTimeInterval(midTime), time: 0, hiding: hiding, reduceMotion: reduce)
                     switch (style, reduce) {
                     case (.spring, false):
                         XCTAssertNil(mid.items.first { $0.id == "old" }, "\(what): a leaving item vanishes")
