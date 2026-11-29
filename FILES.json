@@ -967,7 +967,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGBoardExport.swift",
-      "sha256": "b5afd46f11560f4f5b306aba03b0e0166fbff9da3ea47e68f4592fe5854a16b5"
+      "sha256": "598223868a808413f9cfb6d09e7c50683faf734ecb0cb2addabb78b42b9afc3a"
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasLayers.swift",
@@ -975,7 +975,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "8d48d4a54f578ec860e90323823ce2af0c6ebb298fe5595b97f655850052768e"
+      "sha256": "01b3b9d319c70f39e393622944cf448ae873cd744fa7b48e4caa5afeb9d239f9"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -999,7 +999,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGExportPreset.swift",
-      "sha256": "e70eecde0f6439c5d97976b343fe64a69738413e254fac0a332b9a99c28ca252"
+      "sha256": "8e071bd20060c98f12f4f10f85958ca9c437dc3994a3b57006b57111cb2c07a9"
     },
     {
       "path": "Sources/MartyGraphics/MGExpression.swift",
@@ -1463,7 +1463,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardExportTests.swift",
-      "sha256": "df14788009ac8a4816a67fe58f492baf21392284c4d9791bbf8c7ed44c4cce38"
+      "sha256": "b537de36b3ae47d1aa16d781a6fde8f1fbc06f7cb29a72d22f552fd3b1803a4d"
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardTransitionTests.swift",
@@ -2515,7 +2515,7 @@
     },
     {
       "path": "docs/ENGINE.md",
-      "sha256": "5d3132e7c0caf8bc2955670a584b9d2d54cba877d52dc78c4cd386fa7b284de3"
+      "sha256": "1709e45b17f1529696260ebcb214fa2a2704223fb4a7b3fd1ff76853e215ed94"
     },
     {
       "path": "docs/EXPLAINER.md",

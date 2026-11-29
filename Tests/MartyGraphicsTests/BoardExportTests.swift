@@ -94,10 +94,28 @@ final class BoardExportTests: XCTestCase {
             XCTAssertGreaterThan(try off.layout().board.maxY, layout.board.maxY)
             XCTAssertGreaterThanOrEqual(layout.bar.minY - layout.board.maxY, 25 * layout.unit)
             if preset.name == "shorts" { XCTAssertGreaterThan(layout.lines[0].count, 1) }
-            let safe = preset.safeRect
-            let top = CGFloat(preset.height) - safe.maxY
-            let topAlignedSafe = CGRect(x: safe.minX, y: top, width: safe.width, height: safe.height)
-            XCTAssertTrue(topAlignedSafe.contains(layout.bar.insetBy(dx: -layout.unit, dy: -layout.unit)))
+            let designSafe = MGTheme.boardSafeArea(size: layout.size, unit: layout.unit)
+            XCTAssertEqual(layout.bar.maxY, designSafe.maxY)
+            let isShorts = preset.name == "shorts"
+            let left = isShorts ? max(designSafe.minX, preset.safeRect.minX) : designSafe.minX
+            let right = isShorts ? min(designSafe.maxX, preset.safeRect.maxX) : designSafe.maxX
+            XCTAssertEqual(layout.bar.minX, left)
+            XCTAssertEqual(layout.bar.maxX, right)
+
+            for export in [on, off] {
+                let fit = try export.layout()
+                XCTAssertTrue(fit.safe.contains(fit.board))
+                XCTAssertNotNil(export.scope)
+                XCTAssertGreaterThanOrEqual(fit.board.minY - fit.safe.minY, 97 * fit.unit)
+                let items = MGTimeline.items(scene, step: 0)
+                let viewport = export.fittedViewport(items, layout: fit, camera: nil)
+                let bounds = items.compactMap { MGLayout.bounds($0, in: items, viewport) }
+                XCTAssertFalse(bounds.isEmpty)
+                for rect in bounds {
+                    let painted = rect.insetBy(dx: -24 * fit.unit, dy: -24 * fit.unit)
+                    XCTAssertTrue(fit.board.contains(painted), "\(preset.name): \(painted) outside \(fit.board)")
+                }
+            }
 
             let enabled = try on.frame(30)
             let disabled = try off.frame(30, layout: layout, theme: .studio)

@@ -419,6 +419,8 @@ Use `--captions` to add it to an X or lesson export. Both modes write the WebVTT
 including the title, checked scope when available, narration, and the visible board descriptions. An explicit
 size scales caption type with the short side. Very small explicit sizes can fall below the recommended pixel floor.
 The burned caption shows at most three lines in portrait and two in square or landscape. WebVTT retains the full text.
+The board fits inside the design safe area beneath the scope chip clearance, with a separate band for burned captions.
+Shorts also reserve the preset's right-side action rail (18 percent by default), so the bar and the board stop before the playback buttons.
 
 ```sh
 swift run --package-path Examples/Showcase marty-showcase --export-board \

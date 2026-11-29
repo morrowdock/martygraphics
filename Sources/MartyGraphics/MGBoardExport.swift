@@ -72,6 +72,7 @@ public struct MGBoardExport {
     struct Layout {
         let size: CGSize
         let board: CGRect
+        let safe: CGRect
         let bar: CGRect
         let unit: CGFloat
         let lines: [[String]]
@@ -83,12 +84,16 @@ public struct MGBoardExport {
         let unit = min(size.width, size.height) / 1080
         let standard = MGTheme.boardSafeArea(size: size, unit: unit)
         let platform = preset.safeRect
-        let platformTop = size.height - platform.maxY
-        let platformRect = CGRect(x: platform.minX, y: platformTop, width: platform.width, height: platform.height)
-        let safe = standard.intersection(platformRect).insetBy(dx: unit, dy: unit)
-        let full = CGRect(origin: .zero, size: size)
+        // Shorts reserve the platform's horizontal action rail. All formats use the design's vertical safe area.
+        let shorts = preset.name == "shorts" || preset.name == "shorts-alpha"
+        let railSafe = CGRect(x: platform.minX, y: standard.minY, width: platform.width, height: standard.height)
+        let safe = shorts ? standard.intersection(railSafe) : standard
+        let boardUnit = MGTheme.boardUnit(fit: size)
+        let scopeBand: CGFloat = scope == nil ? 0 : 97 * boardUnit
+        let top = safe.minY + scopeBand
+        let full = CGRect(x: safe.minX, y: top, width: safe.width, height: max(0, safe.maxY - top))
         guard burnCaptions, !scene.steps.isEmpty else {
-            return Layout(size: size, board: full, bar: .zero, unit: unit, lines: [], lineHeight: 0)
+            return Layout(size: size, board: full, safe: safe, bar: .zero, unit: unit, lines: [], lineHeight: 0)
         }
 
         let fontSize: CGFloat = (40 * unit).rounded(.up)
@@ -113,12 +118,11 @@ public struct MGBoardExport {
         let barHeight: CGFloat = ceil(max(128 * unit, 56 * unit + textHeight + badgeHeight))
         let bar = CGRect(x: safe.minX, y: safe.maxY - barHeight, width: safe.width, height: barHeight)
         let boardHeight: CGFloat = floor(bar.minY - 25 * unit)
-        let chipRoom: CGFloat = (portrait ? 220 : 64) * unit + 96 * unit
-        guard bar.height <= safe.height, boardHeight >= chipRoom else {
+        guard bar.height <= safe.height, boardHeight > top else {
             throw MGError("board.export.captionLayout")
         }
-        let board = CGRect(x: 0, y: 0, width: size.width, height: boardHeight)
-        return Layout(size: size, board: board, bar: bar, unit: unit, lines: lines, lineHeight: lineHeight)
+        let board = CGRect(x: safe.minX, y: top, width: safe.width, height: boardHeight - top)
+        return Layout(size: size, board: board, safe: safe, bar: bar, unit: unit, lines: lines, lineHeight: lineHeight)
     }
 
     private static func wrap(_ text: String, font: CTFont, width: CGFloat, limit: Int) -> [String] {
@@ -148,6 +152,24 @@ public struct MGBoardExport {
         return lines
     }
 
+    func fittedViewport(_ items: [MGItem], layout: Layout, camera: MGCamera?) -> MGViewport {
+        let base = MGViewport(size: layout.size, width: scene.width, height: scene.height, camera: camera)
+        let bounds = items.compactMap { MGLayout.bounds($0, in: items, base) }.reduce(CGRect.null) { $0.union($1) }
+        guard !bounds.isNull else { return base }
+        let padding = 64 * MGTheme.boardUnit(fit: layout.size)
+        let target = layout.board.insetBy(dx: min(padding, layout.board.width / 4),
+                                          dy: min(padding, layout.board.height / 4))
+        let horizontal = target.width / max(1, bounds.width)
+        let vertical = target.height / max(1, bounds.height)
+        let scale = max(0.001, base.scale * min(1, horizontal, vertical))
+        let dx = (bounds.midX - layout.size.width / 2) / base.scale
+        let dy = (layout.size.height / 2 - bounds.midY) / base.scale
+        let offsetX = (layout.size.width / 2 - target.midX) / scale
+        let offsetY = (target.midY - layout.size.height / 2) / scale
+        let center = base.center + MGPoint(Double(dx + offsetX), Double(dy + offsetY))
+        return MGViewport(size: layout.size, scale: scale, center: center)
+    }
+
     @MainActor public func frame(_ index: Int, theme: MGTheme = .studio) throws -> CGImage {
         try frame(index, layout: layout(), theme: theme)
     }
@@ -157,12 +179,11 @@ public struct MGBoardExport {
         let current = scene.steps.indices.contains(step) ? scene.steps[step] : nil
         let time = Double(index) / Double(preset.fps)
         let visible = MGTimeline.frame(scene, items: items[step], time: time)
-        let viewport = MGViewport(size: layout.board.size, width: scene.width, height: scene.height,
-                                  camera: current?.camera ?? scene.camera)
+        let viewport = fittedViewport(visible, layout: layout, camera: current?.camera ?? scene.camera)
         var input = MGRenderInput(scene: scene, items: visible, viewport: viewport, theme: theme,
                                   focus: current?.focus, time: time)
-        input.scope = scope
-        input.drawsBackground = preset.alpha == .none
+        input.scope = ""
+        input.drawsBackground = false
         input.textFitSize = layout.size
         let renderInput = input
         let canvas = Canvas { context, _ in
@@ -172,6 +193,9 @@ public struct MGBoardExport {
             var board = context
             board.clip(to: Path(layout.board))
             MGCanvasRenderer.draw(renderInput, in: board)
+            if let scope {
+                MGCanvasRenderer.drawExportScopeChip(context, input: renderInput, scope: scope, safe: layout.safe)
+            }
             if burnCaptions, !layout.bar.isEmpty {
                 drawCaption(context, layout: layout, step: step, theme: theme)
             }

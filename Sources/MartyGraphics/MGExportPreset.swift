@@ -74,13 +74,15 @@ public struct MGExportPreset: Equatable, Sendable {
         self.maxSeconds = maxSeconds; self.safeArea = safeArea
     }
 
+    static let shortsActionRail = 0.18
+
     /// YouTube Shorts: 1080 × 1920 at 30 fps, H.264 High at 12 Mbit/s (above YouTube's 8 Mbit/s for 1080p30, for
     /// thin lines and small text on dark boards), a key frame every half second (YouTube asks for a closed GOP of half
     /// the frame rate), BT.709 tags, at most 3 minutes. The safe area keeps clear of the search bar (top), the title
     /// and channel rows (bottom) and the action buttons (right).
     public static let shorts = MGExportPreset(name: "shorts", width: 1080, height: 1920, fps: 30, codec: .h264, colorSpace: .rec709,
                                               bitrate: 12_000_000, keyframeSeconds: 0.5, maxSeconds: 180,
-                                              safeArea: Insets(top: 0.10, left: 0.06, bottom: 0.22, right: 0.18))
+                                              safeArea: Insets(top: 0.10, left: 0.06, bottom: 0.22, right: shortsActionRail))
     /// X (Twitter): 1080 × 1080 at 30 fps, H.264 High at 16 Mbit/s, a key frame every second, BT.709 tags, at most
     /// 2 min 20 s (the standard account limit). The safe area keeps clear of the player's controls (bottom).
     public static let x = MGExportPreset(name: "x", width: 1080, height: 1080, fps: 30, codec: .h264, colorSpace: .rec709,

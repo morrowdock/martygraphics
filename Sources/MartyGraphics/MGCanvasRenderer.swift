@@ -241,21 +241,31 @@ public enum MGCanvasRenderer {
         drawLabels(ctx, theme, rect, labels, labelStyle, obstacles)
     }
 
+    static func drawExportScopeChip(_ ctx: GraphicsContext, input: MGRenderInput, scope: String, safe: CGRect) {
+        var scoped = input
+        scoped.scope = scope
+        var theme = input.theme
+        let size = input.viewport.size
+        let unit = MGTheme.boardUnit(fit: size)
+        theme.textScale = 2 * unit
+        _ = drawScopeChip(ctx, scoped, theme, size, unit, safeArea: safe)
+    }
+
     private static func drawScopeChip(_ ctx: GraphicsContext, _ input: MGRenderInput, _ theme: MGTheme,
-                                      _ size: CGSize, _ unit: CGFloat) -> CGRect? {
+                                      _ size: CGSize, _ unit: CGFloat, safeArea: CGRect? = nil) -> CGRect? {
         guard let style = theme.v2, let scope = input.scope ?? scopeText(input.scene), !scope.isEmpty else { return nil }
         let portrait = size.height > size.width
-        let safe = MGTheme.boardSafeArea(size: size, unit: unit)
+        let safe = safeArea ?? MGTheme.boardSafeArea(size: size, unit: unit)
         let left = safe.minX
         let top = safe.minY
         let font = boardFont(theme, size: 15, mono: true)
         let text = ctx.resolve(Text(verbatim: scope).font(font).foregroundColor(theme.ink))
-        let measureWidth: CGFloat = max(1, size.width - 2 * left - 16 * unit)
+        let measureWidth: CGFloat = max(1, safe.width - 16 * unit)
         let measureHeight: CGFloat = 60 * unit
         let measured = text.measure(in: CGSize(width: measureWidth, height: measureHeight))
         let width = (measured.width + 16 * unit).rounded(.up)
         let height = (measured.height + 12 * unit).rounded(.up)
-        let x = portrait ? left : max(left, size.width - left - width)
+        let x = portrait ? left : max(left, safe.maxX - width)
         let chip = CGRect(x: x.rounded(), y: top.rounded(), width: width, height: height)
         let pill = Path(roundedRect: chip, cornerRadius: height / 2)
         ctx.fill(pill, with: .color(style.surface))
