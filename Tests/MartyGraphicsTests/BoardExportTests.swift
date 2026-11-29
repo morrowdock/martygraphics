@@ -4,7 +4,7 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 import XCTest
-@testable import MartyGraphics
+@_spi(Experimental) @testable import MartyGraphics
 
 final class BoardExportTests: XCTestCase {
     func testDefaultHoldFollowsCaptionLength() throws {
