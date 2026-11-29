@@ -899,7 +899,7 @@
     },
     {
       "path": "PHASE-PLAN.md",
-      "sha256": "b0926b9ef70f0dcc31c1d6dc8b1e9e235f1c5c311826dbfddeeebdab4fe022bb"
+      "sha256": "f5c8b2a1f6bded426d65b03900b4f807aaacaa79c167630af8d99590c99a62ab"
     },
     {
       "path": "Package.swift",
@@ -1335,7 +1335,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLDrawItems.swift",
-      "sha256": "ef29dae7eb3dfaaffffd439f6f745f4f307276f7e5f1455883b29cd225a7b872"
+      "sha256": "3c59a7395d8e7800f1bfe7058961bfb757c7f1f96257f2ce31bc5ef353751dfb"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLExport.swift",

@@ -44,3 +44,17 @@ release is integrated. Compare finished exports across backends and refresh the 
 
 Gates: fixture and grammar parity, sampled frame comparisons, label collision and text-floor checks,
 deuteranopia and protanopia comparisons, Reduce Motion playback, and approval of hosted stills and clips.
+
+### Phase 5 follow-up · Shared composition and visual parity
+
+Move the full title, grid, readout and caption layout into a shared frame contract before migrating
+the remaining native, ML and web surfaces. The web prototype currently shares palette and label sizes.
+Visual parity also needs the same fonts, geometry, focus treatments and cross-renderer fixtures.
+Keep the before-and-after component and seven-hue overflow layouts with that composition work.
+
+Complete the old-focus fade and new-focus ring and wash animation with the shared choreography.
+The current native step scheduler stages camera, marks, strokes and focus. Validate the complete
+sequence frame by frame before applying it to export, so existing export timing stays intact.
+
+Audit status glyphs beside authored outcome text across the remaining surfaces once their layout can
+measure the combined label. Verify with matched phone and desktop snapshots and colour-blind checks.

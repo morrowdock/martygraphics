@@ -422,12 +422,16 @@ extension MLBoard {
                 let tint = approved ? color(.good) : modern != nil ? subtle : color(.warn)
                 arrow([start, CGPoint(x: start.x, y: branchY), CGPoint(x: to.midX, y: branchY), topOfTarget],
                       tint: tint)
-                text(approved ? "Approve" : "Reject", x: (start.x + to.midX) / 2, y: branchY - (10 + 14) / 1.5,
+                let decision = approved ? "Approve" : "Reject"
+                let glyph = approved ? "✓" : "✕"
+                let label = modern == nil ? decision : "\(glyph) \(decision)"
+                text(label, x: (start.x + to.midX) / 2, y: branchY - (10 + 14) / 1.5,
                      size: 28 / 1.5, maxWidth: width, color: tint, face: .heading)
             case (.review, .stop):
                 let tint = modern != nil ? subtle : color(.warn)
                 arrow([down, topOfTarget], tint: tint)
-                text("Reject", x: to.midX + 10 / 1.5, y: to.minY - 29, size: 28 / 1.5,
+                let label = modern == nil ? "Reject" : "✕ Reject"
+                text(label, x: to.midX + 10 / 1.5, y: to.minY - 29, size: 28 / 1.5,
                      maxWidth: 80, color: tint, face: .heading, alignment: .left)
             case (.revise, .plan):
                 let x = panel.minX + 6
