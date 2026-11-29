@@ -36,3 +36,5 @@ Each folder holds the document, `PROMPT.md` (the exact brief and the attempt lis
 text of every attempt), `check-strict.json`, `story.mp4`, `poster.jpg`, `hero.jpg`, `exploded.jpg` and one
 `step-<n>.jpg` for each step. The videos are re-encodes of the engine's files for size (H.264, fast start, every
 frame kept); the stills are the engine's PNG files as JPEG. No frame was edited.
+
+See [showcase artifacts](../../ARTIFACTS.md) for the archived media named in this area's provenance.

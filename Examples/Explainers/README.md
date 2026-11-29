@@ -46,5 +46,5 @@ The vision example includes a paper citation and labels the embedding width and 
 See [ML sample artwork](ML-ASSETS.md) for image provenance and licensing.
 
 To use the bundled sample typography, set `MARTY_ML_FONT_DIR` to the absolute path
-of `Examples/Explainers/MLFonts` before running `marty-ml-render`. The fonts and
-their SIL OFL 1.1 licenses live alongside the samples.
+of `Sources/MartyGraphics/Resources` before running `marty-ml-render`.
+The SIL OFL 1.1 licenses live in `Examples/Explainers/MLFonts`.

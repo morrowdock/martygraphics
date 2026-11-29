@@ -47,7 +47,7 @@
     },
     {
       "path": ".github/workflows/swiftpm-consumer.yml",
-      "sha256": "25b8372b929b7008e0d1dd849dabbb453f30be372b73ca467d0995eb3facdb2e"
+      "sha256": "7613b2369918e1f6cfd99cc36cdd1fff19eacf76475c2920f622d36e56bfb988"
     },
     {
       "path": ".gitignore",
@@ -78,20 +78,12 @@
       "sha256": "46ba5f18ee20ea529f21d96c0ef8637a8314c1a5cfb2aa84018bc8157cbeff41"
     },
     {
-      "path": "Examples/Explainers/MLFonts/BricolageGrotesque.ttf",
-      "sha256": "413e7357809ddd12fd80a96a8a396de0e401638d4acd3cb3e37532f0472ac682"
-    },
-    {
       "path": "Examples/Explainers/MLFonts/DMMono-OFL.txt",
       "sha256": "f5898de81851415b71431c1a8ea527c88a4e79caeb23936483428d2e911af40c"
     },
     {
-      "path": "Examples/Explainers/MLFonts/DMMono-Regular.ttf",
-      "sha256": "55b4c98f123daebb3ed27947ba47b2af00554fc6284d639a540bcef5e6258ad2"
-    },
-    {
       "path": "Examples/Explainers/README.md",
-      "sha256": "2672bc2161f9d80e411ded76c8bd21aaba7b3bf5ab394f1a563ce04714c3f8b3"
+      "sha256": "d8c056f5da7bbd99f9666ff88cd14282c2316150ef0a9f79b12edd087ab0ddbb"
     },
     {
       "path": "Examples/Explainers/gears-3d.explainer.json",
@@ -2642,12 +2634,20 @@
       "sha256": "c2191a09dab0102b2450be33786292983b1c6124b8c043ad29fa417f72eaac54"
     },
     {
+      "path": "docs/assets/annotations/README.md",
+      "sha256": "fe49cf012faaf806263c189eef4562fb0a96b725211f254b750b36939d3f1310"
+    },
+    {
       "path": "docs/assets/annotations/check-strict.json",
       "sha256": "c36577ad05f6ff280c0529ded54b63eacf6e4f89c86173f9ee957eacf705e720"
     },
     {
       "path": "docs/assets/annotations/provenance.json",
       "sha256": "004181d7a832919502abc7b79a9216a624476d33ead5a9131caadda5adbaf235"
+    },
+    {
+      "path": "docs/assets/cutaway/README.md",
+      "sha256": "1718406acbd90073f72104974fc1e8b0c4b09c4808ebff09f2e4d75cbfe96d51"
     },
     {
       "path": "docs/assets/cutaway/check-strict.json",
@@ -2667,7 +2667,7 @@
     },
     {
       "path": "docs/assets/drone-aviation/README.md",
-      "sha256": "fff3320c43c0118b8b23985649fdd50df3f2c62710f2e7b2d5aa010c51900895"
+      "sha256": "e84b4fb5b2e70fc197ef9809760ee4533996f8115b91a35e0e3b43e9b61f428f"
     },
     {
       "path": "docs/assets/drone-aviation/brushless-motor/PROMPT.md",
@@ -2754,8 +2754,16 @@
       "sha256": "129cda759420dba6b549c6f27a9bca0a569256aeca78175e74330d7164108d33"
     },
     {
+      "path": "docs/assets/explainer/README.md",
+      "sha256": "574dbdf888c050275aa73c6e215dd1e2dc78b06fcdb79608eefdbf08de4c0a40"
+    },
+    {
       "path": "docs/assets/explainer/provenance.json",
       "sha256": "64e3afa891a851ffee06b9015f6f6fd6b3c1760778e527f13f8b9dd42952908d"
+    },
+    {
+      "path": "docs/assets/from-a-prompt/robot-joint/README.md",
+      "sha256": "42bdccdf4922dd0bf2e040221b480fe541109e0541723ed265ab9d038d33afac"
     },
     {
       "path": "docs/assets/from-a-prompt/robot-joint/attempt-1-refused.json",
@@ -2782,6 +2790,10 @@
       "sha256": "57feeb1e64a515c68dffd29f02e142c4c30b911c903f2f8cf5804d23d428afae"
     },
     {
+      "path": "docs/assets/jet-suit-ai/README.md",
+      "sha256": "70b11a851f21879d9342234cc349e6f6dd604bb9df6d1fb7a18da7084256e8e8"
+    },
+    {
       "path": "docs/assets/jet-suit-ai/check-strict.json",
       "sha256": "d4e1a971ba056be1dcd5f9fed68901045a0e73bdf4fd60893991c9223f536920"
     },
@@ -2796,6 +2808,10 @@
     {
       "path": "docs/assets/jet-suit-ai/provenance.json",
       "sha256": "464ccfc7de141fc87053b85bc46e2c07b3cfab6eb87074e83353b4addbb5e45b"
+    },
+    {
+      "path": "docs/assets/jet-suit/README.md",
+      "sha256": "b0e0e07171fc33d3036fed79a6c0680ca295505f0bc708a8184ede7abff32668"
     },
     {
       "path": "docs/assets/jet-suit/SOURCES.md",
@@ -2814,6 +2830,10 @@
       "sha256": "4c97efbd4f9d05f24474c8e2a9d9ff3c990cbcafe46616fd9104f5a58076d388"
     },
     {
+      "path": "docs/assets/lessons/README.md",
+      "sha256": "4afa1b970e2ade90f12697dda8a5331a8e5fbd374ed35108346ad9799c799035"
+    },
+    {
       "path": "docs/assets/lessons/provenance.json",
       "sha256": "eac9e757198b96027bb97a5b84bd92152b03db3bb0d1a1728a07238e7d2e5724"
     },
@@ -2822,16 +2842,72 @@
       "sha256": "198789774ae852096b760614a875b589e209b399b46cd9a7e5e9ff2d5f24b1e1"
     },
     {
+      "path": "docs/assets/native/counts.png",
+      "sha256": "038c36f4dac36b1ec706ac444ed7f2ca8e33e65b7fc5b673fc9d5338e10af760"
+    },
+    {
+      "path": "docs/assets/native/function.png",
+      "sha256": "15cc6704e165d5ec87957779a1344c2c1996a205dacb36425df56392a0512193"
+    },
+    {
+      "path": "docs/assets/native/handoff.png",
+      "sha256": "5dff5608cb0cb5d6c484a7c936b7ff3d2dc14ced7338a07e2d9d28972380c505"
+    },
+    {
+      "path": "docs/assets/native/motion.gif",
+      "sha256": "7a49236530702ad0f1c8362412f40270e0b1a1aa7e584e371527d8c9dcd45407"
+    },
+    {
+      "path": "docs/assets/native/motion.png",
+      "sha256": "6003e2f39fa331dda333fbddb250bbbf52dbdef7865da6167fde05e270841587"
+    },
+    {
+      "path": "docs/assets/native/overview.png",
+      "sha256": "7037a0ba3e669451aca8eaba3d2f7ea425a78dff6f34cba74b7de78f3e0cbd61"
+    },
+    {
       "path": "docs/assets/native/provenance.json",
       "sha256": "dfda04a95549982a0265becd2e4de55201250af0e738dbc755c0789d7a339ae1"
+    },
+    {
+      "path": "docs/assets/native/shortest-path.gif",
+      "sha256": "f75f28eaee115f11e9af01434de5aa808d8a050b9e8fa5cbaa349e955a009d78"
+    },
+    {
+      "path": "docs/assets/native/shortest-path.png",
+      "sha256": "391e908f13862437c686f5df2de3d14b618e077f18fd704b32248cf1c14aa5c0"
+    },
+    {
+      "path": "docs/assets/native/tree.png",
+      "sha256": "bef0e77981a93703cf2a858c9a6d094d3ad369a459d686c658477abb425642a0"
+    },
+    {
+      "path": "docs/assets/native/two-pointers.gif",
+      "sha256": "6656030fdc95a84315d91335295da64be4b5db9f549efae1b16be4ceb93eec40"
+    },
+    {
+      "path": "docs/assets/native/two-pointers.png",
+      "sha256": "fd49b98adca443f687057bd7d1a21e2a69059ec1f8f3c0801d843b5c286a753f"
+    },
+    {
+      "path": "docs/assets/pathtrace/README.md",
+      "sha256": "e5e6e67d6a3667b9f16bc601cb8609e5646da7a77c68dc095341bd4919884a07"
     },
     {
       "path": "docs/assets/pathtrace/provenance.json",
       "sha256": "17552655c9f0a151b555f773045b725290b11f95f2886ca7d52a73e53d9b1b7f"
     },
     {
+      "path": "docs/assets/solid/README.md",
+      "sha256": "bdcdd75c37b14ca6d07b83f9e9ee5d7d7e7abfe9ac9c2f231fbc6c4e77b33925"
+    },
+    {
       "path": "docs/assets/solid/provenance.json",
       "sha256": "e918d44df72190419547eb8cbd05bb1935fa14a03cd21e4cda7233fb42e28eef"
+    },
+    {
+      "path": "docs/assets/turbofan/README.md",
+      "sha256": "fc9f9deaee9e63faa43b692d9b93ada66edb6ada90838cbb3209404fd42f1111"
     },
     {
       "path": "docs/assets/turbofan/provenance.json",
