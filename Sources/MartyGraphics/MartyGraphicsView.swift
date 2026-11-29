@@ -311,6 +311,9 @@ struct MGSceneHost: View {
     @State private var cameraFrom: MGCamera?
     @State private var cameraStart = Date.distantPast
     @State private var revealStart = Date.distantPast
+    /// When the board last changed step, for the focus choreography (`MGFocusMotion`), and the focus it left.
+    @State private var focusStart = Date.distantPast
+    @State private var leavingFocus: String?
     @State private var shownScene: MGScene?
     @State private var heldAt: Date?
     // Render gating: the frame loop runs only for real motion or a short transition on a visible board.
@@ -685,8 +688,10 @@ struct MGSceneHost: View {
         let before = Set(leaving.items.map(\.id))
         cameraFrom = scene.steps[step].camera ?? scene.camera; cameraStart = controller.presentationDate()
         motion.blend(from: leaving.frame(time: time(controller.presentationDate())), at: controller.presentationDate())
+        leavingFocus = scene.steps.indices.contains(step) ? scene.steps[step].focus : nil
         step = next; sliderState?.show(step: next)
         let now = controller.presentationDate()
+        focusStart = now
         let modern = theme.v2 != nil && teaching.transitionStyle == .bounded && !reduceMotion
         revealStart = modern ? now : .distantPast
         let entering = controller.timelineItems(scene, step: next).filter { !before.contains($0.id) }
@@ -707,6 +712,8 @@ struct MGSceneHost: View {
         let now = controller.presentationDate()
         let previous = shownScene
         revealStart = .distantPast
+        focusStart = .distantPast
+        leavingFocus = nil
         let plan = MGAdoption.plan(previous: animated ? previous?.items : nil, next: scene.items, transition: transition, step: step, drawsOn: drawsOn)
         if !drawsOn { appearStart.removeAll() }   // no draw-on left over from an earlier, interrupted transition
         if plan.blends, let previous {
@@ -798,10 +805,19 @@ struct MGSceneHost: View {
             }
         }
         let focusReady = reduceMotion || now.timeIntervalSince(revealStart) >= 37.0 / 30
-        let focus = focusReady && scene.steps.indices.contains(step) ? scene.steps[step].focus : nil
+        let stepFocus = scene.steps.indices.contains(step) ? scene.steps[step].focus : nil
+        // A v2 board with bounded motion runs the focus choreography (`MGFocusMotion`): the step's focus is known from
+        // the change on, and the motion says how far the dimming, the old ring and the new ring and wash have gone.
+        let choreographed = theme.v2 != nil && style == .bounded
+        let focusMotion = choreographed
+            ? Self.focusMotion(from: leavingFocus, to: stepFocus, elapsed: now.timeIntervalSince(focusStart), reduceMotion: reduceMotion)
+            : MGFocusMotion.settled
+        let focus = choreographed || focusReady ? stepFocus : nil
         var out = MGRenderInput(scene: scene, items: items, viewport: vp, theme: theme, appear: appear, focus: focus, time: t)
         out.opacity = opacity
         out.allowsFocus = focusReady
+        out.focusMotion = focusMotion
+        out.leavingFocus = choreographed && focusMotion.leaving > 0 ? leavingFocus : nil
         out.transitionStyle = style
         out.textFitSize = teaching.fitSize
         out.emphasis = teaching.emphasis.union(teaching.selection?.wrappedValue.map { [$0] } ?? [])
@@ -809,6 +825,13 @@ struct MGSceneHost: View {
         out.tableRows = teaching.tableRows
         out.tableCells = teaching.tableCells
         return out
+    }
+
+    /// The focus choreography `elapsed` seconds after a step change from focus `old` to `new`: settled when the focus
+    /// did not change (its ring stays), or once the board has not changed step (`elapsed` is then very large).
+    static func focusMotion(from old: String?, to new: String?, elapsed: Double, reduceMotion: Bool) -> MGFocusMotion {
+        guard old != new, elapsed < MGFocusMotion.settledAfter(reduceMotion: reduceMotion) else { return .settled }
+        return MGFocusMotion.at(elapsed, reduceMotion: reduceMotion)
     }
 
     private static func revealCameraProgress(_ elapsed: Double) -> Double? {

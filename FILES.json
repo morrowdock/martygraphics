@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "ae0d86764b3aefe2ebf4af43fb70e5feff497e2befcbef67e4fc1ae51fd0ab2d"
+      "sha256": "9f2277d5cfa80e92e188cdc64d96ef7036f120383243dacf356d1cc8684fe15c"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -971,7 +971,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "0d8aa221fa85655e03742a546ebffe1a1eb1dd3473f73a588b941d18539c26a9"
+      "sha256": "3020a6e50419b33cd32e458b9732d30ef0b69f8c2408354abd42558cfdf05497"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -1004,6 +1004,10 @@
     {
       "path": "Sources/MartyGraphics/MGFixtures.swift",
       "sha256": "f5cc5fc511a4390ad021f7c88ad28f0a07594f583192305a7070cbb81035a620"
+    },
+    {
+      "path": "Sources/MartyGraphics/MGFocusMotion.swift",
+      "sha256": "854cc1c69b4f26e6805a4a15eacef58a56719c5bf5e010ff5c0ceacc9b993cc9"
     },
     {
       "path": "Sources/MartyGraphics/MGFrameGrid.swift",
@@ -1155,7 +1159,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MartyGraphicsView.swift",
-      "sha256": "7377ebcbac269f6bd7ae7cc8f75ee296d65b69cc83f35094f4ff53b1bb055a83"
+      "sha256": "7f59270452a6e7396bcdb4b7e8f36bcf9df63d146d532da0e1c5d1663f74e06c"
     },
     {
       "path": "Sources/MartyGraphics/Resources/BricolageGrotesque-OFL.txt",
@@ -1483,7 +1487,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardTransitionTests.swift",
-      "sha256": "69e7ecc2274c29960732c1faaf3ec021848ef32776bd3a4829e61506c729c063"
+      "sha256": "e4b67925f79dba4dd26dd067d34090aa59e71ffeb5048ab269a2ecd9c5d721d6"
     },
     {
       "path": "Tests/MartyGraphicsTests/CaptionExportTests.swift",
@@ -1600,6 +1604,10 @@
     {
       "path": "Tests/MartyGraphicsTests/ExpressionTests.swift",
       "sha256": "3c990da878accd83b7a7785fb46ab569410fd74b38f4ebfc874fcacaadbf3fd8"
+    },
+    {
+      "path": "Tests/MartyGraphicsTests/FocusMotionTests.swift",
+      "sha256": "6dadda686e544f2e03a651ec95db60c97f91d540826be749d1511b830eb1af24"
     },
     {
       "path": "Tests/MartyGraphicsTests/FrameGridTests.swift",
@@ -4110,6 +4118,10 @@
       "sha256": "ec910d65980ab1a726d186ac7bae10c8d529774340d782d0b36f40abd45f6576"
     },
     {
+      "path": "tools/web-renderer/parity/focus-motion.json",
+      "sha256": "eb25246075f25289dd61c90e28111c5bf82dd5816f3f50976845311ab3ec3562"
+    },
+    {
       "path": "tools/web-renderer/parity/frame-grid.json",
       "sha256": "3845f08890d051913f85c45c3f674d19f0bf976ecacc97851ee75413ac4a9445"
     },
@@ -4166,6 +4178,10 @@
       "sha256": "d3991f9bbbcab34c1d8890ecf286551274f7d4107b56934a5b3aa51fdd29e677"
     },
     {
+      "path": "tools/web-renderer/src/focus-motion.ts",
+      "sha256": "64e311ba0726378a5ec1463232c21359f1f4c83089881786c5f50ef5e7f9e0bf"
+    },
+    {
       "path": "tools/web-renderer/src/format.ts",
       "sha256": "78989652ce04c75ca0f3b1e09a484bc3600ae355a86e05069ce464d9a9f87895"
     },
@@ -4187,7 +4203,7 @@
     },
     {
       "path": "tools/web-renderer/src/index.ts",
-      "sha256": "593b76d8482a55f657f48f4f03028203f45678cc288b92f112f44f7cb1701193"
+      "sha256": "f682ed5118700e524218ef01b8b17e7efbc6238517b559c9c6e2b7b6f01b4291"
     },
     {
       "path": "tools/web-renderer/src/json.ts",
@@ -4323,7 +4339,7 @@
     },
     {
       "path": "tools/web-renderer/test/design-v2.unit.test.mjs",
-      "sha256": "a6e31b9c520db373831e9c704f4f99d7f1b8e19bb6c9db9078abf763a2abd1bb"
+      "sha256": "4075ca785182c68dd8d9cacc758e6ca2689601ad6b87f6609c42929e2e9bb1e7"
     },
     {
       "path": "tools/web-renderer/test/engine.unit.test.mjs",

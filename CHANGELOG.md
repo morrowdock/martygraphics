@@ -3,6 +3,12 @@
 ## [Unreleased]
 
 ### Changed
+- **Visible default change:** the v2 focus follows the design's step choreography on bounded Studio and Paper boards
+  (`MGFocusMotion` and `MGBezierEasing`, SPI `Experimental`). From the step change the old ring fades out and the other
+  marks dim over 6 frames. From frame 37 the new ring draws on and its `highlightWash` fades in under the mark over
+  9 frames. With Reduce Motion one 6-frame crossfade reaches the same settled state. The Paper ring stays ink.
+  Exports draw the settled focus, now with its wash, and keep their timing. The web prototype ports the sequence
+  (`focusMotionAt`), checked against the frame table `tools/web-renderer/parity/focus-motion.json`.
 - **Visible default change:** design v2 glyphs are drawn shapes from one set (`MGGlyph`, SPI `Experimental`) at one
   stroke weight, never font characters. The 2D board scope chip shows its icon (half-filled circle, or a check in a
   circle for Solved) with the kind in Bricolage Grotesque and the detail in DM Mono `ink2`. The ML scope chip shows the

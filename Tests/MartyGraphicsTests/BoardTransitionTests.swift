@@ -329,13 +329,17 @@ final class BoardTransitionHostTests: XCTestCase {
             if reduced {
                 XCTAssertNil(frame.appear["arrow"])
                 XCTAssertEqual(frame.focus, "arrow")
+                XCTAssertEqual(frame.focusMotion, .settled)
             } else {
                 XCTAssertNotNil(frame.appear["arrow"])
-                XCTAssertNil(frame.focus)
+                // The focus is known from the step change; its treatment waits for the ring at f37 (`MGFocusMotion`).
+                XCTAssertEqual(frame.focus, "arrow")
+                XCTAssertEqual(frame.focusMotion.ring, 0)
                 XCTAssertEqual(MGSceneHost.liveItems(for: frame), Set(frame.items.map(\.id)))
                 rig.advance(8.0 / 30)
                 let focused = try rig.frame(size)
                 XCTAssertEqual(focused.focus, "arrow")
+                XCTAssertGreaterThan(focused.focusMotion.ring, 0)
                 XCTAssertEqual(MGSceneHost.liveItems(for: focused), Set(focused.items.map(\.id)))
                 let dot = try XCTUnwrap(focused.items.first { $0.id == "dot" })
                 XCTAssertLessThan(MGCanvasRenderer.focusOpacity(dot, focusID: focused.focus, theme: focused.theme), 1)

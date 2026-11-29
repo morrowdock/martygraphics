@@ -32,6 +32,11 @@ public struct MGRenderInput {
     public var scope: String? = nil
     /// The draw-on motion for bodies and nodes. Bounded pops settle exactly at their final size.
     public var transitionStyle: MGTransitionStyle = .bounded
+    /// Where the v2 focus choreography stands (`MGFocusMotion`): settled unless the live board is changing step, so
+    /// exports and snapshots draw the settled focus.
+    var focusMotion: MGFocusMotion = .settled
+    /// The focus of the step the board is leaving, whose ring fades out (`MGFocusMotion.leaving`).
+    var leavingFocus: String? = nil
     /// Selection uses the same resolved positions and viewport that are handed to the renderer.
     func hit(_ point: CGPoint, among selectable: Set<String>? = nil) -> MGItem? {
         MGLayout.hit(point, items: items, viewport: viewport, among: selectable)
@@ -143,13 +148,17 @@ public enum MGCanvasRenderer {
         }
         let focusID = highlight?.ref ?? input.focus
         let hasFocus = focusID.flatMap { byID[$0] } != nil
+        // The focus choreography: marks dim as `motion.dim` goes to 1; the ring, the wash and a focused vector's
+        // treatment start with the ring (`ringID`).
+        let motion: MGFocusMotion = theme.v2 == nil ? .settled : input.focusMotion
+        let ringID: String? = motion.ring > 0 ? focusID : nil
         let firstPlotID = orderedItems.first(where: { $0.kind == .plot })?.id
 
         let fan = vectorFan(input.items)
 
         for item in orderedItems {
             let transitionOpacity = min(1, max(0, input.opacity[item.id] ?? 1))
-            let fade = transitionOpacity * focusOpacity(item, focusID: hasFocus ? focusID : nil, theme: theme)
+            let fade = transitionOpacity * focusOpacity(item, focusID: hasFocus ? focusID : nil, theme: theme, progress: motion.dim)
             guard fade > 0.001 else { continue }
             let drawn = selection.draws(item.id)
             // The base layer skips everything else; the live layer still lays out a base item's label and obstacle.
@@ -157,6 +166,13 @@ public enum MGCanvasRenderer {
             var ctx = ctx
             if fade < 1 { ctx.opacity *= fade }
             if !drawn { ctx.clip(to: Path()) }
+            if drawn, item.id == ringID, let style = theme.v2, motion.wash > 0,
+               let shape = focusShape(item, input.items, vp, unit) {
+                // The focus wash, under the mark and inside its ring.
+                var wash = ctx
+                wash.opacity *= motion.wash
+                wash.fill(shape, with: .color(style.highlightWash))
+            }
             let p = ease(input.appear[item.id] ?? 1)
             let color = theme.color(item.color)
             // A selected/emphasised object's own label takes the emphasis colour (the object keeps its semantic colour),
@@ -181,12 +197,12 @@ public enum MGCanvasRenderer {
             case .line:
                 drawLine(ctx, item, vp, color, p)
             case .vector:
-                drawVector(ctx, item, vp, theme, color, p, unit, byID, focusID, fan, label)
+                drawVector(ctx, item, vp, theme, color, p, unit, byID, ringID, fan, label)
             case .axes:
                 drawAxes(ctx, item, vp, theme, color)
             case .plot:
                 let series = theme.v2 != nil && item.id == firstPlotID ? theme.color(.blue) : color
-                plot(ctx, item, vp, theme, series, p, unit: unit, focused: item.id == focusID)
+                plot(ctx, item, vp, theme, series, p, unit: unit, focused: item.id == ringID, motion: motion)
                 if let o = item.pts.first { label(item.label, at: vp.point(o + MGPoint(item.n("w") / 2, item.n("h"))), dir: CGVector(dx: 0, dy: -1)) }
                 let plotBounds = MGLayout.bounds(item, in: input.items, vp) ?? .null
                 let gap: CGFloat = theme.v2 == nil ? 0 : 12 * unit
@@ -252,7 +268,7 @@ public enum MGCanvasRenderer {
         // The base layer ends with the items: rings, markers, the focus ring and labels belong to the live layer.
         guard selection.drawsOverlays else { return }
 
-        drawOverlayMarks(ctx, input, vp, theme, unit, byID, focusID, &obstacles)
+        drawOverlayMarks(ctx, input, vp, theme, unit, byID, ringID, motion, &obstacles)
         drawLabels(ctx, theme, input.labelBounds ?? rect, labels, labelStyle, obstacles,
                    keepInside: input.labelBounds != nil)
     }
@@ -615,7 +631,7 @@ public enum MGCanvasRenderer {
 
     private static func drawOverlayMarks(_ ctx: GraphicsContext, _ input: MGRenderInput, _ vp: MGViewport,
                                          _ theme: MGTheme, _ unit: CGFloat, _ byID: [String: MGItem],
-                                         _ focusID: String?, _ obstacles: inout [CGRect]) {
+                                         _ focusID: String?, _ motion: MGFocusMotion, _ obstacles: inout [CGRect]) {
         // Emphasis rings, then numbered markers (object list ↔ board), drawn under labels.
         for id in input.emphasis.sorted() {
             guard let target = byID[id], let r = MGLayout.bounds(target, in: input.items, vp) else { continue }
@@ -643,14 +659,16 @@ public enum MGCanvasRenderer {
             ctx.stroke(disc, with: .color(ring), lineWidth: 1.5)
             ctx.draw(Text("\(n)").font(boardFont(theme, size: 11, weight: .bold, design: .rounded)).foregroundColor(theme.ink), at: c)
         }
-        // Focus ring (step focus), drawn under labels so text stays readable.
-        if let style = theme.v2, let id = focusID, let target = byID[id],
-           target.kind != .vector, target.kind != .plot,
-           let r = MGLayout.bounds(target, in: input.items, vp) {
-            let box = r.insetBy(dx: -10 * unit, dy: -10 * unit)
-            let shape = target.kind == .node || target.has("ball")
-                ? Path(ellipseIn: box) : Path(roundedRect: box, cornerRadius: 10 * unit)
-            drawFocusRing(ctx, shape, theme, style, unit: unit)
+        // Focus rings (step focus), drawn under labels so text stays readable: the old focus fades out while the new
+        // one draws on (`MGFocusMotion`).
+        if let style = theme.v2 {
+            if let old = input.leavingFocus, old != focusID, motion.leaving > 0, let target = byID[old],
+               let shape = focusShape(target, input.items, vp, unit) {
+                drawFocusRing(ctx, shape, theme, style, unit: unit, progress: motion.leaving)
+            }
+            if let id = focusID, let target = byID[id], let shape = focusShape(target, input.items, vp, unit) {
+                drawFocusRing(ctx, shape, theme, style, unit: unit, progress: motion.ring, drawsOn: motion.ringDrawsOn)
+            }
         } else if theme.v2 == nil, let f = input.focus, let target = byID[f], target.kind != .highlight, let r = MGLayout.bounds(target, in: input.items, vp) {
             let pulse = 0.35 + 0.35 * (0.5 + 0.5 * sin(input.time * 3.2))
             let box = r.insetBy(dx: -8, dy: -8)
@@ -705,14 +723,26 @@ public enum MGCanvasRenderer {
         max(1, theme.labelFloor, (theme.labelSize * theme.labelScale).rounded())
     }
 
-    static func focusOpacity(_ item: MGItem, focusID: String?, theme: MGTheme) -> Double {
+    /// The opacity of `item` while `focusID` is the focus: structure keeps full strength, every other mark goes to the
+    /// theme's `dim`, `progress` of the way (`MGFocusMotion.dim`; 1 when settled).
+    static func focusOpacity(_ item: MGItem, focusID: String?, theme: MGTheme, progress: Double = 1) -> Double {
         guard let style = theme.v2, let focusID, focusID != item.id else { return 1 }
         switch item.kind {
         case .axes, .incline, .line, .plot, .function, .field, .curve, .highlight, .text:
             return 1
         default:
-            return style.dim
+            let p: Double = min(1, max(0, progress))
+            return 1 - (1 - style.dim) * p
         }
+    }
+
+    /// The focus ring's path around `target`: 10 u outside its bounds, an ellipse for nodes and balls, else a rounded
+    /// rectangle. Nil for a vector or a plot, which show focus by their own treatment.
+    static func focusShape(_ target: MGItem, _ items: [MGItem], _ vp: MGViewport, _ unit: CGFloat) -> Path? {
+        guard target.kind != .vector, target.kind != .plot, let r = MGLayout.bounds(target, in: items, vp) else { return nil }
+        let box = r.insetBy(dx: -10 * unit, dy: -10 * unit)
+        if target.kind == .node || target.has("ball") { return Path(ellipseIn: box) }
+        return Path(roundedRect: box, cornerRadius: 10 * unit)
     }
 
     static func scopeText(_ scene: MGScene) -> String? {
@@ -852,21 +882,32 @@ public enum MGCanvasRenderer {
         }
     }
 
+    /// The focus ring: `heavy` in `highlightRing` (ink in Paper) over a 3 u `stage` casing. `progress` is the drawn
+    /// length when `drawsOn` (tail to tip, round caps), else the ring's opacity.
     private static func drawFocusRing(_ ctx: GraphicsContext, _ path: Path, _ theme: MGTheme,
-                                      _ style: MGTheme.V2, unit: CGFloat) {
-        let casing = (MGTheme.V2.heavy + 6) * unit
-        if theme.transparentCasing {
-            var clear = ctx
-            clear.blendMode = .destinationOut
-            clear.stroke(path, with: .color(.white), lineWidth: casing)
-        } else {
-            ctx.stroke(path, with: .color(theme.backgroundTop), lineWidth: casing)
+                                      _ style: MGTheme.V2, unit: CGFloat, progress: Double = 1, drawsOn: Bool = false) {
+        guard progress > 0 else { return }
+        var ring = ctx
+        var shape = path
+        if drawsOn, progress < 1 {
+            shape = path.trimmedPath(from: 0, to: CGFloat(progress))
+        } else if progress < 1 {
+            ring.opacity *= progress
         }
-        ctx.stroke(path, with: .color(style.highlightRing), lineWidth: MGTheme.V2.heavy * unit)
+        let casing = StrokeStyle(lineWidth: (MGTheme.V2.heavy + 6) * unit, lineCap: .round, lineJoin: .round)
+        if theme.transparentCasing {
+            var clear = ring
+            clear.blendMode = .destinationOut
+            clear.stroke(shape, with: .color(.white), style: casing)
+        } else {
+            ring.stroke(shape, with: .color(theme.backgroundTop), style: casing)
+        }
+        let heavy = StrokeStyle(lineWidth: MGTheme.V2.heavy * unit, lineCap: .round, lineJoin: .round)
+        ring.stroke(shape, with: .color(style.highlightRing), style: heavy)
     }
 
     static func plot(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme, _ color: Color,
-                     _ p: Double, unit: CGFloat, focused: Bool) {
+                     _ p: Double, unit: CGFloat, focused: Bool, motion: MGFocusMotion = .settled) {
         guard let o = item.pts.first else { return }
         let w = item.n("w"), h = item.n("h")
         let lineWidth: CGFloat = theme.v2 != nil ? 2.8 * unit : 2.8
@@ -905,7 +946,7 @@ public enum MGCanvasRenderer {
                     let radius = 10 * unit
                     let ring = Path(ellipseIn: CGRect(x: point.x - radius, y: point.y - radius,
                                                       width: 2 * radius, height: 2 * radius))
-                    drawFocusRing(ctx, ring, theme, style, unit: unit)
+                    drawFocusRing(ctx, ring, theme, style, unit: unit, progress: motion.ring, drawsOn: motion.ringDrawsOn)
                 }
             }
         }

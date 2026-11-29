@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Design v2 parity with the Swift renderer: the shared frame grid (parity/frame-grid.json, also read by
-// FrameGridTests.swift) and the glyph set (parity/glyphs.json, also read by GlyphTests.swift).
+// FrameGridTests.swift), the glyph set (parity/glyphs.json, GlyphTests.swift) and the focus choreography
+// (parity/focus-motion.json, FocusMotionTests.swift).
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -13,6 +14,7 @@ import {
 import {
   glyphShape, glyphSpokenName, glyphStrokeWidth, scopeIcon, scopeParts, statusGlyphGap, statusGlyphSize,
 } from "../dist/glyphs.js";
+import { focusMotionAt } from "../dist/focus-motion.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const parity = (name) => JSON.parse(fs.readFileSync(path.join(here, "..", "parity", name), "utf8"));
@@ -49,4 +51,17 @@ test("glyph set matches the shared fixture", () => {
   for (const [size, d] of fx.statusGap) assert.equal(statusGlyphGap(size), d, `gap ${size}`);
   for (const [scope, kind, detail] of fx.scopeParts) assert.deepEqual(scopeParts(scope), { kind, detail }, scope);
   for (const [kind, icon] of fx.scopeIcon) assert.equal(scopeIcon(kind), icon, kind);
+});
+
+test("focus choreography matches the Swift frame table", () => {
+  const table = parity("focus-motion.json");
+  for (const [rows, reduced] of [[table.full, false], [table.reduced, true]]) {
+    assert.ok(rows.length > 0);
+    for (const row of rows) {
+      const m = focusMotionAt(row.frame / 30, reduced);
+      const name = `f${row.frame} reduced ${reduced}`;
+      for (const key of ["ring", "wash", "dim", "leaving"]) assert.ok(Math.abs(m[key] - row[key]) < 1e-9, `${name} ${key}`);
+      assert.equal(m.ringDrawsOn, row.ringDrawsOn, name);
+    }
+  }
 });

@@ -15,6 +15,7 @@ export { loadScene, prepareFrame, resolveStep } from "./frame.js";
 export { draw } from "./renderer.js";
 export { frameFormat, frameSafeArea, frameType, frameUnit, readoutHeight, readoutLayers, scopeChipHeight } from "./frame-grid.js";
 export { drawGlyph, glyphShape, glyphSpokenName, glyphStrokeWidth, scopeIcon, scopeParts } from "./glyphs.js";
+export { EASING, SETTLED as settledFocus, bezierAt, focusMotionAt } from "./focus-motion.js";
 export { board as boardTheme } from "./theme.js";
 export { knownPacks } from "./templates.js";
 export { COLOR_ROLES, KINDS } from "./model.js";
