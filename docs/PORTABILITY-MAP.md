@@ -237,7 +237,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphics/MG3DView.swift` | AppKit/UIKit | AppKit, SceneKit, SwiftUI, UIKit, simd | UIKit | CoreGraphics: `CGFloat`, `CGPoint`; SceneKit: `SCNBillboardConstraint`, `SCNBox`, `SCNCamera` +18; simd: `simd_float3`, `simd_length`, `simd_normalize` +1; AppKit/UIKit: `NSBezierPath`, `NSColor`, `NSViewRepresentable` +3 |
 | `Sources/MartyGraphics/MGArrowGeometry.swift` | CoreGraphics | CoreGraphics, Foundation | — | CoreGraphics: `CGFloat`, `CGPoint` |
 | `Sources/MartyGraphics/MGAudioGraph.swift` | Foundation-only | Foundation | — | — |
-| `Sources/MartyGraphics/MGBoardExport.swift` | SwiftUI | CoreGraphics, CoreText, SwiftUI | — | CoreGraphics: `CGFloat`, `CGImage`, `CGPoint` +2; SwiftUI: `Canvas`, `Font`, `GraphicsContext`; CoreText: `CTFont`, `CTFontCreateWithName`, `CTTypesetterCreateWithAttributedString` +2 |
+| `Sources/MartyGraphics/MGBoardExport.swift` | SwiftUI | CoreGraphics, CoreText, SwiftUI | — | CoreGraphics: `CGFloat`, `CGImage`, `CGPoint` +2; SwiftUI: `Canvas`, `Font`, `GraphicsContext`; CoreText: `CTFont`, `CTFontCopyFontDescriptor`, `CTFontCreateWithFontDescriptor` +8 |
 | `Sources/MartyGraphics/MGCanvasLayers.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGCanvasRenderer.swift` | SwiftUI | CoreText, SwiftUI | — | CoreGraphics: `CGFloat`, `CGPoint`, `CGRect` +2; SwiftUI: `Color`, `Font`, `Gradient` +2; CoreText: `CTFontCopyPostScriptName`, `CTFontCreateWithFontDescriptor`, `CTFontDescriptor` +2 |
 | `Sources/MartyGraphics/MGCaptionExport.swift` | Foundation-only | Foundation | — | — |

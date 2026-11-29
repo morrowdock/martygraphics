@@ -410,14 +410,15 @@ live-board layer check, the hosted transition tests, the closing-key check and e
 `MGBoardExport(scene:preset:framesPerStep:burnCaptions:)` exports the scene's checked walkthrough. The
 preset supplies the destination size and rate. Set `preset.width` and `preset.height` before creating the
 export to use exact output dimensions. Invalid encoder dimensions are refused. Pass one frame count per step
-to keep an explicit schedule. The default is three seconds per step. The movie and WebVTT share the same
+to keep an explicit schedule. The default is 45 frames or enough frames for 2.5 words per second, whichever is longer. The movie and WebVTT share the same
 start-inclusive, end-exclusive frame ranges. WebVTT timestamps use the spoken-caption exporter's
 millisecond rounding.
 
 Shorts burn the step caption bar by default. Set `burnCaptions: false` or use `--no-captions` to hide the bar.
 Use `--captions` to add it to an X or lesson export. Both modes write the WebVTT and a UTF-8 text alternative
 including the title, checked scope when available, narration, and the visible board descriptions. An explicit
-size that cannot fit the caption bar at the type floor produces a layout error when captions are enabled.
+size scales caption type with the short side. Very small explicit sizes can fall below the recommended pixel floor.
+The burned caption shows at most three lines in portrait and two in square or landscape. WebVTT retains the full text.
 
 ```sh
 swift run --package-path Examples/Showcase marty-showcase --export-board \

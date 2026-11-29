@@ -7,6 +7,30 @@ import XCTest
 @testable import MartyGraphics
 
 final class BoardExportTests: XCTestCase {
+    func testDefaultHoldFollowsCaptionLength() throws {
+        let words = Array(repeating: "sample", count: 30).joined(separator: " ")
+        let source = """
+        {"v":1,"world":{"w":12,"h":8},"items":[{"id":"v","k":"text","at":[6,4],"text":"Measured value"}],
+        "steps":[{"say":"\(words)"},{"say":"Done."}]}
+        """
+        let scene = try MGParser.scene(data: Data(source.utf8)).get()
+        let export = try MGBoardExport(scene: scene, preset: .shorts)
+        XCTAssertEqual(export.stepFrames, [0..<360, 360..<405])
+        XCTAssertTrue(export.webVTT.contains(words))
+        let lines = try export.layout().lines[0]
+        XCTAssertEqual(lines.count, 3)
+        XCTAssertTrue(lines.last?.hasSuffix("…") == true)
+    }
+
+    @MainActor func testAlphaBoardCornerIsTransparent() throws {
+        for preset in [MGExportPreset.shortsAlpha, .lessonAlpha] {
+            let export = try MGBoardExport(scene: scene(), preset: preset)
+            let image = try export.frame(0)
+            let corner = try pixels(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            XCTAssertEqual(corner.last, 0, preset.name)
+        }
+    }
+
     private func scene() throws -> MGScene {
         let source = """
         {"v":1,"title":"Checked sample","world":{"w":12,"h":8},"items":[
@@ -63,7 +87,7 @@ final class BoardExportTests: XCTestCase {
             let off = try MGBoardExport(scene: scene, preset: preset, framesPerStep: [31, 14], burnCaptions: false)
             XCTAssertEqual(on.webVTT, off.webVTT)
             let layout = try on.layout()
-            XCTAssertEqual(layout.board, try off.layout().board)
+            XCTAssertGreaterThan(try off.layout().board.maxY, layout.board.maxY)
             XCTAssertGreaterThanOrEqual(layout.bar.minY - layout.board.maxY, 25 * layout.unit)
             if preset.name == "shorts" { XCTAssertGreaterThan(layout.lines[0].count, 1) }
             let safe = preset.safeRect
@@ -72,7 +96,7 @@ final class BoardExportTests: XCTestCase {
             XCTAssertTrue(topAlignedSafe.contains(layout.bar.insetBy(dx: -layout.unit, dy: -layout.unit)))
 
             let enabled = try on.frame(30)
-            let disabled = try off.frame(30)
+            let disabled = try off.frame(30, layout: layout, theme: .studio)
             XCTAssertEqual(enabled.width, preset.width)
             XCTAssertEqual(enabled.height, preset.height)
             let boardAndGap = CGRect(x: 0, y: 0, width: preset.width, height: Int(layout.bar.minY) - 2)
@@ -86,7 +110,7 @@ final class BoardExportTests: XCTestCase {
             let next = try on.frame(31)
             XCTAssertNotEqual(try pixels(next, in: bar), enabledCaption, "The caption changes on the first frame of the next step")
             try save(enabled, name: "\(preset.name)-captions-on")
-            try save(disabled, name: "\(preset.name)-captions-off")
+            try save(off.frame(30), name: "\(preset.name)-captions-off")
         }
     }
 

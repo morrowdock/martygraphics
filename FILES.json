@@ -51,7 +51,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "fcffa7165e67a7896781efb4789451617290872ebb815fe7d444b17b40a98660"
+      "sha256": "de2ff0d42bd6c75e50b420d29e38de21dbd5dadf13935ad7df77e429f65ee8fd"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -903,7 +903,7 @@
     },
     {
       "path": "PHASE-PLAN.md",
-      "sha256": "5362ccd66c65ac362c58146963576e653b377d199930055c7465e4fc8d80f416"
+      "sha256": "b0926b9ef70f0dcc31c1d6dc8b1e9e235f1c5c311826dbfddeeebdab4fe022bb"
     },
     {
       "path": "Package.swift",
@@ -967,7 +967,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGBoardExport.swift",
-      "sha256": "9daba1e23d743483a6098b9002ad35c240fefb075e863b90b49aed3fff866f91"
+      "sha256": "b5afd46f11560f4f5b306aba03b0e0166fbff9da3ea47e68f4592fe5854a16b5"
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasLayers.swift",
@@ -975,7 +975,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "046fc4901719ac2f8b8db4ae80fb4b17b4a27181246efe265afbb6606b6d49df"
+      "sha256": "8d48d4a54f578ec860e90323823ce2af0c6ebb298fe5595b97f655850052768e"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -1115,7 +1115,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGTheme.swift",
-      "sha256": "0e4cc1c6af393cc6c8c8b5a0577c7c3150cb7657c2b6d6ae2aecc67d37a32d62"
+      "sha256": "6858ebd0c7b7fddeda7e0400940dc9aa73dcadf14f8bf3be58e86369e99a6edf"
     },
     {
       "path": "Sources/MartyGraphics/MGTimeline.swift",
@@ -1463,7 +1463,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardExportTests.swift",
-      "sha256": "a1c84b63b8aa731fae66faaade68887fa4cc3d19a12e228c75e2b51b60a6f8a0"
+      "sha256": "ff7fc20fa1140e97f3349a975b7230775d805848d54a045cbb205dc2f2efc6d1"
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardTransitionTests.swift",
@@ -2515,7 +2515,7 @@
     },
     {
       "path": "docs/ENGINE.md",
-      "sha256": "04b253ad7fafc21ec9f45a8e3d0f26ac4acc872f00333f2a9373c7e53db1694c"
+      "sha256": "5d3132e7c0caf8bc2955670a584b9d2d54cba877d52dc78c4cd386fa7b284de3"
     },
     {
       "path": "docs/EXPLAINER.md",
@@ -2563,7 +2563,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "a58a53180c10ce9f1ed3840d7febc8d162583b0c39decb50a2f34a7ab99578d4"
+      "sha256": "b390d33fc9264093ba9a060ead0dc1a8866e065418f0607a4f89809ecb6ef680"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",

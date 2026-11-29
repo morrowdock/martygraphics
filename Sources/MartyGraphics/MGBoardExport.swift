@@ -19,7 +19,12 @@ public struct MGBoardExport {
                 burnCaptions: Bool? = nil) throws {
         guard !scene.is3D, scene.layer2d == nil, preset.problems.isEmpty else { throw MGError("board.export.input") }
         let count = max(1, scene.steps.count)
-        let durations = framesPerStep ?? Array(repeating: 3 * preset.fps, count: count)
+        let defaults = scene.steps.map { step in
+            let words = step.say.split(whereSeparator: \.isWhitespace).count
+            let spokenFrames = Double(words) * Double(preset.fps) / 2.5
+            return max(45, Int(spokenFrames.rounded(.up)))
+        }
+        let durations = framesPerStep ?? (defaults.isEmpty ? [45] : defaults)
         guard durations.count == count, durations.allSatisfy({ (1...86_400).contains($0) }) else {
             throw MGError("board.export.stepFrames")
         }
@@ -75,29 +80,33 @@ public struct MGBoardExport {
 
     func layout() throws -> Layout {
         let size = CGSize(width: preset.width, height: preset.height)
-        let unit = MGTheme.boardUnit(fit: size)
+        let unit = min(size.width, size.height) / 1080
         let standard = MGTheme.boardSafeArea(size: size, unit: unit)
         let platform = preset.safeRect
         let platformTop = size.height - platform.maxY
         let platformRect = CGRect(x: platform.minX, y: platformTop, width: platform.width, height: platform.height)
         let safe = standard.intersection(platformRect).insetBy(dx: unit, dy: unit)
         let full = CGRect(origin: .zero, size: size)
-        guard !scene.steps.isEmpty else {
+        guard burnCaptions, !scene.steps.isEmpty else {
             return Layout(size: size, board: full, bar: .zero, unit: unit, lines: [], lineHeight: 0)
         }
 
-        let fontSize: CGFloat = (32 * unit).rounded(.up)
-        let font = CTFontCreateWithName(MGCanvasRenderer.boardFonts.display as CFString, fontSize, nil)
+        let fontSize: CGFloat = (40 * unit).rounded(.up)
+        let baseFont = CTFontCreateWithName(MGCanvasRenderer.boardFonts.display as CFString, fontSize, nil)
+        let descriptor = CTFontCopyFontDescriptor(baseFont)
+        let axes = [NSNumber(value: 0x77676874): NSNumber(value: 500)]
+        let attributes = [kCTFontVariationAttribute as String: axes] as CFDictionary
+        let medium = CTFontDescriptorCreateCopyWithAttributes(descriptor, attributes)
+        let font = CTFontCreateWithFontDescriptor(medium, fontSize, nil)
         let lineHeight: CGFloat = ceil(fontSize * 1.25)
         let portrait = size.height > size.width
-        let badgeWidth: CGFloat = portrait ? 0 : 230 * unit
+        let badgeWidth: CGFloat = portrait ? 0 : 264 * unit
         // Leave room for small differences between Core Text advances and SwiftUI glyph overhang.
         let captionWidth: CGFloat = safe.width - badgeWidth - 60 * unit
         if captionWidth < fontSize || safe.height <= 0 {
-            guard !burnCaptions else { throw MGError("board.export.captionLayout") }
-            return Layout(size: size, board: full, bar: .zero, unit: unit, lines: [], lineHeight: lineHeight)
+            throw MGError("board.export.captionLayout")
         }
-        let lines = scene.steps.map { Self.wrap($0.say, font: font, width: captionWidth) }
+        let lines = scene.steps.map { Self.wrap($0.say, font: font, width: captionWidth, limit: portrait ? 3 : 2) }
         let longest = lines.map(\.count).max() ?? 0
         let badgeHeight: CGFloat = portrait ? 56 * unit : 0
         let textHeight: CGFloat = CGFloat(longest) * lineHeight
@@ -106,26 +115,35 @@ public struct MGBoardExport {
         let boardHeight: CGFloat = floor(bar.minY - 25 * unit)
         let chipRoom: CGFloat = (portrait ? 220 : 64) * unit + 96 * unit
         guard bar.height <= safe.height, boardHeight >= chipRoom else {
-            guard !burnCaptions else { throw MGError("board.export.captionLayout") }
-            return Layout(size: size, board: full, bar: .zero, unit: unit, lines: [], lineHeight: lineHeight)
+            throw MGError("board.export.captionLayout")
         }
         let board = CGRect(x: 0, y: 0, width: size.width, height: boardHeight)
         return Layout(size: size, board: board, bar: bar, unit: unit, lines: lines, lineHeight: lineHeight)
     }
 
-    private static func wrap(_ text: String, font: CTFont, width: CGFloat) -> [String] {
+    private static func wrap(_ text: String, font: CTFont, width: CGFloat, limit: Int) -> [String] {
         let key = NSAttributedString.Key(kCTFontAttributeName as String)
         let attributed = NSAttributedString(string: text, attributes: [key: font])
         let string = text as NSString
         let typesetter = CTTypesetterCreateWithAttributedString(attributed)
         var lines: [String] = []
         var start = 0
-        while start < string.length {
+        while start < string.length, lines.count < limit {
             let count = CTTypesetterSuggestLineBreak(typesetter, start, Double(width))
             let length = count > 0 ? count : string.rangeOfComposedCharacterSequence(at: start).length
             let line = string.substring(with: NSRange(location: start, length: length))
-            lines.append(line.trimmingCharacters(in: .whitespacesAndNewlines))
             start += length
+            var visible = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            if lines.count == limit - 1, start < string.length {
+                while !visible.isEmpty {
+                    let marked = NSAttributedString(string: visible + "…", attributes: [key: font])
+                    let advance = CTLineGetTypographicBounds(CTLineCreateWithAttributedString(marked), nil, nil, nil)
+                    if advance <= Double(width) { break }
+                    visible.removeLast()
+                }
+                visible += "…"
+            }
+            lines.append(visible)
         }
         return lines
     }
@@ -144,6 +162,7 @@ public struct MGBoardExport {
         var input = MGRenderInput(scene: scene, items: visible, viewport: viewport, theme: theme,
                                   focus: current?.focus, time: time)
         input.scope = scope
+        input.drawsBackground = preset.alpha == .none
         input.textFitSize = layout.size
         let renderInput = input
         let canvas = Canvas { context, _ in
@@ -172,9 +191,9 @@ public struct MGBoardExport {
         let left = rect.minX + 28 * unit
         let top = rect.minY + 28 * unit
         let portrait = layout.size.height > layout.size.width
-        let mono = Font.custom(MGCanvasRenderer.boardFonts.mono, fixedSize: ceil(24 * unit))
-        let font = Font.custom(MGCanvasRenderer.boardFonts.display, fixedSize: ceil(32 * unit))
-        let pill = CGRect(x: left, y: top, width: 116 * unit, height: 36 * unit)
+        let mono = Font.custom(MGCanvasRenderer.boardFonts.mono, fixedSize: ceil((layout.size.width > layout.size.height ? 30 : 28) * unit))
+        let font = Font.custom(MGCanvasRenderer.boardFonts.display, fixedSize: ceil(40 * unit)).weight(.medium)
+        let pill = CGRect(x: left, y: top, width: 152 * unit, height: 40 * unit)
         context.fill(Path(roundedRect: pill, cornerRadius: 18 * unit), with: .color(theme.ink))
         let current = Text(verbatim: "\(step + 1)").foregroundColor(theme.backgroundTop)
         let total = Text(verbatim: "/\(stepFrames.count)").foregroundColor(theme.backgroundTop.opacity(0.60))
@@ -192,13 +211,13 @@ public struct MGBoardExport {
                 context.fill(Path(roundedRect: box, cornerRadius: 2 * unit), with: .color(color))
             }
         }
-        let wordmark = Text("MartyGraphics").font(mono).foregroundColor(theme.subtleInk)
+        let wordmark = Text("MartyGraphics").font(mono).foregroundColor(style?.ink3 ?? theme.subtleInk)
         if portrait {
             context.draw(wordmark, at: CGPoint(x: rect.maxX - 28 * unit, y: pill.midY), anchor: .trailing)
         } else {
             context.draw(wordmark, at: CGPoint(x: left, y: top + 48 * unit), anchor: .topLeading)
         }
-        let x: CGFloat = left + (portrait ? 0 : 230 * unit)
+        let x: CGFloat = left + (portrait ? 0 : 264 * unit)
         let y: CGFloat = top + (portrait ? 56 * unit : 0)
         for (index, line) in layout.lines[step].enumerated() {
             let point = CGPoint(x: x, y: y + CGFloat(index) * layout.lineHeight)

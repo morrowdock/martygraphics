@@ -32,7 +32,7 @@ floor. Reuse the existing spoken caption export and verify WebVTT uses exact ste
 alternatives composed from title, checked scope, captions and displayed values.
 
 Gates: preset and override tests, unchanged explicit layout and timing, frame and cue boundary checks,
-caption-off renders, phone-size review in all three formats and checks for sound-off and reduced-motion use.
+caption-off renders and sound-off timing checks. Phone-size review and reduced-motion verification move to Phase 5.
 
 ## Phase 5 · Shared frame and renderer parity
 

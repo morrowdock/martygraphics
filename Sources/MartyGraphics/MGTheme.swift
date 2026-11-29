@@ -58,6 +58,7 @@ public struct MGTheme: Sendable {
     @_spi(Experimental) public struct V2: Sendable {
         public let surface: Color
         public let rule: Color
+        let ink3: Color
         public let objectFill: Color
         public let dim: Double
         static let regular: CGFloat = 4
@@ -69,7 +70,7 @@ public struct MGTheme: Sendable {
 
     static func modern(stage: UInt32, surface: UInt32, surface2: UInt32, line: UInt32, rule: UInt32,
                        objectFill: UInt32, dim: Double, ink: UInt32,
-                       secondary: UInt32, muted: UInt32, focus: UInt32, ring: UInt32, wash: UInt32,
+                       secondary: UInt32, ink3: UInt32, muted: UInt32, focus: UInt32, ring: UInt32, wash: UInt32,
                        hues: [UInt32]) -> MGTheme {
         let roles: [[MGColorRole]] = [
             [.accent, .normal, .potential, .blue], [.friction, .warn, .orange],
@@ -83,21 +84,21 @@ public struct MGTheme: Sendable {
         let background = hex(stage)
         return MGTheme(backgroundTop: background, backgroundBottom: background, grid: hex(line),
                        ink: hex(ink), subtleInk: hex(secondary), labelFill: hex(surface2), palette: palette,
-                       v2: V2(surface: hex(surface), rule: hex(rule), objectFill: hex(objectFill), dim: dim,
+                       v2: V2(surface: hex(surface), rule: hex(rule), ink3: hex(ink3), objectFill: hex(objectFill), dim: dim,
                               highlight: hex(focus), highlightRing: hex(ring), highlightWash: hex(wash)))
     }
 
     public static let studio = modern(
         stage: 0x0B0C10, surface: 0x15171C, surface2: 0x1E2128, line: 0x2B2F38, rule: 0x6B7180,
         objectFill: 0x24354E, dim: 0.42,
-        ink: 0xF4EFEA, secondary: 0xB9B2AC, muted: 0x5B606C,
+        ink: 0xF4EFEA, secondary: 0xB9B2AC, ink3: 0x918C89, muted: 0x5B606C,
         focus: 0xFFBE2E, ring: 0xFFBE2E, wash: 0x483C20,
         hues: [0x5A9FFF, 0xEA8402, 0x12D6D6, 0xE25BB0, 0x5FE87C, 0x9665E7, 0xE24947])
 
     public static let paper = modern(
         stage: 0xF5F1EC, surface: 0xFFFDFA, surface2: 0xECE6DF, line: 0xDCD4CB, rule: 0x857B73,
         objectFill: 0xDEE9F6, dim: 0.38,
-        ink: 0x1B1716, secondary: 0x544B47, muted: 0xA39A92,
+        ink: 0x1B1716, secondary: 0x544B47, ink3: 0x6B615C, muted: 0xA39A92,
         focus: 0xF5B400, ring: 0x1B1716, wash: 0xFBDE91,
         hues: [0x1170E0, 0xCC7200, 0x009494, 0x9A0A70, 0x006E29, 0x632BAB, 0xC2272D])
 

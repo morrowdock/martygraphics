@@ -9,6 +9,7 @@ public struct MGRenderInput {
     public var viewport: MGViewport
     /// Reference pane size for typography when the viewport is cropped during a slide.
     var textFitSize: CGSize? = nil
+    var drawsBackground = true
     public var theme: MGTheme = .studio
     /// Draw-on progress per item id, 0...1. Missing means fully drawn.
     public var appear: [String: Double] = [:]
@@ -118,9 +119,9 @@ public enum MGCanvasRenderer {
         if theme.v2 != nil { theme.textScale = 2 * unit }
         // Board.
         let rect = CGRect(origin: .zero, size: size)
-        if selection.drawsBoard, theme.v2 != nil {
+        if selection.drawsBoard, input.drawsBackground, theme.v2 != nil {
             ctx.fill(Path(rect), with: .color(theme.backgroundTop))
-        } else if selection.drawsBoard {
+        } else if selection.drawsBoard, input.drawsBackground {
             ctx.fill(Path(roundedRect: rect, cornerRadius: 0),
                      with: .linearGradient(Gradient(colors: [theme.backgroundTop, theme.backgroundBottom]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
             if !input.scene.is3D { grid(ctx, vp, input.scene, theme) }
