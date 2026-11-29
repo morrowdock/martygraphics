@@ -12,7 +12,7 @@ export type { Outcome } from "./validator.js";
 export { itemsAtStep, frame, firstShown, spring, cycle } from "./timeline.js";
 export { Viewport, bounds, place, textSize, shaftStart } from "./layout.js";
 export { loadScene, prepareFrame, resolveStep } from "./frame.js";
-export { draw } from "./renderer.js";
+export { draw, focusOpacity } from "./renderer.js";
 export { frameFormat, frameSafeArea, frameType, frameUnit, readoutHeight, readoutLayers, scopeChipHeight } from "./frame-grid.js";
 export { drawGlyph, glyphShape, glyphSpokenName, glyphStrokeWidth, scopeIcon, scopeParts } from "./glyphs.js";
 export { EASING, SETTLED as settledFocus, bezierAt, focusMotionAt } from "./focus-motion.js";

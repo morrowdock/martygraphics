@@ -15,6 +15,8 @@ import {
   glyphShape, glyphSpokenName, glyphStrokeWidth, scopeIcon, scopeParts, statusGlyphGap, statusGlyphSize,
 } from "../dist/glyphs.js";
 import { focusMotionAt } from "../dist/focus-motion.js";
+import { focusOpacity } from "../dist/renderer.js";
+import { board, paper, studio } from "../dist/theme.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const parity = (name) => JSON.parse(fs.readFileSync(path.join(here, "..", "parity", name), "utf8"));
@@ -64,4 +66,18 @@ test("focus choreography matches the Swift frame table", () => {
       assert.equal(m.ringDrawsOn, row.ringDrawsOn, name);
     }
   }
+});
+
+test("focus dimming and ring colours follow the Swift board", () => {
+  const dot = { id: "dot", kind: "body", flags: new Set(), pts: [], num: {}, list: [] };
+  const axes = { ...dot, id: "ax", kind: "axes" };
+  assert.equal(focusOpacity(dot, "other", studio, 0), 1);
+  assert.equal(focusOpacity(dot, "other", studio), studio.dim);
+  assert.equal(focusOpacity(dot, "other", paper, 0.5), 1 - (1 - paper.dim) / 2);
+  assert.equal(focusOpacity(axes, "other", studio), 1);
+  assert.equal(focusOpacity(dot, "dot", studio), 1);
+  assert.equal(focusOpacity(dot, "other", board), 1);
+  assert.deepEqual(paper.ring, paper.ink);
+  assert.notDeepEqual(paper.ring, paper.focus);
+  assert.deepEqual(studio.ring, studio.focus);
 });

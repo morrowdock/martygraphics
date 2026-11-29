@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Changed
+- Web prototype (opt-in Studio and Paper themes): the v2 focus now matches the Swift board. Non-structural marks dim,
+  the focus gets an 8 u ring 10 u out over a stage casing with its wash under the mark, and the ring follows
+  `focusMotion` with no pulse. The Paper ring is ink. Emphasis draws as an ink outline. `tools/tests/test_design_v2_parity.py`
+  checks that `theme.ts` uses the Swift Studio and Paper tokens.
 - **Visible default change:** the v2 focus follows the design's step choreography on bounded Studio and Paper boards
   (`MGFocusMotion` and `MGBezierEasing`, SPI `Experimental`). From the step change the old ring fades out and the other
   marks dim over 6 frames. From frame 37 the new ring draws on and its `highlightWash` fades in under the mark over

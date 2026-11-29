@@ -13,6 +13,7 @@ import {
 } from "./layout.js";
 import { MGLimits } from "./limits.js";
 import { type MGItem, type MGKind, type MGPoint, type MGScene, P, add, isEmptyTable, lerp, n, polar, sub } from "./model.js";
+import { type FocusMotion, SETTLED } from "./focus-motion.js";
 import { type RGBA, type Theme, board, color as roleColor, css, opacity } from "./theme.js";
 import { spring } from "./timeline.js";
 
@@ -31,6 +32,48 @@ export interface RenderInput {
   time: number;
   tableRows?: Record<string, Set<number>>;
   tableCells?: Record<string, Set<number>>;
+  /** v2 focus choreography (`focusMotionAt`); settled when missing, as a still frame draws it. */
+  focusMotion?: FocusMotion;
+  /** The focus of the step being left, whose ring fades out. */
+  leavingFocus?: string;
+}
+
+/** Swift `MGCanvasRenderer.focusOpacity`: structure keeps full strength, other marks go to `dim`, `progress` of the way. */
+export function focusOpacity(item: MGItem, focusID: string | undefined, theme: Theme, progress = 1): number {
+  if (theme.dim === undefined || focusID === undefined || focusID === item.id) return 1;
+  switch (item.kind) {
+    case "axes": case "incline": case "line": case "plot": case "highlight": case "text":
+      return 1;
+    default:
+      return 1 - (1 - theme.dim) * Math.min(1, Math.max(0, progress));
+  }
+}
+
+/** Swift `MGCanvasRenderer.focusShape`: 10 u outside the bounds, an ellipse for nodes and balls; none for vectors and plots. */
+function focusShape(target: MGItem, items: MGItem[], vp: Viewport, unit: number): { path: Path2D; box: Rect; round: boolean } | null {
+  if (target.kind === "vector" || target.kind === "plot") return null;
+  const r = bounds(target, items, vp);
+  if (!r) return null;
+  const box = inset(r, -10 * unit, -10 * unit)!;
+  const round = target.kind === "node" || target.flags.has("ball");
+  return { path: round ? ellipse(box) : roundedRect(box, 10 * unit), box, round };
+}
+
+/** Swift `drawFocusRing`: `heavy` (8 u) in the ring colour over a (8 + 6) u stage casing; drawn on tail to tip or faded. */
+function focusRing(ctx: CanvasRenderingContext2D, shape: { path: Path2D; box: Rect; round: boolean }, theme: Theme, unit: number,
+                   progress: number, drawsOn: boolean): void {
+  if (!(progress > 0) || !theme.ring) return;
+  const { box } = shape;
+  const radius = Math.min(10 * unit, box.w / 2, box.h / 2);
+  const length = shape.round
+    ? Math.PI * (3 * (box.w + box.h) / 2 - Math.sqrt((3 * box.w + box.h) * (box.w + 3 * box.h)) / 2)
+    : 2 * (box.w + box.h) - 8 * radius + 2 * Math.PI * radius;
+  const dash = drawsOn && progress < 1 ? [length * progress, length] : undefined;
+  ctx.save();
+  if (!drawsOn && progress < 1) ctx.globalAlpha *= progress;
+  stroke(ctx, shape.path, css(theme.backgroundTop), { width: (8 + 6) * unit, cap: "round", join: "round", dash });
+  stroke(ctx, shape.path, css(theme.ring), { width: 8 * unit, cap: "round", join: "round", dash });
+  ctx.restore();
 }
 
 const LAYER: Record<MGKind, number> = {
@@ -67,6 +110,7 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
   const appear = input.appear ?? {};
   const emphasis = input.emphasis ?? new Set<string>();
   const markers = input.markers ?? {};
+  const motion = modern ? input.focusMotion ?? SETTLED : SETTLED;
   setPixelGrid(dpr);
 
   // Board.
@@ -97,16 +141,33 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
     .sort((a, b) => (LAYER[a.item.kind] ?? 0) - (LAYER[b.item.kind] ?? 0) || a.index - b.index)
     .map((e) => e.item);
 
+  // v2 focus (Swift parity): marks dim as `motion.dim` goes to 1; the ring, the wash and a focused vector start with
+  // the ring.
+  const focusID = modern && input.focus !== undefined && byID.has(input.focus) ? input.focus : undefined;
+  const ringID = motion.ring > 0 ? focusID : undefined;
+  const baseAlpha = ctx.globalAlpha;
   for (const item of sorted) {
+    const fade = modern ? focusOpacity(item, focusID, theme, motion.dim) : 1;
+    if (!(fade > 0.001)) continue;
+    ctx.globalAlpha = baseAlpha * fade;
+    if (modern && item.id === ringID && theme.wash && motion.wash > 0) {
+      const shape = focusShape(item, input.items, vp, unit);
+      if (shape) {
+        ctx.save();
+        ctx.globalAlpha *= motion.wash;
+        fill(ctx, shape.path, css(theme.wash));
+        ctx.restore();
+      }
+    }
     const p = ease(appear[item.id] ?? 1);
     const color = roleColor(theme, item.color);
-    const labelColor = emphasis.has(item.id) ? roleColor(theme, "yellow") : color;
+    const labelColor = !modern && emphasis.has(item.id) ? roleColor(theme, "yellow") : color;
     const label = (text: string | undefined, anchor: Pt, dir: { dx: number; dy: number }, alpha = 1) => {
-      if (!text || !(alpha > 0.01)) return;
+      if (!text || !(alpha * fade > 0.01)) return;
       const s = layoutText(ctx, text, labelType, 400);
       const id = `${item.id}#${labels.length}`;
       labels.push({ id, anchor, direction: dir, size: { width: s.width + 14, height: s.height + 8 } });
-      labelStyle.set(id, { text, color: labelColor, alpha });
+      labelStyle.set(id, { text, color: labelColor, alpha: alpha * fade });
     };
 
     switch (item.kind) {
@@ -198,10 +259,8 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
         const shift = fan.get(item.id);
         if (shift !== undefined) start = { x: start.x - dy * shift, y: start.y + dx * shift };
         const tip = { x: start.x + dx * len, y: start.y + dy * len };
-        const focused = modern && input.focus === item.id;
-        const strokeColor = focused ? theme.focus! : color;
-        const faded = modern && !focused && byID.get(input.focus ?? "")?.kind === "vector";
-        const ink = faded ? opacity(strokeColor, theme.dim ?? 1) : strokeColor;
+        const focused = modern && ringID === item.id;
+        const ink = focused ? theme.focus! : color;
         const dashed = item.flags.has("dashed");
         const width = modern ? (focused ? 8 : 4) * unit : dashed ? 2 : 3.2;
         arrow(ctx, dpr, start, tip, ink, dashed, width, !modern);
@@ -385,12 +444,20 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
     }
   }
 
+  ctx.globalAlpha = baseAlpha;
   // Emphasis rings, then numbered markers (object list ↔ board), drawn under labels.
   for (const id of [...emphasis].sort()) {
     const target = byID.get(id);
     const r = target ? bounds(target, input.items, vp) : null;
     if (!r) continue;
     const box = inset(r, -9, -9)!;
+    if (modern) {
+      // Swift v2: an ink outline over a stage casing; the focused item shows its focus ring instead.
+      if (id === ringID) continue;
+      stroke(ctx, roundedRect(box, 10), css(theme.backgroundTop), { width: 5 });
+      stroke(ctx, roundedRect(box, 10), css(theme.ink), { width: 2 });
+      continue;
+    }
     const glow = roleColor(theme, "yellow");
     layer(ctx, dpr, (l) => stroke(l, roundedRect(box, 10), css(opacity(glow, 0.9)), { width: 2.5 }), { shadow: { color: opacity(glow, 0.9), radius: 10 } });
   }
@@ -406,8 +473,16 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
     stroke(ctx, disc, css(ring), { width: 1.5 });
     drawText(ctx, String(num), { size: 11, weight: "bold", design: "rounded" }, theme.ink, c);
   }
-  // Focus ring (step focus), drawn under labels so text stays readable.
-  if (input.focus !== undefined) {
+  // Focus rings (step focus), drawn under labels so text stays readable. v2: the old ring fades out while the new one
+  // draws on (Swift `drawOverlayMarks`).
+  if (modern) {
+    const old = input.leavingFocus !== undefined && input.leavingFocus !== ringID ? byID.get(input.leavingFocus) : undefined;
+    const oldShape = old && motion.leaving > 0 ? focusShape(old, input.items, vp, unit) : null;
+    if (oldShape) focusRing(ctx, oldShape, theme, unit, motion.leaving, false);
+    const target = ringID !== undefined ? byID.get(ringID) : undefined;
+    const shape = target ? focusShape(target, input.items, vp, unit) : null;
+    if (shape) focusRing(ctx, shape, theme, unit, motion.ring, motion.ringDrawsOn);
+  } else if (input.focus !== undefined) {
     const target = byID.get(input.focus);
     const r = target && target.kind !== "highlight" ? bounds(target, input.items, vp) : null;
     if (r && !(modern && target?.kind === "vector")) {

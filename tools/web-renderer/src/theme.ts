@@ -30,6 +30,9 @@ export interface Theme {
   palette: Record<MGColorRole, RGBA>;
   focus?: RGBA;
   dim?: number;
+  /** v2 only: the focus ring (`highlightRing`; ink in Paper) and the wash under the focused mark (`highlightWash`). */
+  ring?: RGBA;
+  wash?: RGBA;
 }
 
 export const board: Theme = {
@@ -53,7 +56,7 @@ export function color(theme: Theme, role: MGColorRole): RGBA {
 }
 
 function modern(stage: number, ink: number, secondary: number, surface: number,
-                focus: number, dim: number, hues: number[], muted: number): Theme {
+                focus: number, dim: number, hues: number[], muted: number, ring: number, wash: number): Theme {
   const roles: MGColorRole[][] = [
     ["accent", "normal", "potential", "blue"], ["friction", "warn", "orange"],
     ["tension", "teal"], ["accel", "energy"], ["velocity", "kinetic", "good", "green"],
@@ -63,11 +66,11 @@ function modern(stage: number, ink: number, secondary: number, surface: number,
   roles.forEach((group, index) => group.forEach((role) => { palette[role] = hex(hues[index]); }));
   return {
     ...board, backgroundTop: hex(stage), backgroundBottom: hex(stage), ink: hex(ink),
-    subtleInk: hex(secondary), labelFill: hex(surface), palette, focus: hex(focus), dim,
+    subtleInk: hex(secondary), labelFill: hex(surface), palette, focus: hex(focus), dim, ring: hex(ring), wash: hex(wash),
   };
 }
 
 export const studio = modern(0x0b0c10, 0xf4efea, 0xb9b2ac, 0x1e2128, 0xffbe2e, 0.60,
-  [0x5a9fff, 0xea8402, 0x12d6d6, 0xe25bb0, 0x5fe87c, 0x9665e7, 0xe24947], 0x5b606c);
+  [0x5a9fff, 0xea8402, 0x12d6d6, 0xe25bb0, 0x5fe87c, 0x9665e7, 0xe24947], 0x5b606c, 0xffbe2e, 0x483c20);
 export const paper = modern(0xf5f1ec, 0x1b1716, 0x544b47, 0xece6df, 0xf5b400, 0.60,
-  [0x1170e0, 0xcc7200, 0x009494, 0x9a0a70, 0x006e29, 0x632bab, 0xc2272d], 0xa39a92);
+  [0x1170e0, 0xcc7200, 0x009494, 0x9a0a70, 0x006e29, 0x632bab, 0xc2272d], 0xa39a92, 0x1b1716, 0xfbde91);

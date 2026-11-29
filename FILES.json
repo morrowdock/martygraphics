@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "9f2277d5cfa80e92e188cdc64d96ef7036f120383243dacf356d1cc8684fe15c"
+      "sha256": "2e955ae50013e5aa1a6d4563d3aaa990489deeb18edb41c1d054d7103db2f07a"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -4050,6 +4050,10 @@
       "sha256": "79102d63b85423560f9b24f6adb79776b9d5eb67c280780fe3722679aed44779"
     },
     {
+      "path": "tools/tests/test_design_v2_parity.py",
+      "sha256": "862bff2d8b3eb6c5d26e2ed822ca264f1162c8581c546fbbcd43f1cb292c82bd"
+    },
+    {
       "path": "tools/tests/test_mg_expr.py",
       "sha256": "43cc75cae754bba0a0f8e9f37fe704eaf72a17f8b026951eb798260fe15631ef"
     },
@@ -4203,7 +4207,7 @@
     },
     {
       "path": "tools/web-renderer/src/index.ts",
-      "sha256": "f682ed5118700e524218ef01b8b17e7efbc6238517b559c9c6e2b7b6f01b4291"
+      "sha256": "f64d0dcd20fe7dee8cfee90765cf62cc10af17b630358e09de0c250af41d288f"
     },
     {
       "path": "tools/web-renderer/src/json.ts",
@@ -4243,7 +4247,7 @@
     },
     {
       "path": "tools/web-renderer/src/renderer.ts",
-      "sha256": "da293b336b52f0788cefc37929dd02bead51ebb45945d1d5deb9f37418ee46c1"
+      "sha256": "192d205ef56c7cca896fe8f31f4fe07522cb5488f7d11d6e19afe01dca80ca60"
     },
     {
       "path": "tools/web-renderer/src/templates-core.ts",
@@ -4255,7 +4259,7 @@
     },
     {
       "path": "tools/web-renderer/src/theme.ts",
-      "sha256": "25ec2632d5ba9d7f564bfc9a33ea6f0182175cb43faca4b25031395384d18860"
+      "sha256": "5ce722bbd2a58d629caf8138fefae0c70cfb7cdb81159e551117fbc7b9350c38"
     },
     {
       "path": "tools/web-renderer/src/timeline.ts",
@@ -4338,8 +4342,12 @@
       "sha256": "7fea18ba9cf9500d1973ffebe036aee54812f02c6043e5473c6017e2d6aa026b"
     },
     {
+      "path": "tools/web-renderer/test/design-v2.render.test.mjs",
+      "sha256": "fbfd7c197b1012b52dc215ce5816a5c41298d4f7ccf09479f2ecd88c34ceb383"
+    },
+    {
       "path": "tools/web-renderer/test/design-v2.unit.test.mjs",
-      "sha256": "4075ca785182c68dd8d9cacc758e6ca2689601ad6b87f6609c42929e2e9bb1e7"
+      "sha256": "568502f8a28e30f6c0444c85048f96f9e6c71ebd95f557e80c35788cd6485c5b"
     },
     {
       "path": "tools/web-renderer/test/engine.unit.test.mjs",
