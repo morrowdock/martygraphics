@@ -154,13 +154,13 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 
 | Module | Public declarations | Name platform types | Name `Any` |
 | --- | ---: | ---: | ---: |
-| MartyGraphics | 2896 | 90 | 10 |
+| MartyGraphics | 2898 | 90 | 10 |
 | MartyGraphicsMLKit | 34 | 2 | 0 |
 | MartyGraphicsPathTracer | 158 | 59 | 0 |
 
 #### MartyGraphics: public scopes with matching signatures
 
-392 scope/file pairs scanned, of which 31 match.
+393 scope/file pairs scanned, of which 31 match.
 
 | Type (scope) | File | Public decls | Platform tokens | Untyped |
 | --- | --- | ---: | --- | --- |

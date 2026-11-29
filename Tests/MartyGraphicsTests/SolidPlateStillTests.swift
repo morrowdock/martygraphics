@@ -15,17 +15,17 @@ final class SolidPlateStillTests: XCTestCase {
         let width: Int, height: Int
         let bytes: [UInt8]
         init?(_ image: CGImage) {
-            width = image.width; height = image.height
-            var data = [UInt8](repeating: 0, count: width * height * 4)
+            let w = image.width, h = image.height
+            var data = [UInt8](repeating: 0, count: w * h * 4)
             guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
             let drawn: Bool = data.withUnsafeMutableBytes { raw -> Bool in
-                guard let ctx = CGContext(data: raw.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                guard let ctx = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                           space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
-                ctx.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
+                ctx.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h)))
                 return true
             }
             guard drawn else { return nil }
-            bytes = data
+            width = w; height = h; bytes = data
         }
         /// sRGB 0...1 at pixel (x, y), origin top-left.
         func rgb(_ x: Double, _ y: Double) -> [Double] {
@@ -49,6 +49,26 @@ final class SolidPlateStillTests: XCTestCase {
         guard CGImageDestinationFinalize(d) else { throw NSError(domain: "png", code: 2) }
     }
 
+    /// A label that cannot be anchored is never drawn: `draw` refuses the whole composition and says why. Needs no
+    /// Metal device (the render is a blank image).
+    func testDrawRefusesACompositionWithAnUnanchoredLabel() throws {
+        let doc = try SolidPlateFixture.document()
+        var specs = SolidPlateFixture.labels(doc)
+        specs.append(MGPlateLabelSpec(id: "ghost", text: "Nothing here", parts: ["no-such-part"]))
+        let c = MGSolidPlateStill.compose(document: doc, theme: .paper, width: 1920, height: 1080, title: SolidPlateFixture.title,
+                                          scope: SolidPlateFixture.scope(doc), readout: SolidPlateFixture.readout(doc), labels: specs)
+        XCTAssertFalse(c.report.ok)
+        XCTAssertFalse(c.labels.contains { $0.id == "ghost" })
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let blank = try XCTUnwrap(CGContext(data: nil, width: 1920, height: 1080, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage())
+        XCTAssertThrowsError(try MGSolidPlateStill.draw(c, render: blank)) { error in
+            let refusal = error as? MGSolidPlateStill.Refusal
+            XCTAssertEqual(refusal?.failures, c.report.failures)
+            XCTAssertTrue(refusal?.failures.contains("placed 4 of 5 labels") == true, "\(String(describing: refusal))")
+        }
+    }
+
     func testGearboxPlateStillsPassTheirChecksAndDrawWhereTheyAreLaidOut() throws {
         let destination = ProcessInfo.processInfo.environment["MG_SOLID_PLATE_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true) }
         if let destination { try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true) }
@@ -70,7 +90,7 @@ final class SolidPlateStillTests: XCTestCase {
                                + "occluded \(c.report.occluded.count), off part \(c.report.offPart.count), plated \(c.report.plated.count), "
                                + "rays \(c.report.rays), anchors \(parts)")
                 guard let raw = MGSolidPlateStill.render(c, document: doc) else { continue }
-                let still = try XCTUnwrap(MGSolidPlateStill.draw(c, render: raw), id)
+                let still = try MGSolidPlateStill.draw(c, render: raw)
                 rendered += 1
                 XCTAssertEqual(still.width, Int(s.width), id)
                 XCTAssertEqual(still.height, Int(s.height), id)

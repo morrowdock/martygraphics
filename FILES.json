@@ -39,7 +39,7 @@
     },
     {
       "path": ".github/workflows/design-review.yml",
-      "sha256": "05f9d74425fcf5d62b520b2d2aa292ee0178b20929822928083858af64ccf664"
+      "sha256": "676ba5ad7fbdf23aff3af5ab179c2a65d8a77233e41e8a21f6e82e662f840d5f"
     },
     {
       "path": ".github/workflows/showcase.yml",
@@ -1271,11 +1271,11 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPlate.swift",
-      "sha256": "a355f59b81bf5ca0068cb658bfb8d5b4a0e88ae9595a77101aaa3ebe8bcf1235"
+      "sha256": "b02805cf8287e8b9ae9ce6d456ea6c8831a60423241bd02a2c919cb720601bb2"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPlateStill.swift",
-      "sha256": "10b34e4c6a19fb57a2d03bd696b1dcfe67b678e3ab59fe57fbcdf9502a11a0b5"
+      "sha256": "fe2df9287513128856d7de1222df6e33db8abc119eaf27357cb801d1ed0404e3"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPoses.swift",
@@ -1803,11 +1803,11 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidPlateLayoutTests.swift",
-      "sha256": "ee3325a734dd652e9affc0b32ca7f0b3ddd600040973d7a9643fd9aa07fbb370"
+      "sha256": "cbe091720b5e5990ab69f4670418d441a11027c9a6f25562de9e332f7d9ee2bb"
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidPlateStillTests.swift",
-      "sha256": "03c93e44184954e55e26e5f5833e934dcc3fe1dc16b5e3774a77c011afc0084f"
+      "sha256": "e6ef5a207247cb0068bf2b0face630c3421f6aa76ebe04fdd83e4f3276008f11"
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidReasonCatalogTests.swift",
@@ -2579,7 +2579,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "4e5a9c528b17f773362f2638ac90e770c5a01f3c6c270db4acdd505e7c80b7c5"
+      "sha256": "a22a80b3fcb0a72a504fd460d787d105c000826f40c3ffc85edb24985673d7e3"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -2627,7 +2627,7 @@
     },
     {
       "path": "docs/VISUAL-STYLE.md",
-      "sha256": "5690a24953281e70ba7b04e9edc8e50e224db6b2b9b5dc9d0e7db57dcad37923"
+      "sha256": "130d107d1aba0b3e31c6e577ad62924ae79ebf64c090ea572f3ea2f1444b22a2"
     },
     {
       "path": "docs/assets/STUDIO-RERENDER.md",

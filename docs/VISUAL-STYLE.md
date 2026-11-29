@@ -62,6 +62,10 @@ checks, and a still is accepted only when all of them pass:
 - the subject fills at least 55 % of the plate height;
 - nothing enters the scope chip's 24 u keep-out or leaves the safe area, and no text is under the type floor.
 
+A label with no anchor that passes is not placed; the report names it. `MGSolidPlateStill.draw` throws
+`MGSolidPlateStill.Refusal`, with the failed checks, for any composition whose report does not pass, so nothing
+unchecked is drawn.
+
 The hosted **Design v2 review stills** workflow renders the robot-joint gearbox in both themes at 9:16, 16:9 and 1:1,
 with the check results, plus the Classic hero at the same sizes.
 

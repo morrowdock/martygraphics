@@ -84,12 +84,21 @@ import CoreText
         return r.render(width: w, height: h, clip: c.window)
     }
 
-    /// Draws a composition over its render: the frame, the plate, the chrome, the labels and the readout.
-    public static func draw(_ c: MGSolidPlateComposition, render: CGImage) -> CGImage? {
+    /// Why `draw` drew nothing: the composition's failed checks (`MGSolidPlateReport.failures`), or `context` when no
+    /// bitmap could be made.
+    public struct Refusal: Error, Equatable, Sendable {
+        public var failures: [String]
+    }
+
+    /// Draws a composition over its render: the frame, the plate, the chrome, the labels and the readout. Only a
+    /// composition whose every check passed is drawn; otherwise this throws `Refusal` with the failed checks, so an
+    /// unchecked anchor, leader or label never reaches pixels.
+    public static func draw(_ c: MGSolidPlateComposition, render: CGImage) throws -> CGImage {
+        guard c.report.ok else { throw Refusal(failures: c.report.failures) }
         let w = Int(c.frame.width.rounded()), h = Int(c.frame.height.rounded())
         guard w > 0, h > 0, let space = CGColorSpace(name: CGColorSpace.sRGB),
               let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { throw Refusal(failures: ["context"]) }
         let full = CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h))
         let frame = c.theme.palette
         let plate = MGPlatePalette.studio
@@ -120,7 +129,8 @@ import CoreText
         if let r = c.readout, let box = fr.readout {
             drawReadout(ctx, r, box, fr, fr.readoutInPlate ? plate : frame)
         }
-        return ctx.makeImage()
+        guard let image = ctx.makeImage() else { throw Refusal(failures: ["context"]) }
+        return image
     }
 
     /// Draws `line` with its left end at `x` and its baseline centred in the band `top ..< top + height`.

@@ -568,12 +568,13 @@ struct MGPlateAnchors {
         return surface
     }
 
-    /// The first of `ordered` (at most 64 tried) that passes the exact test, else the first.
-    mutating func first(_ ordered: [MGVec2], _ part: String) -> MGVec2 {
+    /// The first of `ordered` (at most 64 tried) that passes the exact test; nil when none does. There is no fallback:
+    /// a label with no passing anchor is not placed, and the report names it.
+    mutating func first(_ ordered: [MGVec2], _ part: String) -> MGVec2? {
         for p in ordered.prefix(64) {
             if exact(p, part) != nil { return p }
         }
-        return ordered[0]
+        return nil
     }
 
     /// Sets each label's surface point; returns the ids of labels whose anchor fails the exact test.
@@ -659,7 +660,10 @@ extension MGSolidPlateLayout {
         } else {
             labels = rowLabels(placing, fr, inner, measure) { search.first($0, $1) }
         }
-        let offPart: [String] = search.attach(&labels)
+        // Labels whose part had candidates but no anchor passing the exact test are named, not guessed.
+        let placed = Set(labels.map(\.id))
+        let unanchored: [String] = placing.map(\.spec.id).filter { !placed.contains($0) }
+        let offPart: [String] = unanchored + search.attach(&labels)
         let report = check(&labels, fr, search.map, doc: doc, view: f.view, camera: f.camera, params: params, requested: specs.count,
                            offPart: offPart)
         return MGSolidPlateComposition(frame: fr, theme: theme, title: title, scope: scope, readout: readout, view: f.view, params: params,
@@ -712,7 +716,7 @@ extension MGSolidPlateLayout {
     /// Landscape: labels in a column on each side of the plate, each column in the vertical order of its
     /// anchors (so leaders keep the anchors' order and do not cross), with one horizontal run into the text.
     static func columnLabels(_ picks: [Placing], _ fr: MGSolidPlateFrame, _ inner: MGAnnotationRect,
-                             _ measure: MGPlateMeasure, _ first: ([MGVec2], String) -> MGVec2) -> [MGPlateLabel] {
+                             _ measure: MGPlateMeasure, _ first: ([MGVec2], String) -> MGVec2?) -> [MGPlateLabel] {
         let byX = picks.sorted { $0.centroid.x < $1.centroid.x || ($0.centroid.x == $1.centroid.x && $0.spec.id < $1.spec.id) }
         let leftCount = (byX.count + 1) / 2
         let left = column(.right, Array(byX.prefix(leftCount)), fr, inner, measure, first)
@@ -721,7 +725,7 @@ extension MGSolidPlateLayout {
     }
 
     /// The anchor of a column label: the usable point nearest the column (outermost), ties to the part's middle height.
-    static func columnAnchor(_ g: Placing, _ side: MGPlateLabel.Align, _ first: ([MGVec2], String) -> MGVec2) -> MGVec2 {
+    static func columnAnchor(_ g: Placing, _ side: MGPlateLabel.Align, _ first: ([MGVec2], String) -> MGVec2?) -> MGVec2? {
         let sorted = g.anchors.sorted { a, b in
             let da: Double = side == .right ? a.x : -a.x
             let db: Double = side == .right ? b.x : -b.x
@@ -749,14 +753,20 @@ extension MGSolidPlateLayout {
 
     /// One column. `side` is the text alignment: `.right` for the left column (text ends at its inner edge), `.left`
     /// for the right column.
-    static func column(_ side: MGPlateLabel.Align, _ group: [Placing], _ fr: MGSolidPlateFrame, _ inner: MGAnnotationRect,
-                       _ measure: MGPlateMeasure, _ first: ([MGVec2], String) -> MGVec2) -> [MGPlateLabel] {
-        guard !group.isEmpty else { return [] }
+    static func column(_ side: MGPlateLabel.Align, _ all: [Placing], _ fr: MGSolidPlateFrame, _ inner: MGAnnotationRect,
+                       _ measure: MGPlateMeasure, _ first: ([MGVec2], String) -> MGVec2?) -> [MGPlateLabel] {
+        // Only labels with a passing anchor are placed.
+        var found: [(Placing, MGVec2)] = []
+        for g in all {
+            if let a = columnAnchor(g, side, first) { found.append((g, a)) }
+        }
+        guard !found.isEmpty else { return [] }
+        let group: [Placing] = found.map { $0.0 }
+        let chosen: [MGVec2] = found.map { $0.1 }
         let u = fr.unit, t = fr.type
         let widths: [Double] = group.map { blockWidth($0.spec, t, measure) }
         let columnWidth: Double = widths.max() ?? 0
         let edge: Double = side == .right ? inner.x + columnWidth : inner.maxX - columnWidth
-        let chosen: [MGVec2] = group.map { columnAnchor($0, side, first) }
         let order: [Int] = group.indices.sorted { chosen[$0].y < chosen[$1].y || (chosen[$0].y == chosen[$1].y && $0 < $1) }
         // Text blocks level with their anchors where possible, 24 u apart, inside the plate padding (and above the
         // readout on the readout's side).
@@ -787,7 +797,7 @@ extension MGSolidPlateLayout {
     /// Portrait and square: labels in a row at the top and a row at the bottom of the plate, left and right; a vertical
     /// run from the text to the anchor's height, then a horizontal run to the anchor.
     static func rowLabels(_ picks: [Placing], _ fr: MGSolidPlateFrame, _ inner: MGAnnotationRect,
-                          _ measure: MGPlateMeasure, _ first: ([MGVec2], String) -> MGVec2) -> [MGPlateLabel] {
+                          _ measure: MGPlateMeasure, _ first: ([MGVec2], String) -> MGVec2?) -> [MGPlateLabel] {
         let byY = picks.sorted { $0.centroid.y < $1.centroid.y || ($0.centroid.y == $1.centroid.y && $0.spec.id < $1.spec.id) }
         let topCount = (byY.count + 1) / 2
         var out: [MGPlateLabel] = []
@@ -796,14 +806,14 @@ extension MGSolidPlateLayout {
             for (j, g) in ordered.enumerated() {
                 let mid: Double = inner.x + inner.width / 2
                 let left: Bool = ordered.count == 1 ? g.centroid.x < mid : j < (ordered.count + 1) / 2
-                out.append(rowLabel(g, top: isTop, left: left, fr, inner, measure, first))
+                if let l = rowLabel(g, top: isTop, left: left, fr, inner, measure, first) { out.append(l) }
             }
         }
         return out
     }
 
     static func rowLabel(_ g: Placing, top isTop: Bool, left: Bool, _ fr: MGSolidPlateFrame, _ inner: MGAnnotationRect,
-                         _ measure: MGPlateMeasure, _ first: ([MGVec2], String) -> MGVec2) -> MGPlateLabel {
+                         _ measure: MGPlateMeasure, _ first: ([MGVec2], String) -> MGVec2?) -> MGPlateLabel? {
         let u = fr.unit, t = fr.type
         let width: Double = blockWidth(g.spec, t, measure)
         let height: Double = blockHeight(g.spec, t)
@@ -823,7 +833,7 @@ extension MGSolidPlateLayout {
             if lp != lq { return lp < lq }
             return p.y != q.y ? p.y < q.y : p.x < q.x
         }
-        let a = first(sorted, g.part)
+        guard let a = first(sorted, g.part) else { return nil }
         var leader: [MGVec2] = [a]
         if abs(a.x - runX) > 0.5 { leader.append(MGVec2(runX, a.y)) }
         leader.append(MGVec2(runX, startY))

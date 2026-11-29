@@ -178,6 +178,22 @@ final class SolidPlateLayoutTests: XCTestCase {
         XCTAssertTrue(c.report.failures.contains("placed 0 of 1 labels"))
     }
 
+    /// The anchor search has no fallback: a candidate list with no point on the part gives no anchor, while a placed
+    /// label's own anchor passes the same exact test.
+    func testAnchorSearchReturnsNothingRatherThanAGuess() throws {
+        let doc = try SolidPlateFixture.document()
+        let c = MGSolidPlateLayout.compose(document: doc, theme: .paper, width: 1920, height: 1080, title: SolidPlateFixture.title,
+                                           scope: SolidPlateFixture.scope(doc), readout: SolidPlateFixture.readout(doc),
+                                           labels: SolidPlateFixture.labels(doc))
+        let map = MGPlateVisibility(document: doc, view: c.view, params: c.params, camera: c.camera, width: 1920, height: 1080,
+                                    region: c.frame.plate, step: 8)
+        var search = MGPlateAnchors(map: map, ring: MGSolidPlateLayout.anchorRing)
+        let corner = MGVec2(c.frame.plate.x + 4, c.frame.plate.y + 4)
+        XCTAssertNil(search.first([corner, MGVec2(corner.x + 10, corner.y)], "carrier2"))
+        let carrier = try XCTUnwrap(c.labels.first { $0.id == "carrier" })
+        XCTAssertEqual(search.first([corner, carrier.anchor], carrier.part), carrier.anchor)
+    }
+
     /// Plate stills change pixels only: composing does not touch the document's facts, checks or camera rule.
     func testCompositionKeepsFactsAndTheFramingRule() throws {
         let doc = try SolidPlateFixture.document()

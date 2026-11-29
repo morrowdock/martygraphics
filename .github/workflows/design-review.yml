@@ -49,6 +49,7 @@ jobs:
   # 9:16, 16:9 and 1:1, each accepted only when its plate checks pass, plus the unchanged Classic render at the same
   # sizes for comparison.
   solid-plates:
+    if: github.event_name == 'pull_request'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
