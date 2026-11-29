@@ -97,14 +97,21 @@ final class SolidPlateStillTests: XCTestCase {
                 let px = try XCTUnwrap(Pixels(still), id)
                 let fr = c.frame, u = fr.unit
                 let frameTokens = theme.palette, plateTokens = MGPlatePalette.studio
+                // The drawing shows the render exactly where the layout puts it. The backdrop's brightness is the look's
+                // (its pool is at least 0.26 of the frame's long side wide, so in portrait it reaches the side edges);
+                // the test compares against the render instead of assuming a dark edge.
+                let source = try XCTUnwrap(Pixels(raw), id)
+                let edge = (x: fr.plate.x + 6 * u, y: fr.plate.y + fr.plate.height / 2)
+                XCTAssertTrue(Self.near(px.rgb(edge.x, edge.y), source.rgb(edge.x, edge.y), 0.03), "\(id): render inside the plate")
+                let margin = (x: fr.safe.x / 2, y: fr.plate.y + fr.plate.height / 2)
                 if theme == .paper {
-                    // Paper outside the plate (the side margin), the dark Studio plate inside it.
-                    XCTAssertTrue(Self.near(px.rgb(fr.safe.x / 2, fr.plate.y + fr.plate.height / 2), frameTokens.stage), "\(id): margin")
-                    XCTAssertLessThan(Self.luma(px.rgb(fr.plate.x + 6 * u, fr.plate.y + fr.plate.height / 2)), 0.2, "\(id): plate edge")
-                    // The rounded corner: the paper shows at the plate's very corner.
+                    // Paper outside the plate (the side margin) and at the plate's rounded corner.
+                    XCTAssertTrue(Self.near(px.rgb(margin.x, margin.y), frameTokens.stage), "\(id): margin")
                     XCTAssertTrue(Self.near(px.rgb(fr.plate.x + 2, fr.plate.y + 2), frameTokens.stage), "\(id): plate corner")
+                    XCTAssertFalse(Self.near(px.rgb(edge.x, edge.y), frameTokens.stage, 0.1), "\(id): plate shows paper")
                 } else {
-                    XCTAssertLessThan(Self.luma(px.rgb(fr.safe.x / 2, fr.plate.y + fr.plate.height / 2)), 0.2, "\(id): studio backdrop")
+                    // Studio: the render's backdrop fills the frame behind the chrome.
+                    XCTAssertTrue(Self.near(px.rgb(margin.x, margin.y), source.rgb(margin.x, margin.y), 0.03), "\(id): studio backdrop")
                 }
                 for l in c.labels {
                     // The anchor dot in Studio ink, and its casing ring in Studio stage.

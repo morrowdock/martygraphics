@@ -39,7 +39,7 @@
     },
     {
       "path": ".github/workflows/design-review.yml",
-      "sha256": "676ba5ad7fbdf23aff3af5ab179c2a65d8a77233e41e8a21f6e82e662f840d5f"
+      "sha256": "ac04bb30c86943cc1c6b8a8073f554da6c9156179b0dac8ddbe129f2e091be93"
     },
     {
       "path": ".github/workflows/showcase.yml",
@@ -1807,7 +1807,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidPlateStillTests.swift",
-      "sha256": "e6ef5a207247cb0068bf2b0face630c3421f6aa76ebe04fdd83e4f3276008f11"
+      "sha256": "07705c2dd52805d63f88a396c6471b8bb68e0f47f2a2b9b52ee47bcfe3626b45"
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidReasonCatalogTests.swift",

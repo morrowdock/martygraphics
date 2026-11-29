@@ -75,7 +75,9 @@ jobs:
               --look classic --no-loop --no-story --size "$size"
           done
           test "$(find design-review-solid -path '*/classic-*/hero.png' | wc -l | tr -d ' ')" -eq 3
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      # Also after a failed check, so the failing stills can be reviewed.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: design-v2-solid-stills
           path: design-review-solid/
