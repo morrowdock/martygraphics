@@ -114,8 +114,8 @@ The second count is every file importing the group at all.
 
 | Group | Sources (primary) | Sources (any import) | tools (primary) | tools (any import) |
 | --- | ---: | ---: | ---: | ---: |
-| Foundation-only | 83 | 100 | 0 | 5 |
-| CoreGraphics | 15 | 20 | 0 | 0 |
+| Foundation-only | 86 | 103 | 0 | 5 |
+| CoreGraphics | 16 | 21 | 0 | 0 |
 | SwiftUI | 9 | 11 | 0 | 0 |
 | SceneKit | 1 | 3 | 0 | 0 |
 | AppKit/UIKit | 2 | 2 | 0 | 0 |
@@ -123,7 +123,7 @@ The second count is every file importing the group at all.
 | Combine | 0 | 3 | 0 | 0 |
 | other | 5 | 17 | 6 | 6 |
 
-Swift files scanned: 119 under `Sources/`, 6 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
+Swift files scanned: 123 under `Sources/`, 6 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
 
 ### Core candidates
 
@@ -154,13 +154,13 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 
 | Module | Public declarations | Name platform types | Name `Any` |
 | --- | ---: | ---: | ---: |
-| MartyGraphics | 2913 | 90 | 10 |
+| MartyGraphics | 2972 | 92 | 10 |
 | MartyGraphicsMLKit | 34 | 2 | 0 |
 | MartyGraphicsPathTracer | 158 | 59 | 0 |
 
 #### MartyGraphics: public scopes with matching signatures
 
-393 scope/file pairs scanned, of which 31 match.
+402 scope/file pairs scanned, of which 32 match.
 
 | Type (scope) | File | Public decls | Platform tokens | Untyped |
 | --- | --- | ---: | --- | --- |
@@ -171,6 +171,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `MGExplainerController` | `MartyGraphicsExplainerView.swift` | 34 | `CGSize`, `ObservableObject` | — |
 | `MGExplainerFrame` | `MGExplainerLayout.swift` | 22 | `CGSize` | — |
 | `MGExportPreset` | `MGExportPreset.swift` | 29 | `CGColorSpace`, `CGRect`, `CGSize` | `Any` |
+| `MGGlyph` | `MGGlyphDrawing.swift` | 2 | `CGColor`, `CGContext`, `CGPath`, `CGRect` | — |
 | `MGGrammar` | `MGGrammar.swift` | 5 | — | `Any` |
 | `MGJSON` | `MGModel.swift` | 9 | — | `Any` |
 | `MGLabelLayout` | `MGLabelLayout.swift` | 4 | `CGFloat`, `CGPoint`, `CGRect` | — |
@@ -249,7 +250,11 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphics/MGExportPreset.swift` | CoreGraphics | AVFoundation, CoreGraphics, CoreVideo, Foundation | — | CoreGraphics: `CGColorSpace`, `CGColorSpaceCreateDeviceRGB`, `CGRect` +1; AVFoundation/ImageIO/UTType: `AVFoundation`, `AVVideoAllowFrameReorderingKey`, `AVVideoAverageBitRateKey` +18 |
 | `Sources/MartyGraphics/MGExpression.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGFixtures.swift` | Foundation-only | Foundation | — | — |
+| `Sources/MartyGraphics/MGFocusMotion.swift` | Foundation-only | Foundation | — | — |
+| `Sources/MartyGraphics/MGFrameGrid.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGGeometryPack.swift` | Foundation-only | Foundation | — | — |
+| `Sources/MartyGraphics/MGGlyph.swift` | Foundation-only | Foundation | — | — |
+| `Sources/MartyGraphics/MGGlyphDrawing.swift` | CoreGraphics | CoreGraphics | — | CoreGraphics: `CGColor`, `CGContext`, `CGFloat` +4 |
 | `Sources/MartyGraphics/MGGrammar.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGGraph.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGGraphPack.swift` | Foundation-only | Foundation | — | — |
@@ -381,6 +386,8 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/semantic_fixtures.py` | argparse, json, math, pathlib, scene_v1_check, sys |
 | `tools/tests/test_check_dco.py` | os, pathlib, subprocess, sys, tempfile, unittest |
 | `tools/tests/test_design_palette.py` | itertools, math, pathlib, re, unittest |
+| `tools/tests/test_design_v2_glyphs.py` | pathlib, re, unittest |
+| `tools/tests/test_design_v2_parity.py` | pathlib, re, unittest |
 | `tools/tests/test_mg_expr.py` | fractions, json, math, mg_expr, pathlib, sys, unittest |
 | `tools/tests/test_mg_math.py` | json, mg_math, pathlib, scene_v1_check, sys, unittest |
 | `tools/tests/test_portability_tools.py` | copy, importlib, json, pathlib, subprocess, sys, tempfile, unittest |
