@@ -297,9 +297,57 @@ private func occupiedRows(_ image: CGImage) throws -> Range<Int> {
     }
 }
 
+@MainActor private func exportBoard(_ arguments: [String]) throws {
+    guard arguments.count >= 4, var preset = MGExportPreset.named(arguments[2]) else {
+        throw ShowcaseError.invalid("Usage: marty-showcase --export-board SCENE PRESET OUTPUT [--size WIDTHxHEIGHT] [--step-frames N,N] [--captions | --no-captions]")
+    }
+    var burn: Bool?
+    var frames: [Int]?
+    var hasSize = false
+    var index = 4
+    while index < arguments.count {
+        let option = arguments[index]
+        switch option {
+        case "--captions", "--no-captions":
+            guard burn == nil else { throw ShowcaseError.invalid("Specify one caption option") }
+            burn = option == "--captions"
+        case "--size":
+            guard !hasSize, arguments.indices.contains(index + 1) else { throw ShowcaseError.invalid("Expected one WIDTHxHEIGHT") }
+            index += 1
+            let size = arguments[index].split(separator: "x", omittingEmptySubsequences: false)
+            guard size.count == 2, let width = Int(size[0]), let height = Int(size[1]) else {
+                throw ShowcaseError.invalid("Expected WIDTHxHEIGHT")
+            }
+            preset.width = width
+            preset.height = height
+            hasSize = true
+        case "--step-frames":
+            guard frames == nil, arguments.indices.contains(index + 1) else { throw ShowcaseError.invalid("Expected one N,N frame schedule") }
+            index += 1
+            let parts = arguments[index].split(separator: ",", omittingEmptySubsequences: false)
+            let counts = parts.compactMap { Int($0) }
+            guard !counts.isEmpty, counts.count == parts.count else { throw ShowcaseError.invalid("Expected N,N frame schedule") }
+            frames = counts
+        default:
+            throw ShowcaseError.invalid("Unknown export option: \(option)")
+        }
+        index += 1
+    }
+    let source = URL(fileURLWithPath: arguments[1])
+    let scene = try MGParser.scene(data: Data(contentsOf: source)).get()
+    let export = try MGBoardExport(scene: scene, preset: preset, framesPerStep: frames, burnCaptions: burn)
+    _ = NSApplication.shared
+    try export.export(to: URL(fileURLWithPath: arguments[3]))
+}
+
 @main struct Showcase {
     @MainActor static func main() throws {
         let arguments = Array(CommandLine.arguments.dropFirst())
+        if arguments.first == "--export-board" {
+            try MGPacks.register(MGGraphPack.pack)
+            try exportBoard(arguments)
+            return
+        }
         let review = arguments.count == 3 && arguments.first == "--design-review"
         guard review || arguments == ["--verify"] || arguments == ["--preview"] || (arguments.count == 2 && arguments[0] == "--export") else {
             throw ShowcaseError.invalid("Usage: marty-showcase --verify | --preview | --export NEW_OUTPUT_DIRECTORY | --design-review RAMP_SCENE NEW_OUTPUT_DIRECTORY")

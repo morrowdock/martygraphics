@@ -115,15 +115,15 @@ The second count is every file importing the group at all.
 | Group | Sources (primary) | Sources (any import) | tools (primary) | tools (any import) |
 | --- | ---: | ---: | ---: | ---: |
 | Foundation-only | 82 | 98 | 0 | 5 |
-| CoreGraphics | 14 | 18 | 0 | 0 |
-| SwiftUI | 8 | 10 | 0 | 0 |
+| CoreGraphics | 14 | 19 | 0 | 0 |
+| SwiftUI | 9 | 11 | 0 | 0 |
 | SceneKit | 1 | 3 | 0 | 0 |
 | AppKit/UIKit | 2 | 2 | 0 | 0 |
 | simd | 4 | 6 | 0 | 0 |
 | Combine | 0 | 3 | 0 | 0 |
-| other | 5 | 15 | 6 | 6 |
+| other | 5 | 16 | 6 | 6 |
 
-Swift files scanned: 116 under `Sources/`, 6 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
+Swift files scanned: 117 under `Sources/`, 6 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
 
 ### Core candidates
 
@@ -154,17 +154,18 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 
 | Module | Public declarations | Name platform types | Name `Any` |
 | --- | ---: | ---: | ---: |
-| MartyGraphics | 2776 | 86 | 10 |
+| MartyGraphics | 2788 | 87 | 10 |
 | MartyGraphicsMLKit | 34 | 2 | 0 |
 | MartyGraphicsPathTracer | 158 | 59 | 0 |
 
 #### MartyGraphics: public scopes with matching signatures
 
-375 scope/file pairs scanned, of which 29 match.
+376 scope/file pairs scanned, of which 30 match.
 
 | Type (scope) | File | Public decls | Platform tokens | Untyped |
 | --- | --- | ---: | --- | --- |
 | `MGArrowGeometry` | `MGArrowGeometry.swift` | 12 | `CGFloat`, `CGPoint` | — |
+| `MGBoardExport` | `MGBoardExport.swift` | 12 | `CGImage` | — |
 | `MGCanvasRenderer` | `MGCanvasRenderer.swift` | 3 | `GraphicsContext` | — |
 | `MGExplainerBoard` | `MartyGraphicsExplainerView.swift` | 2 | `CGSize` | — |
 | `MGExplainerController` | `MartyGraphicsExplainerView.swift` | 34 | `CGSize`, `ObservableObject` | — |
@@ -236,6 +237,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphics/MG3DView.swift` | AppKit/UIKit | AppKit, SceneKit, SwiftUI, UIKit, simd | UIKit | CoreGraphics: `CGFloat`, `CGPoint`; SceneKit: `SCNBillboardConstraint`, `SCNBox`, `SCNCamera` +18; simd: `simd_float3`, `simd_length`, `simd_normalize` +1; AppKit/UIKit: `NSBezierPath`, `NSColor`, `NSViewRepresentable` +3 |
 | `Sources/MartyGraphics/MGArrowGeometry.swift` | CoreGraphics | CoreGraphics, Foundation | — | CoreGraphics: `CGFloat`, `CGPoint` |
 | `Sources/MartyGraphics/MGAudioGraph.swift` | Foundation-only | Foundation | — | — |
+| `Sources/MartyGraphics/MGBoardExport.swift` | SwiftUI | CoreGraphics, CoreText, SwiftUI | — | CoreGraphics: `CGFloat`, `CGImage`, `CGPoint` +2; SwiftUI: `Canvas`, `Font`, `GraphicsContext`; CoreText: `CTFont`, `CTFontCreateWithName`, `CTTypesetterCreateWithAttributedString` +2 |
 | `Sources/MartyGraphics/MGCanvasLayers.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGCanvasRenderer.swift` | SwiftUI | CoreText, SwiftUI | — | CoreGraphics: `CGFloat`, `CGPoint`, `CGRect` +2; SwiftUI: `Color`, `Font`, `Gradient` +2; CoreText: `CTFontCopyPostScriptName`, `CTFontCreateWithFontDescriptor`, `CTFontDescriptor` +2 |
 | `Sources/MartyGraphics/MGCaptionExport.swift` | Foundation-only | Foundation | — | — |

@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Changed
+- **Visible export default change:** X presets use 1080 × 1080 and lesson presets use 1920 × 1080. Shorts use
+  1080 × 1920. The 2D board export accepts explicit destination dimensions and frame counts per step, burns
+  captions into Shorts by default, and writes a WebVTT file and a text alternative alongside the movie.
 - Enabled the hosted Swift type-check guard with reporting at 200 ms and failure at 300 ms after splitting the canvas renderer and Solid gear-mesh compiler into smaller functions.
 - **Visible default change:** ML boards now default to Studio with shared fonts, scope chips and safe areas.
   Select Paper for a light canvas. For the original look, use `theme: .mlClassic`, `MGMLTheme.classic`

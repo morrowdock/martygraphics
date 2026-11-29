@@ -236,9 +236,9 @@ area. `MGMovieWriter(url:preset:)` writes with one; `MGVideoExportOptions(preset
 | Preset | Frame | Codec | Bit rate | Key frame | Colour | Alpha | Longest | Safe area (top, left, bottom, right) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `shorts` | 1080 × 1920, 30 fps | H.264 High | 12 Mbit/s | 0.5 s | BT.709 tags | none | 180 s | 10 %, 6 %, 22 %, 18 % |
-| `x` | 1920 × 1080, 30 fps | H.264 High | 16 Mbit/s | 1 s | BT.709 tags | none | 140 s | 5 %, 5 %, 12 %, 5 % |
-| `lesson` | 1920 × 1200, 30 fps | H.264 High | 14 Mbit/s | 2 s | sRGB transfer tag | none | none | none |
-| `lesson-alpha` | 1920 × 1200, 30 fps | ProRes 4444 (MOV) | quality | every frame | sRGB transfer tag | straight | none | none |
+| `x` | 1080 × 1080, 30 fps | H.264 High | 16 Mbit/s | 1 s | BT.709 tags | none | 140 s | 5 %, 5 %, 12 %, 5 % |
+| `lesson` | 1920 × 1080, 30 fps | H.264 High | 14 Mbit/s | 2 s | sRGB transfer tag | none | none | none |
+| `lesson-alpha` | 1920 × 1080, 30 fps | ProRes 4444 (MOV) | quality | every frame | sRGB transfer tag | straight | none | none |
 | `shorts-alpha` | 1080 × 1920, 30 fps | ProRes 4444 (MOV) | quality | every frame | BT.709 tags | straight | none | as `shorts` |
 
 Colour (**tags requested; decoded check pending**): `srgb` and `rec709` frames are drawn in sRGB, `displayP3` frames in
@@ -404,3 +404,24 @@ turntable and watch the wrap; the log names the seamless loop and `render-report
 
 Until these have run, the claims on this page marked pending stay pending: the decoded colour and alpha checks, the
 live-board layer check, the hosted transition tests, the closing-key check and every other Swift test.
+
+## Exporting a checked 2D board
+
+`MGBoardExport(scene:preset:framesPerStep:burnCaptions:)` exports the scene's checked walkthrough. The
+preset supplies the destination size and rate. Set `preset.width` and `preset.height` before creating the
+export to use exact output dimensions. Invalid encoder dimensions are refused. Pass one frame count per step
+to keep an explicit schedule. The default is three seconds per step. The movie and WebVTT share the same
+start-inclusive, end-exclusive frame ranges. WebVTT timestamps use the spoken-caption exporter's
+millisecond rounding.
+
+Shorts burn the step caption bar by default. Set `burnCaptions: false` or use `--no-captions` to hide the bar.
+Use `--captions` to add it to an X or lesson export. Both modes write the WebVTT and a UTF-8 text alternative
+including the title, checked scope when available, narration, and the visible board descriptions. An explicit
+size that cannot fit the caption bar at the type floor produces a layout error when captions are enabled.
+
+```sh
+swift run --package-path Examples/Showcase marty-showcase --export-board \
+  docs/cookbook/06-forces-on-a-ramp.scene.json shorts ramp.mp4 --no-captions
+```
+
+Use `--size WIDTHxHEIGHT` to override the preset size and `--step-frames N,N,...` to set exact step durations.

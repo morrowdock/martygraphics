@@ -233,8 +233,9 @@ public struct MGCaptionExport: Equatable, Sendable {
 
     /// `WEBVTT`, then per cue its number, `start --> end` and its payload (`webVTTPayload`), each block after a blank
     /// line.
-    public var webVTT: String {
-        let fps = plan?.fps ?? 1
+    public var webVTT: String { Self.webVTT(cues, fps: plan?.fps ?? 1) }
+
+    static func webVTT(_ cues: [Cue], fps: Int) -> String {
         var out = "WEBVTT\n"
         for (i, c) in cues.enumerated() {
             out += "\n\(i + 1)\n\(Self.timestamp(frame: c.startFrame, fps: fps)) --> \(Self.timestamp(frame: c.endFrame, fps: fps))\n"

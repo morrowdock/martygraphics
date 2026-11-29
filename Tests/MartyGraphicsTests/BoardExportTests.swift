@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: Apache-2.0
+import CoreGraphics
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+import XCTest
+@testable import MartyGraphics
+
+final class BoardExportTests: XCTestCase {
+    private func scene() throws -> MGScene {
+        let source = """
+        {"v":1,"title":"Checked sample","world":{"w":12,"h":8},"items":[
+        {"id":"p","k":"plot","at":[6,4],"w":6,"h":4,"xr":[0,10],"yr":[0,5],"pts":[[0,0],[10,5]]},
+        {"id":"v","k":"text","at":[6,7],"text":"Measured value: 42 N"}],
+        "steps":[{"say":"Read the supplied samples & compare the measured value across the horizontal scale. The caption wraps within the available width.","focus":"p"},
+        {"say":"Compare the measured value with the next sample."}]}
+        """
+        return try MGParser.scene(data: Data(source.utf8)).get()
+    }
+
+    func testFrameAndCueBoundariesAndTextAlternative() throws {
+        let scene = try scene()
+        let export = try MGBoardExport(scene: scene, preset: .shorts, framesPerStep: [31, 14])
+        XCTAssertTrue(export.burnCaptions)
+        XCTAssertEqual(export.stepFrames, [0..<31, 31..<45])
+        XCTAssertEqual(export.frameCount, 45)
+        XCTAssertNil(export.step(at: -1))
+        XCTAssertEqual(export.step(at: 0), 0)
+        XCTAssertEqual(export.step(at: 30), 0)
+        XCTAssertEqual(export.step(at: 31), 1)
+        XCTAssertEqual(export.step(at: 44), 1)
+        XCTAssertNil(export.step(at: 45))
+        XCTAssertTrue(export.webVTT.contains("00:00:00.000 --> 00:00:01.033"))
+        XCTAssertTrue(export.webVTT.contains("00:00:01.033 --> 00:00:01.500"))
+        XCTAssertTrue(export.webVTT.contains("&amp;"))
+        for text in ["Checked sample", export.scope ?? "", "Read the supplied samples", "Compare the measured value", "42 N"] {
+            XCTAssertFalse(text.isEmpty)
+            XCTAssertTrue(export.textAlternative.contains(text), text)
+        }
+        XCTAssertThrowsError(try MGBoardExport(scene: scene, preset: .shorts, framesPerStep: [4, 0]))
+        XCTAssertFalse(try MGBoardExport(scene: scene, preset: .x).burnCaptions)
+        XCTAssertFalse(try MGBoardExport(scene: scene, preset: .lesson).burnCaptions)
+    }
+
+    @MainActor func testExplicitDimensionsAndTiming() throws {
+        var preset = MGExportPreset.lesson
+        preset.width = 754
+        preset.height = 466
+        preset.fps = 24
+        let export = try MGBoardExport(scene: scene(), preset: preset, framesPerStep: [24, 12], burnCaptions: false)
+        XCTAssertEqual(export.stepFrames, [0..<24, 24..<36])
+        XCTAssertTrue(export.webVTT.contains("00:00:01.000 --> 00:00:01.500"))
+        let image = try export.frame(24)
+        XCTAssertEqual(image.width, 754)
+        XCTAssertEqual(image.height, 466)
+        XCTAssertThrowsError(try export.frame(36))
+    }
+
+    @MainActor func testReviewFramesAndCaptionClearance() throws {
+        let scene = try scene()
+        for preset in [MGExportPreset.x, .lesson, .shorts] {
+            let on = try MGBoardExport(scene: scene, preset: preset, framesPerStep: [31, 14], burnCaptions: true)
+            let off = try MGBoardExport(scene: scene, preset: preset, framesPerStep: [31, 14], burnCaptions: false)
+            XCTAssertEqual(on.webVTT, off.webVTT)
+            let layout = try on.layout()
+            XCTAssertEqual(layout.board, try off.layout().board)
+            XCTAssertGreaterThanOrEqual(layout.bar.minY - layout.board.maxY, 25 * layout.unit)
+            if preset.name == "shorts" { XCTAssertGreaterThan(layout.lines[0].count, 1) }
+            let safe = preset.safeRect
+            let top = CGFloat(preset.height) - safe.maxY
+            let topAlignedSafe = CGRect(x: safe.minX, y: top, width: safe.width, height: safe.height)
+            XCTAssertTrue(topAlignedSafe.contains(layout.bar.insetBy(dx: -layout.unit, dy: -layout.unit)))
+
+            let enabled = try on.frame(30)
+            let disabled = try off.frame(30)
+            XCTAssertEqual(enabled.width, preset.width)
+            XCTAssertEqual(enabled.height, preset.height)
+            let boardAndGap = CGRect(x: 0, y: 0, width: preset.width, height: Int(layout.bar.minY) - 2)
+            let enabledBoard = try pixels(enabled, in: boardAndGap)
+            let disabledBoard = try pixels(disabled, in: boardAndGap)
+            XCTAssertEqual(enabledBoard, disabledBoard, "Caption must leave the board and scope pixels unchanged in \(preset.name)")
+            let bar = layout.bar.insetBy(dx: 4, dy: 4).integral
+            let enabledCaption = try pixels(enabled, in: bar)
+            let disabledCaption = try pixels(disabled, in: bar)
+            XCTAssertNotEqual(enabledCaption, disabledCaption, "Caption must paint inside its safe band")
+            let next = try on.frame(31)
+            XCTAssertNotEqual(try pixels(next, in: bar), enabledCaption, "The caption changes on the first frame of the next step")
+            try save(enabled, name: "\(preset.name)-captions-on")
+            try save(disabled, name: "\(preset.name)-captions-off")
+        }
+    }
+
+    private func pixels(_ image: CGImage, in rect: CGRect) throws -> Data {
+        let crop = try XCTUnwrap(image.cropping(to: rect))
+        let stride = crop.width * 4
+        let context = try XCTUnwrap(CGContext(data: nil, width: crop.width, height: crop.height, bitsPerComponent: 8,
+                                            bytesPerRow: stride, space: CGColorSpaceCreateDeviceRGB(),
+                                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let bounds = CGRect(x: 0, y: 0, width: crop.width, height: crop.height)
+        context.draw(crop, in: bounds)
+        return Data(bytes: try XCTUnwrap(context.data), count: stride * crop.height)
+    }
+
+    private func save(_ image: CGImage, name: String) throws {
+        guard let path = ProcessInfo.processInfo.environment["MG_EXPORT_REVIEW_DIR"] else { return }
+        let folder = URL(fileURLWithPath: path, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent(name + ".png")
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+    }
+}

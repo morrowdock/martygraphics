@@ -334,8 +334,8 @@ final class RenderQualityTests: XCTestCase {
     func testPresetsAreWritableAndTaggedForTheirDestination() {
         for p in MGExportPreset.all { XCTAssertEqual(p.problems, [], p.name) }
         XCTAssertEqual([MGExportPreset.shorts.width, MGExportPreset.shorts.height], [1080, 1920])
-        XCTAssertEqual([MGExportPreset.x.width, MGExportPreset.x.height], [1920, 1080])
-        XCTAssertEqual([MGExportPreset.lesson.width, MGExportPreset.lesson.height], [1920, 1200])
+        XCTAssertEqual([MGExportPreset.x.width, MGExportPreset.x.height], [1080, 1080])
+        XCTAssertEqual([MGExportPreset.lesson.width, MGExportPreset.lesson.height], [1920, 1080])
         XCTAssertEqual(MGExportPreset.shorts.keyframeInterval, 15)
         XCTAssertEqual(MGExportPreset.x.keyframeInterval, 30)
         XCTAssertEqual(MGExportPreset.lesson.keyframeInterval, 60)
@@ -382,11 +382,11 @@ final class RenderQualityTests: XCTestCase {
 
     func testFramesFitThePresetAndTheSafeAreaIsOnWholePixels() {
         XCTAssertEqual(MGExportPreset.shorts.fit(CGSize(width: 1280, height: 720)), CGRect(x: 0, y: 656, width: 1080, height: 608))
-        XCTAssertEqual(MGExportPreset.x.fit(CGSize(width: 1280, height: 720)), CGRect(x: 0, y: 0, width: 1920, height: 1080))
-        XCTAssertEqual(MGExportPreset.lesson.fit(CGSize(width: 1280, height: 720)), CGRect(x: 0, y: 60, width: 1920, height: 1080))
-        XCTAssertEqual(MGExportPreset.lesson.fit(CGSize(width: 1280, height: 800)), CGRect(x: 0, y: 0, width: 1920, height: 1200))
+        XCTAssertEqual(MGExportPreset.x.fit(CGSize(width: 1280, height: 720)), CGRect(x: 0, y: 236, width: 1080, height: 608))
+        XCTAssertEqual(MGExportPreset.lesson.fit(CGSize(width: 1280, height: 720)), CGRect(x: 0, y: 0, width: 1920, height: 1080))
+        XCTAssertEqual(MGExportPreset.lesson.fit(CGSize(width: 1280, height: 800)), CGRect(x: 96, y: 0, width: 1728, height: 1080))
         XCTAssertEqual(MGExportPreset.shorts.safeRect, CGRect(x: 65, y: 423, width: 820, height: 1305))
-        XCTAssertEqual(MGExportPreset.lesson.safeRect, CGRect(x: 0, y: 0, width: 1920, height: 1200))
+        XCTAssertEqual(MGExportPreset.lesson.safeRect, CGRect(x: 0, y: 0, width: 1920, height: 1080))
     }
 
     func testStraightAlphaUndoesPremultiplication() {

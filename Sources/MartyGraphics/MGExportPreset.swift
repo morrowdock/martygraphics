@@ -81,17 +81,17 @@ public struct MGExportPreset: Equatable, Sendable {
     public static let shorts = MGExportPreset(name: "shorts", width: 1080, height: 1920, fps: 30, codec: .h264, colorSpace: .rec709,
                                               bitrate: 12_000_000, keyframeSeconds: 0.5, maxSeconds: 180,
                                               safeArea: Insets(top: 0.10, left: 0.06, bottom: 0.22, right: 0.18))
-    /// X (Twitter): 1920 × 1080 at 30 fps, H.264 High at 16 Mbit/s, a key frame every second, BT.709 tags, at most
+    /// X (Twitter): 1080 × 1080 at 30 fps, H.264 High at 16 Mbit/s, a key frame every second, BT.709 tags, at most
     /// 2 min 20 s (the standard account limit). The safe area keeps clear of the player's controls (bottom).
-    public static let x = MGExportPreset(name: "x", width: 1920, height: 1080, fps: 30, codec: .h264, colorSpace: .rec709,
+    public static let x = MGExportPreset(name: "x", width: 1080, height: 1080, fps: 30, codec: .h264, colorSpace: .rec709,
                                          bitrate: 16_000_000, keyframeSeconds: 1, maxSeconds: 140,
                                          safeArea: Insets(top: 0.05, left: 0.05, bottom: 0.12, right: 0.05))
-    /// Lessons in an Apple app: 1920 × 1200 (the 16:10 of the engine's stills and stories) at 30 fps, H.264 High at
+    /// Lessons in an Apple app: 1920 × 1080 at 30 fps, H.264 High at
     /// 14 Mbit/s, a key frame every 2 seconds (the engine's MP4s), sRGB tags so the video matches the stills.
-    public static let lesson = MGExportPreset(name: "lesson", width: 1920, height: 1200, fps: 30, codec: .h264, colorSpace: .srgb,
+    public static let lesson = MGExportPreset(name: "lesson", width: 1920, height: 1080, fps: 30, codec: .h264, colorSpace: .srgb,
                                               bitrate: 14_000_000, keyframeSeconds: 2)
     /// The lesson frame as a transparent compositing master: ProRes 4444 with straight alpha in a QuickTime file.
-    public static let lessonAlpha = MGExportPreset(name: "lesson-alpha", width: 1920, height: 1200, fps: 30, codec: .proRes4444,
+    public static let lessonAlpha = MGExportPreset(name: "lesson-alpha", width: 1920, height: 1080, fps: 30, codec: .proRes4444,
                                                    colorSpace: .srgb, alpha: .straight, bitrate: 0, keyframeSeconds: 1 / 30)
     /// The Shorts frame as a transparent compositing master: ProRes 4444 with straight alpha.
     public static let shortsAlpha = MGExportPreset(name: "shorts-alpha", width: 1080, height: 1920, fps: 30, codec: .proRes4444,

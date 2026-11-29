@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: Apache-2.0
+import SwiftUI
+import CoreGraphics
+import CoreText
+
+/// A checked 2D board and its delivery schedule. Each duration is an exact count of output frames.
+public struct MGBoardExport {
+    public let scene: MGScene
+    public let preset: MGExportPreset
+    public let stepFrames: [Range<Int>]
+    public let burnCaptions: Bool
+    public let textAlternative: String
+    public let webVTT: String
+
+    let scope: String?
+    let items: [[MGItem]]
+
+    public init(scene: MGScene, preset: MGExportPreset, framesPerStep: [Int]? = nil,
+                burnCaptions: Bool? = nil) throws {
+        guard !scene.is3D, scene.layer2d == nil, preset.problems.isEmpty else { throw MGError("board.export.input") }
+        let count = max(1, scene.steps.count)
+        let durations = framesPerStep ?? Array(repeating: 3 * preset.fps, count: count)
+        guard durations.count == count, durations.allSatisfy({ (1...86_400).contains($0) }) else {
+            throw MGError("board.export.stepFrames")
+        }
+        var end = 0
+        let ranges = durations.map { duration in
+            let start = end
+            end += duration
+            return start..<end
+        }
+        if let limit = preset.maxSeconds, Double(end) / Double(preset.fps) > limit {
+            throw MGError("board.export.duration")
+        }
+
+        self.scene = scene
+        self.preset = preset
+        stepFrames = ranges
+        self.burnCaptions = burnCaptions ?? (preset.name == "shorts" || preset.name == "shorts-alpha")
+        let scope = MGCanvasRenderer.scopeText(scene)
+        self.scope = scope
+        let items = ranges.indices.map { MGTimeline.items(scene, step: $0) }
+        self.items = items
+
+        var cues: [MGCaptionExport.Cue] = []
+        var description = [scene.title, scope ?? "", scene.alt ?? ""]
+        for index in ranges.indices {
+            let step = scene.steps.indices.contains(index) ? scene.steps[index] : nil
+            let words = step?.say ?? ""
+            if !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let range = ranges[index]
+                cues.append(.init(beat: index, startFrame: range.lowerBound, endFrame: range.upperBound,
+                                  lines: words.split(whereSeparator: \.isNewline).map(String.init)))
+                description.append(words)
+            }
+            if let alt = step?.alt { description.append(alt) }
+            description.append(MGDescribe.board(stepItems: items[index], hiding: []))
+        }
+        webVTT = MGCaptionExport.webVTT(cues, fps: preset.fps)
+        textAlternative = description.filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    public var frameCount: Int { stepFrames.last?.upperBound ?? 0 }
+
+    public func step(at frame: Int) -> Int? { stepFrames.firstIndex { $0.contains(frame) } }
+
+    struct Layout {
+        let size: CGSize
+        let board: CGRect
+        let bar: CGRect
+        let unit: CGFloat
+        let lines: [[String]]
+        let lineHeight: CGFloat
+    }
+
+    func layout() throws -> Layout {
+        let size = CGSize(width: preset.width, height: preset.height)
+        let unit = MGTheme.boardUnit(fit: size)
+        let standard = MGTheme.boardSafeArea(size: size, unit: unit)
+        let platform = preset.safeRect
+        let platformTop = size.height - platform.maxY
+        let platformRect = CGRect(x: platform.minX, y: platformTop, width: platform.width, height: platform.height)
+        let safe = standard.intersection(platformRect).insetBy(dx: unit, dy: unit)
+        let full = CGRect(origin: .zero, size: size)
+        guard !scene.steps.isEmpty else {
+            return Layout(size: size, board: full, bar: .zero, unit: unit, lines: [], lineHeight: 0)
+        }
+
+        let fontSize: CGFloat = (32 * unit).rounded(.up)
+        let font = CTFontCreateWithName(MGCanvasRenderer.boardFonts.display as CFString, fontSize, nil)
+        let lineHeight: CGFloat = ceil(fontSize * 1.25)
+        let portrait = size.height > size.width
+        let badgeWidth: CGFloat = portrait ? 0 : 230 * unit
+        // Leave room for small differences between Core Text advances and SwiftUI glyph overhang.
+        let captionWidth: CGFloat = safe.width - badgeWidth - 60 * unit
+        if captionWidth < fontSize || safe.height <= 0 {
+            guard !burnCaptions else { throw MGError("board.export.captionLayout") }
+            return Layout(size: size, board: full, bar: .zero, unit: unit, lines: [], lineHeight: lineHeight)
+        }
+        let lines = scene.steps.map { Self.wrap($0.say, font: font, width: captionWidth) }
+        let longest = lines.map(\.count).max() ?? 0
+        let badgeHeight: CGFloat = portrait ? 56 * unit : 0
+        let textHeight: CGFloat = CGFloat(longest) * lineHeight
+        let barHeight: CGFloat = ceil(max(128 * unit, 56 * unit + textHeight + badgeHeight))
+        let bar = CGRect(x: safe.minX, y: safe.maxY - barHeight, width: safe.width, height: barHeight)
+        let boardHeight: CGFloat = floor(bar.minY - 25 * unit)
+        let chipRoom: CGFloat = (portrait ? 220 : 64) * unit + 96 * unit
+        guard bar.height <= safe.height, boardHeight >= chipRoom else {
+            guard !burnCaptions else { throw MGError("board.export.captionLayout") }
+            return Layout(size: size, board: full, bar: .zero, unit: unit, lines: [], lineHeight: lineHeight)
+        }
+        let board = CGRect(x: 0, y: 0, width: size.width, height: boardHeight)
+        return Layout(size: size, board: board, bar: bar, unit: unit, lines: lines, lineHeight: lineHeight)
+    }
+
+    private static func wrap(_ text: String, font: CTFont, width: CGFloat) -> [String] {
+        let key = NSAttributedString.Key(kCTFontAttributeName as String)
+        let attributed = NSAttributedString(string: text, attributes: [key: font])
+        let string = text as NSString
+        let typesetter = CTTypesetterCreateWithAttributedString(attributed)
+        var lines: [String] = []
+        var start = 0
+        while start < string.length {
+            let count = CTTypesetterSuggestLineBreak(typesetter, start, Double(width))
+            let length = count > 0 ? count : string.rangeOfComposedCharacterSequence(at: start).length
+            let line = string.substring(with: NSRange(location: start, length: length))
+            lines.append(line.trimmingCharacters(in: .whitespacesAndNewlines))
+            start += length
+        }
+        return lines
+    }
+
+    @MainActor public func frame(_ index: Int, theme: MGTheme = .studio) throws -> CGImage {
+        try frame(index, layout: layout(), theme: theme)
+    }
+
+    @MainActor func frame(_ index: Int, layout: Layout, theme: MGTheme) throws -> CGImage {
+        guard let step = step(at: index) else { throw MGError("board.export.frame") }
+        let current = scene.steps.indices.contains(step) ? scene.steps[step] : nil
+        let time = Double(index) / Double(preset.fps)
+        let visible = MGTimeline.frame(scene, items: items[step], time: time)
+        let viewport = MGViewport(size: layout.board.size, width: scene.width, height: scene.height,
+                                  camera: current?.camera ?? scene.camera)
+        var input = MGRenderInput(scene: scene, items: visible, viewport: viewport, theme: theme,
+                                  focus: current?.focus, time: time)
+        input.scope = scope
+        input.textFitSize = layout.size
+        let renderInput = input
+        let canvas = Canvas { context, _ in
+            if preset.alpha == .none {
+                context.fill(Path(CGRect(origin: .zero, size: layout.size)), with: .color(theme.backgroundTop))
+            }
+            var board = context
+            board.clip(to: Path(layout.board))
+            MGCanvasRenderer.draw(renderInput, in: board)
+            if burnCaptions, !layout.bar.isEmpty {
+                drawCaption(context, layout: layout, step: step, theme: theme)
+            }
+        }
+        let renderer = ImageRenderer(content: canvas.frame(width: layout.size.width, height: layout.size.height))
+        guard let image = renderer.cgImage else { throw MGError("board.export.raster") }
+        return image
+    }
+
+    private func drawCaption(_ context: GraphicsContext, layout: Layout, step: Int, theme: MGTheme) {
+        let unit = layout.unit
+        let rect = layout.bar
+        let path = Path(roundedRect: rect, cornerRadius: 28 * unit)
+        let style = theme.boardV2 ?? MGTheme.studio.boardV2
+        context.fill(path, with: .color(style?.surface ?? theme.backgroundTop))
+        context.stroke(path, with: .color(style?.rule ?? theme.subtleInk), lineWidth: 2 * unit)
+        let left = rect.minX + 28 * unit
+        let top = rect.minY + 28 * unit
+        let portrait = layout.size.height > layout.size.width
+        let mono = Font.custom(MGCanvasRenderer.boardFonts.mono, fixedSize: ceil(24 * unit))
+        let font = Font.custom(MGCanvasRenderer.boardFonts.display, fixedSize: ceil(32 * unit))
+        let pill = CGRect(x: left, y: top, width: 116 * unit, height: 36 * unit)
+        context.fill(Path(roundedRect: pill, cornerRadius: 18 * unit), with: .color(theme.ink))
+        let current = Text(verbatim: "\(step + 1)").foregroundColor(theme.backgroundTop)
+        let total = Text(verbatim: "/\(stepFrames.count)").foregroundColor(theme.backgroundTop.opacity(0.60))
+        let badge = (current + total).font(mono)
+        context.draw(badge, at: CGPoint(x: pill.midX, y: pill.midY))
+        let firstTick = pill.maxX + 12 * unit
+        let tickRoom = portrait ? rect.maxX - 230 * unit - firstTick : 92 * unit
+        let stride = min(12 * unit, tickRoom / CGFloat(stepFrames.count))
+        if stride > 0 {
+            let width = min(8 * unit, stride * 0.70)
+            for tick in stepFrames.indices {
+                let x = firstTick + CGFloat(tick) * stride
+                let box = CGRect(x: x, y: pill.midY - 4 * unit, width: width, height: 8 * unit)
+                let color = tick <= step ? theme.ink : (style?.rule ?? theme.subtleInk)
+                context.fill(Path(roundedRect: box, cornerRadius: 2 * unit), with: .color(color))
+            }
+        }
+        let wordmark = Text("MartyGraphics").font(mono).foregroundColor(theme.subtleInk)
+        if portrait {
+            context.draw(wordmark, at: CGPoint(x: rect.maxX - 28 * unit, y: pill.midY), anchor: .trailing)
+        } else {
+            context.draw(wordmark, at: CGPoint(x: left, y: top + 48 * unit), anchor: .topLeading)
+        }
+        let x: CGFloat = left + (portrait ? 0 : 230 * unit)
+        let y: CGFloat = top + (portrait ? 56 * unit : 0)
+        for (index, line) in layout.lines[step].enumerated() {
+            let point = CGPoint(x: x, y: y + CGFloat(index) * layout.lineHeight)
+            context.draw(Text(verbatim: line).font(font).foregroundColor(theme.ink), at: point, anchor: .topLeading)
+        }
+    }
+
+    /// Writes the framed movie, WebVTT and UTF-8 text alternative. Existing files are never overwritten.
+    @MainActor public func export(to url: URL, theme: MGTheme = .studio) throws {
+        let manager = FileManager.default
+        let stem = url.deletingPathExtension()
+        let vtt = stem.appendingPathExtension("vtt")
+        let alt = stem.appendingPathExtension("txt")
+        let endpoints = [url, vtt, alt]
+        guard url.isFileURL, url.pathExtension.lowercased() == preset.fileExtension,
+              endpoints.allSatisfy({ !manager.fileExists(atPath: $0.path) }) else {
+            throw MGError("board.export.destination")
+        }
+        let layout = try layout()
+        let staging = url.deletingLastPathComponent().appendingPathComponent(".mg-board-\(UUID())")
+        try manager.createDirectory(at: staging, withIntermediateDirectories: false)
+        defer { try? manager.removeItem(at: staging) }
+        let partials = endpoints.map { staging.appendingPathComponent($0.lastPathComponent) }
+        let writer = try MGMovieWriter(url: partials[0], preset: preset, maxBufferedFrames: 8)
+        defer { writer.cancel() }
+        for index in 0..<frameCount {
+            try Task.checkCancellation()
+            try autoreleasepool {
+                let image = try frame(index, layout: layout, theme: theme)
+                try writer.append(image)
+            }
+        }
+        try writer.finish()
+        try Task.checkCancellation()
+        try webVTT.write(to: partials[1], atomically: true, encoding: .utf8)
+        try textAlternative.write(to: partials[2], atomically: true, encoding: .utf8)
+        var published: [URL] = []
+        do {
+            for (partial, endpoint) in zip(partials, endpoints) {
+                try manager.moveItem(at: partial, to: endpoint)
+                published.append(endpoint)
+            }
+        } catch {
+            for file in published { try? manager.removeItem(at: file) }
+            throw error
+        }
+    }
+}

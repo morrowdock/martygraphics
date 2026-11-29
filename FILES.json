@@ -39,7 +39,7 @@
     },
     {
       "path": ".github/workflows/design-review.yml",
-      "sha256": "a34c9e4ebd37ff15d8b443abe97cbce82a7aeb62daf962979adbbd27590ebb8b"
+      "sha256": "3ad0d32ea24d82d04ae826d9344de38b216c68ceb21426b1aa7098f7bf5f1991"
     },
     {
       "path": ".github/workflows/showcase.yml",
@@ -51,7 +51,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "77c378a49e6880e864915b5e5073dacfd745473cab010ca12dcc8c5a28129ce6"
+      "sha256": "fcffa7165e67a7896781efb4789451617290872ebb815fe7d444b17b40a98660"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -259,7 +259,7 @@
     },
     {
       "path": "Examples/Showcase/Sources/MartyShowcase/Showcase.swift",
-      "sha256": "016496622dfde095654a58e4ac1831151e95a0d3991da622625174428f0f0203"
+      "sha256": "70c289c1b5f4aece33761aa37e9840e3845de2a6a89e1f684d58f52a6d9b5ef0"
     },
     {
       "path": "Examples/Solid3D/Package.swift",
@@ -966,16 +966,20 @@
       "sha256": "4a62089d89c51c687b8060d165e8d9acd929163618d9bbb57c3e58b463cebbc5"
     },
     {
+      "path": "Sources/MartyGraphics/MGBoardExport.swift",
+      "sha256": "9daba1e23d743483a6098b9002ad35c240fefb075e863b90b49aed3fff866f91"
+    },
+    {
       "path": "Sources/MartyGraphics/MGCanvasLayers.swift",
       "sha256": "8ae6a4b9a5e1c68d9071b5d96d827744a9820787d1aea4f23db983b1ae68edab"
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "d4c1b2fa1892705ac88f2a3c07b9057ceeae22707cc134dd57a40dc277061db4"
+      "sha256": "046fc4901719ac2f8b8db4ae80fb4b17b4a27181246efe265afbb6606b6d49df"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
-      "sha256": "bb94fa7e0c07e36ce7b3a838a3c35a6d674e8621f540284144114031a917b82e"
+      "sha256": "bed06480e96d3545de3b245d08f3f5c98fe5e202d1e00379457048901f22d282"
     },
     {
       "path": "Sources/MartyGraphics/MGChartDescriptor.swift",
@@ -995,7 +999,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGExportPreset.swift",
-      "sha256": "2715ced228cc51f0a2574f746d44d7ac6a41719b0ade7341f8be4c4868dcd5e4"
+      "sha256": "e70eecde0f6439c5d97976b343fe64a69738413e254fac0a332b9a99c28ca252"
     },
     {
       "path": "Sources/MartyGraphics/MGExpression.swift",
@@ -1458,6 +1462,10 @@
       "sha256": "26e04511359e5e4c7cf5f6ddff092a6a58aaab8237194f2f320a3eee83056214"
     },
     {
+      "path": "Tests/MartyGraphicsTests/BoardExportTests.swift",
+      "sha256": "a1c84b63b8aa731fae66faaade68887fa4cc3d19a12e228c75e2b51b60a6f8a0"
+    },
+    {
       "path": "Tests/MartyGraphicsTests/BoardTransitionTests.swift",
       "sha256": "61382618d965377d476fd26fa8b6ad6e2fffeb751dcc7d05766f6ee911b71589"
     },
@@ -1699,7 +1707,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/RenderQualityTests.swift",
-      "sha256": "4b2b1e69b35c93c75a470d93cfd343ecd10252cbef887bd6e27926a4c45f2ade"
+      "sha256": "6cee5f0367b52eca7ad93d4a438e5fc1ac102a453969b9020e02a1b8705d897f"
     },
     {
       "path": "Tests/MartyGraphicsTests/RoundtripFixTests.swift",
@@ -2507,7 +2515,7 @@
     },
     {
       "path": "docs/ENGINE.md",
-      "sha256": "5d34bde2c32aeec2a1a9744ed8240861d308b0e3932c74c13252d9eeeba597d1"
+      "sha256": "04b253ad7fafc21ec9f45a8e3d0f26ac4acc872f00333f2a9373c7e53db1694c"
     },
     {
       "path": "docs/EXPLAINER.md",
@@ -2555,7 +2563,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "7b0eca2f016578275904f9aadac4ee782f6b2c082e92f152cb244926505445b1"
+      "sha256": "a58a53180c10ce9f1ed3840d7febc8d162583b0c39decb50a2f34a7ab99578d4"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",

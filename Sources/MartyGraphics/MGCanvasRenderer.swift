@@ -619,7 +619,7 @@ public enum MGCanvasRenderer {
         }
     }
 
-    private static let boardFonts: (display: String, mono: String) = {
+    static let boardFonts: (display: String, mono: String) = {
         func register(mono: Bool, fallback: String) -> String {
             guard let url = MGTheme.boardFontURL(mono: mono) else { return fallback }
             guard let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor],
@@ -638,7 +638,7 @@ public enum MGCanvasRenderer {
         return .custom(name, fixedSize: max(1, (size * theme.textScale).rounded())).weight(weight)
     }
 
-    private static func scopeText(_ scene: MGScene) -> String? {
+    static func scopeText(_ scene: MGScene) -> String? {
         if scene.template == "bst" { return "Simplified · binary search tree" }
         if scene.items.contains(where: { $0.kind == .plot }) { return "Sampled · supplied points" }
         return nil

@@ -7,6 +7,7 @@ on:
       - 'Sources/MartyGraphics/**'
       - 'Sources/MartyGraphicsMLKit/**'
       - 'Tests/MartyGraphicsMLKitTests/**'
+      - 'Tests/MartyGraphicsTests/BoardExportTests.swift'
       - 'Examples/Explainers/ml-*.json'
       - 'Examples/Showcase/**'
       - 'docs/cookbook/06-forces-on-a-ramp.scene.json'
@@ -33,6 +34,12 @@ jobs:
         run: |
           swift test --jobs 2 --filter MLDesignReviewTests/testReviewFramesAndScopeClearance
           test "$(find design-review/ml -name '*.png' | wc -l | tr -d ' ')" -eq 60
+      - name: Render and check export framing stills
+        env:
+          MG_EXPORT_REVIEW_DIR: ${{ github.workspace }}/design-review/export
+        run: |
+          swift test --jobs 2 --filter BoardExportTests/testReviewFramesAndCaptionClearance
+          test "$(find design-review/export -name '*.png' | wc -l | tr -d ' ')" -eq 6
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: design-v2-stills
