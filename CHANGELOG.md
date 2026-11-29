@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Changed
+- Reduced the checkout size by moving showcase media and development eval runs to the pinned
+  `8d1ab5e` snapshot linked from [docs/ARTIFACTS.md](docs/ARTIFACTS.md). Added a CI job that
+  builds and runs a consumer against the GitHub SwiftPM package.
 - **Visible export default change:** X presets use 1080 × 1080 and lesson presets use 1920 × 1080. Shorts use
   1080 × 1920. The 2D board export accepts explicit destination dimensions and frame counts per step, burns
   captions into Shorts by default, and writes a WebVTT file and a text alternative alongside the movie.
