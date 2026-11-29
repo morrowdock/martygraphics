@@ -17,7 +17,7 @@ $B/marty-solid check --strict Examples/Explainers/gears-mixed.explainer.json
 $B/marty-solid render Examples/Explainers/gears-mixed.explainer.json /tmp/gears-mixed
 ```
 
-![Beat 1 of the mixed example](../../docs/assets/explainer/gears-mixed-beat-1.png)
+![Beat 1 of the mixed example](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/explainer/gears-mixed-beat-1.png)
 
 The still above is `beat-1.png` of `marty-solid render` on `gears-mixed.explainer.json` (receipt:
 [`docs/assets/explainer/provenance.json`](../../docs/assets/explainer/provenance.json)).

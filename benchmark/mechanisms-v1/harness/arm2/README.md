@@ -166,7 +166,7 @@ locked tarball once, before rendering; the renderer checks its hash itself.
 To build just the command-line renderer:
 
 ```sh
-zsh /Users/collincraig/.t3/scratch/mini-heavy-gate.sh arm2-build \
+zsh $HOME/.t3/scratch/mini-heavy-gate.sh arm2-build \
   swiftc -O benchmark/mechanisms-v1/harness/arm2/render.swift -o /private/tmp/mechanisms-rwk
 ```
 
@@ -176,11 +176,11 @@ or `claude` on PATH). Do not invoke it with a real CLI as part of these tests.
 
 ```sh
 curl -fL https://registry.npmjs.org/three/-/three-0.170.0.tgz -o /private/tmp/three-0.170.0.tgz
-zsh /Users/collincraig/.t3/scratch/mini-heavy-gate.sh arm2-tests \
+zsh $HOME/.t3/scratch/mini-heavy-gate.sh arm2-tests \
   env ARM2_THREE_TARBALL=/private/tmp/three-0.170.0.tgz \
   /path/to/numpy-2.5.4-venv/bin/python3 -m unittest discover \
   -s benchmark/mechanisms-v1/harness/tests
-zsh /Users/collincraig/.t3/scratch/mini-heavy-gate.sh tools-tests \
+zsh $HOME/.t3/scratch/mini-heavy-gate.sh tools-tests \
   /path/to/numpy-2.5.4-venv/bin/python3 -m unittest discover -s tools/tests
 ```
 

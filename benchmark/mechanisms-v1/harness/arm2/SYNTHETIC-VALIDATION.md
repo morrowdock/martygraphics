@@ -93,7 +93,7 @@ fixes identified by these tested source SHA-256 values:
 
 The earlier receipt above remains historical evidence for its listed hashes;
 these checks cover the revised sources. Every build and test command ran inside
-`zsh /Users/collincraig/.t3/scratch/mini-heavy-gate.sh`, waiting for its slot.
+`zsh $HOME/.t3/scratch/mini-heavy-gate.sh`, waiting for its slot.
 The Python venv used NumPy 2.5.4. Both native runs compiled the Swift renderer
 with `swiftc -O` inside the gated test process, using the locked local archive.
 

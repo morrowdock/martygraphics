@@ -8,7 +8,7 @@ reason code or JSON vocabulary, and no byte of a `check` report, a `snapshot.jso
 
 ## First evidence
 
-![Before and after: classic, studio and paper looks on three documents](assets/visual-quality/round-0-contact-sheet.jpg)
+![Before and after: classic, studio and paper looks on three documents](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/visual-quality/round-0-contact-sheet.jpg)
 
 A quick prototype of the backdrop, tone and fill only (no material, label or motion work yet), rendered by the
 `Showcase` workflow on a hosted Mac (run 43126446831) from a prototype branch that is not kept. Left: `classic`, the renderer on main. Middle: the `studio` look. Right: the `paper` look, an
@@ -17,7 +17,7 @@ The prototype is not proposed for merge; pull request (a) builds the look proper
 
 What the sheet shows: dark parts keep their outline, shadows land on a floor, and whites keep their form. What it
 also shows: the fuller environment flattens the metals (the fan blades read grey, not metallic). The path-traced
-turbofan in [assets/turbofan](assets/turbofan/pathtraced-hero.png) gets its metal from high-contrast reflections, so
+turbofan in [assets/turbofan](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/turbofan/pathtraced-hero.png) gets its metal from high-contrast reflections, so
 the next round keeps the lit backdrop and returns contrast to the environment. Bands, labels and the legend are
 untouched here and now look heavy against the new backdrop (T3, T4).
 

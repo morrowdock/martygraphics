@@ -2172,7 +2172,7 @@ camera, framing, check or reason, and no byte of a check report or a `snapshot.j
 names the look the images were drawn with (`"look": "studio"`, provenance of the pixels) and is otherwise the same
 for every look (a test renders one model with every look and compares them). The design is in [VISUAL-STYLE.md](VISUAL-STYLE.md).
 
-![The classic, studio and paper looks on five documents](assets/visual-quality/looks-contact-sheet.jpg)
+![The classic, studio and paper looks on five documents](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/visual-quality/looks-contact-sheet.jpg)
 
 The same five documents in each look (Showcase run 43129086157, hosted macOS, 1280 × 800 stills).
 
@@ -2201,7 +2201,7 @@ renderer reads the same rig and the same materials.
 
 `studio` and `paper` also finish what the parts look like, in the renderer only:
 
-![Before and after on the turbofan, the gearbox, the motor and the gimbal](assets/visual-quality/materials-contact-sheet.jpg)
+![Before and after on the turbofan, the gearbox, the motor and the gimbal](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/visual-quality/materials-contact-sheet.jpg)
 
 - **A room to reflect.** Parts reflect a procedural product studio (`MGSolidLook.productStudio`: a dim room with a
   large overhead soft box, two tall strips, a rim band and a low front card; generated, no image file), with long
@@ -2238,7 +2238,7 @@ levels on an iPad has not been measured yet.
 **Type, plates and bands.** `classic` draws the overlay and the bands as before. `studio` and `paper` draw them from
 the look's colours (`MGSolidLook.ink`, `plate`, `casing`, `surface`):
 
-![Before and after: type, plates and bands](assets/visual-quality/type-contact-sheet.jpg)
+![Before and after: type, plates and bands](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/visual-quality/type-contact-sheet.jpg)
 
 - **No black bars.** The model is clipped to the safe window, so a band holds only the look's own backdrop (or an
   explainer's frame), and the title, the legend line and the caption sit on it in the look's ink. A hairline marks

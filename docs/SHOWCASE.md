@@ -38,10 +38,10 @@ The HP spool turns three times for each turn of the fan. That ratio is authored 
 gears. The example's `--verify` check confirms that every mesh is closed, that both spools turn about one engine axis
 and that no rotor touches a part that does not turn with it (smallest lower-bound gap 4.52 mm).
 
-[![Turbofan cutaway turning: fan, compressors, combustor and turbines exposed inside a half-cut nacelle.](assets/turbofan/turbofan-loop.gif)](assets/turbofan/labelled.png)
+[![Turbofan cutaway turning: fan, compressors, combustor and turbines exposed inside a half-cut nacelle.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/turbofan/turbofan-loop.gif)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/turbofan/labelled.png)
 
-[Path-traced still](assets/turbofan/pathtraced-hero.png) · [Labelled cutaway](assets/turbofan/labelled.png) ·
-[Exploded](assets/turbofan/exploded.png) · [Loop (GIF, 640×400, 10 fps, 12 s)](assets/turbofan/turbofan-loop.gif) ·
+[Path-traced still](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/turbofan/pathtraced-hero.png) · [Labelled cutaway](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/turbofan/labelled.png) ·
+[Exploded](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/turbofan/exploded.png) · [Loop (GIF, 640×400, 10 fps, 12 s)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/turbofan/turbofan-loop.gif) ·
 [Video (MP4, 1280×800, 30 fps)](https://morrowdock.app/mg/turbofan/turbofan-loop.mp4) ·
 [Run it](../Examples/Turbofan/README.md) · [Render receipt](assets/turbofan/provenance.json)
 
@@ -61,7 +61,7 @@ The example in this section was written by an AI model from one question, as was
 page are hand-built: people and coding agents wrote their JSON or code for these examples, not a
 model answering a prompt.
 
-[![AI-written two-stage planetary gearbox, exploded: brass suns, steel planets, blue and orange carriers, two ring gears.](assets/from-a-prompt/robot-joint/exploded.png)](assets/from-a-prompt/robot-joint/loop.gif)
+[![AI-written two-stage planetary gearbox, exploded: brass suns, steel planets, blue and orange carriers, two ring gears.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/from-a-prompt/robot-joint/exploded.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/from-a-prompt/robot-joint/loop.gif)
 
 | | |
 | --- | --- |
@@ -72,7 +72,7 @@ model answering a prompt.
 | Time | 121 s for both attempts |
 | Grader | Independent model, against pre-registered checks: mechanics, explanation and labels pass |
 
-[Loop](assets/from-a-prompt/robot-joint/loop.gif) · [JSON](assets/from-a-prompt/robot-joint/robot-joint-gearbox.json) ·
+[Loop](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/from-a-prompt/robot-joint/loop.gif) · [JSON](assets/from-a-prompt/robot-joint/robot-joint-gearbox.json) ·
 [Refused first try](assets/from-a-prompt/robot-joint/attempt-1-refused.json) · [Run receipt](assets/from-a-prompt/robot-joint/provenance.json)
 
 **What the full test found.** Haiku answered 50 pre-registered questions. All 40 in-scope ones
@@ -90,11 +90,11 @@ front half of the casing, and a ghost step that makes the casing see-through. Th
 these docs. It is not the output of an AI model from a prompt.** The stills are unedited output of
 `marty-solid render`.
 
-[![Step 1: a closed aluminium gearbox casing. The caption reads: A closed gearbox, the casing hides every gear inside it.](assets/cutaway/closed.png)](assets/cutaway/closed.png)
+[![Step 1: a closed aluminium gearbox casing. The caption reads: A closed gearbox, the casing hides every gear inside it.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/cutaway/closed.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/cutaway/closed.png)
 
-[![Step 2: the front half of the casing is cut away. The cut faces are solid walls. A brass 16-tooth gear, a bronze 23-tooth gear and a steel 28-tooth gear mesh in a row inside.](assets/cutaway/cut.png)](assets/cutaway/cut.png)
+[![Step 2: the front half of the casing is cut away. The cut faces are solid walls. A brass 16-tooth gear, a bronze 23-tooth gear and a steel 28-tooth gear mesh in a row inside.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/cutaway/cut.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/cutaway/cut.png)
 
-[![Step 6: the casing is a ghost, drawn see-through, with the three gears visible inside it.](assets/cutaway/ghost.png)](assets/cutaway/ghost.png)
+[![Step 6: the casing is a ghost, drawn see-through, with the three gears visible inside it.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/cutaway/ghost.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/cutaway/ghost.png)
 
 In step 2 the engine cuts the casing at a plane and caps the cut, so the walls look solid and not hollow. For this
 model `marty-solid check --strict` reports the capped casing with `closed: true`, 3 cap loops and 34 cap triangles
@@ -128,9 +128,9 @@ A model can put labels, arrows and dimension lines on its parts. This example is
 by hand for these docs. It is not the output of an AI model from a prompt.** The stills are unedited output of
 `marty-solid render`, and the check output is from `marty-solid check --strict`.
 
-[![Step 5: the big drum gear has a green turn arrow. A second green arrow on the drum is labelled "Rope side moves up". A short orange arrow under the blue weight is labelled "Weight". The corner note reads "Arrow lengths are not to scale".](assets/annotations/winch-lift.png)](assets/annotations/winch-lift.png)
+[![Step 5: the big drum gear has a green turn arrow. A second green arrow on the drum is labelled "Rope side moves up". A short orange arrow under the blue weight is labelled "Weight". The corner note reads "Arrow lengths are not to scale".](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/annotations/winch-lift.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/annotations/winch-lift.png)
 
-[![Step 3: the front view with the labels "Pinion: 14 teeth" and "Drum gear: 42 teeth" and a measured line labelled "Centres 56 mm" between the two gear centres.](assets/annotations/winch-dimension.png)](assets/annotations/winch-dimension.png)
+[![Step 3: the front view with the labels "Pinion: 14 teeth" and "Drum gear: 42 teeth" and a measured line labelled "Centres 56 mm" between the two gear centres.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/annotations/winch-dimension.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/annotations/winch-dimension.png)
 
 Step 5 is the first still. Step 3 is the second still. The pinion's turn arrow shows in step 1 (not kept here).
 [Check output](assets/annotations/check-strict.json) · [Capture receipt](assets/annotations/provenance.json)
@@ -174,10 +174,10 @@ drives the input (`notChecked`).
 A planetary gear set built and rendered by the solid engine from
 [53 lines of JSON](../Examples/Solid3D/Sources/MartySolid3D/Models/planetary.json).
 
-[![Solid 3D planetary gear set exploded along its shaft with part labels.](assets/solid/exploded-labelled.png)](assets/solid/exploded-labelled.png)
+[![Solid 3D planetary gear set exploded along its shaft with part labels.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/solid/exploded-labelled.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/solid/exploded-labelled.png)
 
-[Assembled](assets/solid/hero.png) · [Slider-crank cutaway](assets/solid/slider-crank-section.png) ·
-[Loop (GIF, 480×300, 10 fps, 12 s)](assets/solid/planetary-loop.gif) · [Run it](../Examples/Solid3D/README.md) ·
+[Assembled](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/solid/hero.png) · [Slider-crank cutaway](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/solid/slider-crank-section.png) ·
+[Loop (GIF, 480×300, 10 fps, 12 s)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/solid/planetary-loop.gif) · [Run it](../Examples/Solid3D/README.md) ·
 [Render receipt](assets/solid/provenance.json)
 
 **How a planetary gear set works.** The sun gear (24 teeth) sits in the middle and is the
@@ -209,7 +209,7 @@ accepted, and **1 of the 4 runs met our showcase bar** (this one).
 | Tries | 3: refused `text.number.beat.1`; refused `annotation.anchor.hidden.lShaft` (after 4 engine suggestions were applied); accepted |
 | Check | `marty-solid check --strict` passes at `dfc521a` ([historical check output](assets/jet-suit-ai/check-strict.json)) and again at main `5bae049`, with no warnings. The video and published check remain at `dfc521a`; the refreshed stills at `fb604556` drop two hidden beat-4 thrust arrows. |
 
-[Story video (MP4)](assets/jet-suit-ai/story.mp4): 78 seconds, 9 beats, 1280×800 at 30 frames per second, H.264,
+[Story video (MP4)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/story.mp4): 78 seconds, 9 beats, 1280×800 at 30 frames per second, H.264,
 17.4 MB, the engine's file byte for byte (not re-encoded). GitHub does not play it inside this page; click to open it.
 [The lesson JSON](assets/jet-suit-ai/lesson.json) · [Prompt, setup and every try](assets/jet-suit-ai/PROMPT.md) ·
 [Fact check](assets/jet-suit-ai/FACT-CHECK.md) · [Follow-up answer](assets/jet-suit-ai/followup-answer.txt) ·
@@ -220,7 +220,7 @@ accepted, and **1 of the 4 runs met our showcase bar** (this one).
 Each still is the engine's file, unedited. The caption under each still is the model's exact text. The "Fact check"
 line says what the [panel](#independent-fact-check) corrects in that beat.
 
-[![Beat 1, hero view: a grey schematic pilot with two gold engines on each forearm and one on the back. Labels: "Daedalus suit 2018, claimed: two per arm, one on back", "Mk4 (claimed latest): three back turbines", "Mk4 engines per arm: not found in this search". An empty table header on the left.](assets/jet-suit-ai/beat-1.png)](assets/jet-suit-ai/beat-1.png)
+[![Beat 1, hero view: a grey schematic pilot with two gold engines on each forearm and one on the back. Labels: "Daedalus suit 2018, claimed: two per arm, one on back", "Mk4 (claimed latest): three back turbines", "Mk4 engines per arm: not found in this search". An empty table header on the left.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-1.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-1.png)
 
 **Beat 1.** "A pilot wears small jet engines on each forearm and on the back, all nozzles pointing down. This is the
 Daedalus layout; the newer suit differs."
@@ -228,27 +228,27 @@ Fact check: the five-engine layout (two per arm, one on the back) is verified, n
 codename, not a confirmed model name (C4). Gravity's page gives the Mk4 "micro jet arm engines" and three back
 turbines, but no per-arm count (C10).
 
-[![Beat 2, three-quarter view from above: all five gold engines, each with a yellow up arrow, and a yellow down arrow "Weight of pilot, suit and fuel" beside the left arm. Labels: "Up arrows: thrust of each engine (no value)", "Total thrust: not found in this search".](assets/jet-suit-ai/beat-2.png)](assets/jet-suit-ai/beat-2.png)
+[![Beat 2, three-quarter view from above: all five gold engines, each with a yellow up arrow, and a yellow down arrow "Weight of pilot, suit and fuel" beside the left arm. Labels: "Up arrows: thrust of each engine (no value)", "Total thrust: not found in this search".](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-2.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-2.png)
 
 **Beat 2.** "Each jet pushes its engine up, and gravity pulls the pilot, suit and fuel down. In a hover the upward parts
 of the thrusts balance the weight, and side forces and turning moments balance."
 Fact check: the checkers found the hover balance correct. Total thrust is public: about 144 kgf (317 lbf), reported by AOPA in 2020
 (C2). The weight acts at the combined centre of mass; the arrow beside the arm shows direction only (C13).
 
-[![Beat 3, hero view, the figure highlighted white: the board table fills with "Dry wt kg 27, F11 IntEng" and "Flight min 3, F12 IntEng". Labels: "Daedalus suit 2018, claimed" and "Mk4 (claimed latest): three back turbines".](assets/jet-suit-ai/beat-3.png)](assets/jet-suit-ai/beat-3.png)
+[![Beat 3, hero view, the figure highlighted white: the board table fills with "Dry wt kg 27, F11 IntEng" and "Flight min 3, F12 IntEng". Labels: "Daedalus suit 2018, claimed" and "Mk4 (claimed latest): three back turbines".](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-3.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-3.png)
 
 **Beat 3.** "The table gives claimed figures for the current suit, which is not the layout shown here."
 Fact check: the sources do not name a suit version, so these are not "current suit" figures. Readable source cells:
 "About 27 kg before fuel — Interesting Engineering, 28 Oct 2026" and "About 3 min — Gravity, Defence page" (C5).
 
-[![Beat 4, front view: the pilot's left arm is raised and highlighted. A pointer "Arm moved to aim thrust, claimed (schematic)" ends at the hand. The current engine omits two hidden thrust arrows.](assets/jet-suit-ai/beat-4.png)](assets/jet-suit-ai/beat-4.png)
+[![Beat 4, front view: the pilot's left arm is raised and highlighted. A pointer "Arm moved to aim thrust, claimed (schematic)" ends at the hand. The current engine omits two hidden thrust arrows.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-4.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-4.png)
 
 **Beat 4.** "To steer, the pilot moves one arm, and the forearm engines fixed to it tilt their thrust. The forces no
 longer balance, so the body moves that way."
 Fact check: steering with the arms is verified, not only claimed. Moving an arm changes the total force and the turning
 moment; the lesson does not calculate the resulting motion, so it should not state a direction (C6).
 
-[![Beat 5, back view: the gold back engine with a yellow up arrow; the four arm engines are dark. Labels: "Fuel, claimed: Jet A-1 or diesel in a back bladder", "Arm and back thrust split: not found in this search".](assets/jet-suit-ai/beat-5.png)](assets/jet-suit-ai/beat-5.png)
+[![Beat 5, back view: the gold back engine with a yellow up arrow; the four arm engines are dark. Labels: "Fuel, claimed: Jet A-1 or diesel in a back bladder", "Arm and back thrust split: not found in this search".](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-5.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-5.png)
 
 **Beat 5.** "From behind: the back engine pushes near the body's centre line. How the load is shared between arm and
 back engines was not found in this search."
@@ -256,14 +256,14 @@ Fact check: ASME (2019) reports a tripod of thrust, roughly one third on each ar
 older suit; approximate, and it changes with throttle and arm angle (C3). The fuel is Jet A-1 or diesel, carried in
 bladders beside the back engine on the older suit (C9).
 
-[![Beat 6, close-up of the right forearm engine cut open: a blue "Air in" arrow, labels "Intake", "Compressor wheel", "Diffuser" and "Micro gas turbine-style engine (example)". The engine sits at the right edge.](assets/jet-suit-ai/beat-6.png)](assets/jet-suit-ai/beat-6.png)
+[![Beat 6, close-up of the right forearm engine cut open: a blue "Air in" arrow, labels "Intake", "Compressor wheel", "Diffuser" and "Micro gas turbine-style engine (example)". The engine sits at the right edge.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-6.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-6.png)
 
 **Beat 6.** "Cut open one arm engine: air enters the intake, and the spinning compressor wheel flings it outward into
 the diffuser, which squeezes it."
 Fact check: the compressor wheel speeds the air outward and raises its pressure; the diffuser slows the air and raises
 its static pressure (C7). The cutaway is a generic single-shaft turbojet, not a drawing of a Gravity engine (C8).
 
-[![Beat 7, the same cutaway: a gold combustor "Combustor: fuel burns here" and the "Turbine wheel" below it; label "Fuel, claimed: Jet A-1 or diesel in a back bladder".](assets/jet-suit-ai/beat-7.png)](assets/jet-suit-ai/beat-7.png)
+[![Beat 7, the same cutaway: a gold combustor "Combustor: fuel burns here" and the "Turbine wheel" below it; label "Fuel, claimed: Jet A-1 or diesel in a back bladder".](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-7.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-7.png)
 
 **Beat 7.** "Fuel burns with the oxygen in the squeezed air. The hot gas spins the turbine at 1 turn per input turn,
 the same as the compressor, because one shaft joins them."
@@ -271,12 +271,12 @@ Fact check: **this is the wrong sentence (C1).** "1 turn per input turn" is the 
 compressor and the turbine are on one shaft, so they turn together (1:1). The engine does not calculate gas flow or
 engine speed. Correct: the hot gas expands through the turbine and turns it, and the turbine drives the compressor.
 
-[![Beat 8, the cutaway lower down: the gold "Nozzle" and a blue arrow "Hot jet out"; labels "Micro gas turbine-style engine (example)" and "Engines likely micro gas turbines".](assets/jet-suit-ai/beat-8.png)](assets/jet-suit-ai/beat-8.png)
+[![Beat 8, the cutaway lower down: the gold "Nozzle" and a blue arrow "Hot jet out"; labels "Micro gas turbine-style engine (example)" and "Engines likely micro gas turbines".](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-8.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-8.png)
 
 **Beat 8.** "The hot gas speeds up through the nozzle. Thrust is the reaction to that gas being pushed out fast."
 Fact check: no correction to this caption. Gravity uses small gas-turbine jet engines; that is verified, so the label's "likely" under-claims it (C8).
 
-[![Beat 9, hero view: the whole figure with all five gold engines. Labels: "Total thrust: not found in this search", "Daedalus suit 2018, claimed: two per arm, one on back", "Solved: shaft turning only; thrust not simulated".](assets/jet-suit-ai/beat-9.png)](assets/jet-suit-ai/beat-9.png)
+[![Beat 9, hero view: the whole figure with all five gold engines. Labels: "Total thrust: not found in this search", "Daedalus suit 2018, claimed: two per arm, one on back", "Solved: shaft turning only; thrust not simulated".](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-9.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-9.png)
 
 **Beat 9.** "Limits: only the shaft turning is solved. Airflow, burning fuel and thrust are not simulated, so the force
 arrows carry no value."
@@ -353,7 +353,7 @@ grading and found more. Details: [PROMPT.md](assets/jet-suit-ai/PROMPT.md).
 
 | AI-written (this lesson, beat 2) | Hand-built reference (step 2) |
 | --- | --- |
-| [![AI lesson beat 2: five gold engines with up arrows and a weight arrow.](assets/jet-suit-ai/beat-2.png)](assets/jet-suit-ai/beat-2.png) | [![Hand-built step 2: five engines, one thrust arrow and one exhaust plume each.](assets/jet-suit/step-2.png)](assets/jet-suit/step-2.png) |
+| [![AI lesson beat 2: five gold engines with up arrows and a weight arrow.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-2.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit-ai/beat-2.png) | [![Hand-built step 2: five engines, one thrust arrow and one exhaust plume each.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-2.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-2.png) |
 | Written by Claude Opus 5.5 from the question, with its own web research. Shown unedited; the fact check is listed beside it. | Written by a Claude agent by hand from fact-checked research; corrections were applied before publishing. |
 
 The hand-built lesson below gives the total thrust (about 144 kgf, AOPA 2020) and Browning's load split, the two gaps
@@ -372,15 +372,15 @@ videos are unedited engine output, re-encoded only for size. [Index, attempts an
 
 ### Quadcopter steering
 
-[![Step 1: a quadcopter with two blue and two orange propellers hovers above a white landing pad marking; a battery, a flight controller and a GPS mast sit on its frame.](assets/drone-aviation/quadcopter/poster.jpg)](assets/drone-aviation/quadcopter/story.mp4)
+[![Step 1: a quadcopter with two blue and two orange propellers hovers above a white landing pad marking; a battery, a flight controller and a GPS mast sit on its frame.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/quadcopter/poster.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/quadcopter/story.mp4)
 
-[Story video (MP4)](assets/drone-aviation/quadcopter/story.mp4): 87 seconds, 10 beats, 1280×800 at 30 frames per second ·
-[Loop (MP4)](assets/drone-aviation/quadcopter/loop.mp4) · [JSON](assets/drone-aviation/quadcopter/quadcopter.json) ·
+[Story video (MP4)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/quadcopter/story.mp4): 87 seconds, 10 beats, 1280×800 at 30 frames per second ·
+[Loop (MP4)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/quadcopter/loop.mp4) · [JSON](assets/drone-aviation/quadcopter/quadcopter.json) ·
 [Brief and all 11 attempts](assets/drone-aviation/quadcopter/PROMPT.md) · [Check output](assets/drone-aviation/quadcopter/check-strict.json)
 
-[![Step 3, from above: four turn arrows; M1 front right and M2 rear left turn counter-clockwise, M3 front left and M4 rear right turn clockwise.](assets/drone-aviation/quadcopter/step-3.jpg)](assets/drone-aviation/quadcopter/step-3.jpg)
+[![Step 3, from above: four turn arrows; M1 front right and M2 rear left turn counter-clockwise, M3 front left and M4 rear right turn clockwise.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/quadcopter/step-3.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/quadcopter/step-3.jpg)
 
-[![Step 6, from behind: the drone is rolled to the right; long thrust arrows on the left motors, short arrows on the right motors, a weight arrow straight down.](assets/drone-aviation/quadcopter/step-6.jpg)](assets/drone-aviation/quadcopter/step-6.jpg)
+[![Step 6, from behind: the drone is rolled to the right; long thrust arrows on the left motors, short arrows on the right motors, a weight arrow straight down.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/quadcopter/step-6.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/quadcopter/step-6.jpg)
 
 **How it steers.** The motors are in the ArduPilot "QUAD X" order: M1 (front right) and M2 (rear left) turn
 counter-clockwise, M3 (front left) and M4 (rear right) turn clockwise. Each motor applies an opposite reaction
@@ -398,12 +398,12 @@ The story video has two camera cuts (beats 4 and 5, into and out of the close-up
 
 ### Payload position and centre of gravity
 
-[![Step 5: the quadcopter with a red payload forward on a rail under its frame; long thrust arrows on the front motors, short arrows on the rear motors, and a weight arrow ahead of the centre.](assets/drone-aviation/payload-cg/poster.jpg)](assets/drone-aviation/payload-cg/story.mp4)
+[![Step 5: the quadcopter with a red payload forward on a rail under its frame; long thrust arrows on the front motors, short arrows on the rear motors, and a weight arrow ahead of the centre.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/payload-cg/poster.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/payload-cg/story.mp4)
 
-[Story video (MP4)](assets/drone-aviation/payload-cg/story.mp4): 81 seconds, 9 beats · [JSON](assets/drone-aviation/payload-cg/payload-cg.json) ·
+[Story video (MP4)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/payload-cg/story.mp4): 81 seconds, 9 beats · [JSON](assets/drone-aviation/payload-cg/payload-cg.json) ·
 [Brief and all 5 attempts](assets/drone-aviation/payload-cg/PROMPT.md) · [Check output](assets/drone-aviation/payload-cg/check-strict.json)
 
-[![Step 3: the payload is forward; the weight arrow is ahead of the arrow for the total of four equal thrusts.](assets/drone-aviation/payload-cg/step-3.jpg)](assets/drone-aviation/payload-cg/step-3.jpg)
+[![Step 3: the payload is forward; the weight arrow is ahead of the arrow for the total of four equal thrusts.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/payload-cg/step-3.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/payload-cg/step-3.jpg)
 
 **How it works.** The weight acts at the centre of gravity (CG). For an ideal hover with the payload in the middle,
 assume the CG is exactly below the centre of the four propellers; four equal thrusts can then balance the weight
@@ -421,15 +421,15 @@ calculate the thrust balance or the margin, and no flight is simulated. Legend: 
 
 ### Brushless outrunner motor
 
-[![Step 2: an outrunner motor with half of its blue bell cut away; red and white magnets inside the bell, a steel stator with twelve teeth and copper coils, a shaft, a base plate and three wires.](assets/drone-aviation/brushless-motor/poster.jpg)](assets/drone-aviation/brushless-motor/story.mp4)
+[![Step 2: an outrunner motor with half of its blue bell cut away; red and white magnets inside the bell, a steel stator with twelve teeth and copper coils, a shaft, a base plate and three wires.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/brushless-motor/poster.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/brushless-motor/story.mp4)
 
-[Story video (MP4)](assets/drone-aviation/brushless-motor/story.mp4): 91 seconds, 11 beats ·
-[Loop (MP4)](assets/drone-aviation/brushless-motor/loop.mp4) · [JSON](assets/drone-aviation/brushless-motor/motor.json) ·
+[Story video (MP4)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/brushless-motor/story.mp4): 91 seconds, 11 beats ·
+[Loop (MP4)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/brushless-motor/loop.mp4) · [JSON](assets/drone-aviation/brushless-motor/motor.json) ·
 [Brief and all 6 attempts](assets/drone-aviation/brushless-motor/PROMPT.md) · [Check output](assets/drone-aviation/brushless-motor/check-strict.json)
 
-[![Step 3: the motor pulled apart along its shaft: the cut bell with magnets, the shaft, the stator with coils, the bearings and the base.](assets/drone-aviation/brushless-motor/step-3.jpg)](assets/drone-aviation/brushless-motor/step-3.jpg)
+[![Step 3: the motor pulled apart along its shaft: the cut bell with magnets, the shaft, the stator with coils, the bearings and the base.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/brushless-motor/step-3.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/brushless-motor/step-3.jpg)
 
-[![Step 5, from above without the bell: fourteen magnets round twelve coils; the four coils of phase A are lit, two neighbours on each side.](assets/drone-aviation/brushless-motor/step-5.jpg)](assets/drone-aviation/brushless-motor/step-5.jpg)
+[![Step 5, from above without the bell: fourteen magnets round twelve coils; the four coils of phase A are lit, two neighbours on each side.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/brushless-motor/step-5.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/brushless-motor/step-5.jpg)
 
 **How it works.** In an outrunner the outer shell (the bell) carries the magnets and turns; the stator in the
 middle carries the coils and is fixed. The 12 coils are joined in three phases (winding pattern AabBCcaABbcC: the
@@ -446,12 +446,12 @@ cutaway step hid seven magnets. The count moved to a step that hides none.
 
 ### Three-axis camera gimbal
 
-[![Step 6: a white drone, pitched, rolled and yawed; under it a level camera on a blue yaw arm and an orange roll arm; two white measured lines on the camera read "Lens axis, forward: 39 mm" and "Camera top, up: 20 mm".](assets/drone-aviation/gimbal/poster.jpg)](assets/drone-aviation/gimbal/story.mp4)
+[![Step 6: a white drone, pitched, rolled and yawed; under it a level camera on a blue yaw arm and an orange roll arm; two white measured lines on the camera read "Lens axis, forward: 39 mm" and "Camera top, up: 20 mm".](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/gimbal/poster.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/gimbal/story.mp4)
 
-[Story video (MP4)](assets/drone-aviation/gimbal/story.mp4): 70 seconds, 8 beats · [JSON](assets/drone-aviation/gimbal/gimbal.json) ·
+[Story video (MP4)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/gimbal/story.mp4): 70 seconds, 8 beats · [JSON](assets/drone-aviation/gimbal/gimbal.json) ·
 [Brief and all 6 attempts](assets/drone-aviation/gimbal/PROMPT.md) · [Check output](assets/drone-aviation/gimbal/check-strict.json)
 
-[![Step 1: a white drone, pitched, rolled and yawed, with spinning propellers; the camera under it is level.](assets/drone-aviation/gimbal/step-1.jpg)](assets/drone-aviation/gimbal/step-1.jpg)
+[![Step 1: a white drone, pitched, rolled and yawed, with spinning propellers; the camera under it is level.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/gimbal/step-1.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/gimbal/step-1.jpg)
 
 **How it works.** Three motors hold the camera: yaw, then roll, then pitch. When the drone turns about one of these
 axes, the motor on that axis turns its arm the other way by the same angle, so the camera keeps its direction. A
@@ -470,14 +470,14 @@ The story video has one camera cut (beat 2, from the wide view into the close-up
 
 ### Landing gear over-centre lock
 
-[![Step 3: a landing gear leg with a wheel under an aircraft beam; the orange and the blue brace link are lit and meet at a knee joint; arrows show a side load on the wheel, the squeeze in the brace and the knee pushed onto its stop.](assets/drone-aviation/landing-gear/poster.jpg)](assets/drone-aviation/landing-gear/story.mp4)
+[![Step 3: a landing gear leg with a wheel under an aircraft beam; the orange and the blue brace link are lit and meet at a knee joint; arrows show a side load on the wheel, the squeeze in the brace and the knee pushed onto its stop.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/landing-gear/poster.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/landing-gear/story.mp4)
 
-[Story video (MP4)](assets/drone-aviation/landing-gear/story.mp4): 78 seconds, 11 beats · [JSON](assets/drone-aviation/landing-gear/landing-gear.json) ·
+[Story video (MP4)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/landing-gear/story.mp4): 78 seconds, 11 beats · [JSON](assets/drone-aviation/landing-gear/landing-gear.json) ·
 [Brief and all 11 attempts](assets/drone-aviation/landing-gear/PROMPT.md) · [Check output](assets/drone-aviation/landing-gear/check-strict.json)
 
-[![Step 2, close-up: the knee joint between the orange upper link and the blue lower link sits a little past the straight line, against a small stop.](assets/drone-aviation/landing-gear/step-2.jpg)](assets/drone-aviation/landing-gear/step-2.jpg)
+[![Step 2, close-up: the knee joint between the orange upper link and the blue lower link sits a little past the straight line, against a small stop.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/landing-gear/step-2.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/landing-gear/step-2.jpg)
 
-[![Step 8: the leg is half way up; the brace is folded at the knee and its pin is still on the leg.](assets/drone-aviation/landing-gear/step-8.jpg)](assets/drone-aviation/landing-gear/step-8.jpg)
+[![Step 8: the leg is half way up; the brace is folded at the knee and its pin is still on the leg.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/landing-gear/step-8.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/drone-aviation/landing-gear/step-8.jpg)
 
 **How it works.** The leg turns about its trunnion. A side brace of two links holds it down. With the gear down,
 the knee between the links sits a little past the straight line and rests on a stop. A load that tries to fold the
@@ -511,27 +511,27 @@ still) moved on 2026-11-08: step 6's "Combustion chamber" dot is inside the cham
 dot is on the back of the helmet. The 7 stills, the hero still and the poster now use `studio` at `fb604556`.
 The story video and check output retain the original build (see the [render receipt](assets/jet-suit/provenance.json)).
 
-[![Hero still: the schematic pilot from the front, with the helmet, a blue chest pack, the back engine and two engines on each forearm. Title: How the classic five-engine Gravity jet suit flies (schematic).](assets/jet-suit/hero.png)](assets/jet-suit/hero.png)
+[![Hero still: the schematic pilot from the front, with the helmet, a blue chest pack, the back engine and two engines on each forearm. Title: How the classic five-engine Gravity jet suit flies (schematic).](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/hero.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/hero.png)
 
-[![Story video poster: the step 2 still, five engines with one thrust arrow and one exhaust plume each.](assets/jet-suit/poster.jpg)](assets/jet-suit/story.mp4)
+[![Story video poster: the step 2 still, five engines with one thrust arrow and one exhaust plume each.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/poster.jpg)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/story.mp4)
 
-[Story video (MP4)](assets/jet-suit/story.mp4): 63 seconds, 7 beats of 9 seconds, 1280×800 at 30 frames per
+[Story video (MP4)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/story.mp4): 63 seconds, 7 beats of 9 seconds, 1280×800 at 30 frames per
 second, re-encoded with AVFoundation to 5.7 MB (the engine's file is 13.1 MB; both hashes are in the
 [render receipt](assets/jet-suit/provenance.json)). GitHub does not play it inside this page; click to open it.
 
-[![Step 1: schematic pilot seen from behind. Labels: "Two engines on each forearm", "One engine on the back", "Classic suit, as described 2020–2022". Caption: the Mk4 (not shown) has three back turbines; its total engine count is not published.](assets/jet-suit/step-1.png)](assets/jet-suit/step-1.png)
+[![Step 1: schematic pilot seen from behind. Labels: "Two engines on each forearm", "One engine on the back", "Classic suit, as described 2020–2022". Caption: the Mk4 (not shown) has three back turbines; its total engine count is not published.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-1.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-1.png)
 
-[![Step 2: one yellow thrust arrow out of each of the five engines, and an orange exhaust plume (an illustration) out of each nozzle. Caption: to hover, the upward parts of these thrusts balance the weight of pilot, suit and fuel; the sideways forces and turning moments balance too.](assets/jet-suit/step-2.png)](assets/jet-suit/step-2.png)
+[![Step 2: one yellow thrust arrow out of each of the five engines, and an orange exhaust plume (an illustration) out of each nozzle. Caption: to hover, the upward parts of these thrusts balance the weight of pilot, suit and fuel; the sideways forces and turning moments balance too.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-2.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-2.png)
 
-[![Step 3: back view with a downward weight arrow "Weight: pilot, suit and fuel" and the labels "Back: equipment + about ⅓ pilot weight (Browning, 2021)" and "Arms: about two thirds of pilot weight". Caption: Browning's teepee-of-thrust analogy and his 2021 load split.](assets/jet-suit/step-3.png)](assets/jet-suit/step-3.png)
+[![Step 3: back view with a downward weight arrow "Weight: pilot, suit and fuel" and the labels "Back: equipment + about ⅓ pilot weight (Browning, 2021)" and "Arms: about two thirds of pilot weight". Caption: Browning's teepee-of-thrust analogy and his 2021 load split.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-3.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-3.png)
 
-[![Step 4: front view under a panel "Reported suit figures (not computed)": about 144 kgf (317 lbf), AOPA 2020; about 155 kgf, earlier rig, Browning 2017; claimed about 1,050 bhp; record 136.891 km/h, Guinness 2019-11-14.](assets/jet-suit/step-4.png)](assets/jet-suit/step-4.png)
+[![Step 4: front view under a panel "Reported suit figures (not computed)": about 144 kgf (317 lbf), AOPA 2020; about 155 kgf, earlier rig, Browning 2017; claimed about 1,050 bhp; record 136.891 km/h, Guinness 2019-11-14.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-4.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-4.png)
 
-[![Step 5: side view; both arms swing back and are highlighted with their engines, and orange exhaust plumes leave the nozzles. The label "Moving the arms aims the thrust", a blue arrow "Exhaust aimed back (schematic pose)" and a yellow arrow "Forward component of thrust". Caption: the pose is schematic, not a worked manoeuvre.](assets/jet-suit/step-5.png)](assets/jet-suit/step-5.png)
+[![Step 5: side view; both arms swing back and are highlighted with their engines, and orange exhaust plumes leave the nozzles. The label "Moving the arms aims the thrust", a blue arrow "Exhaust aimed back (schematic pose)" and a yellow arrow "Forward component of thrust". Caption: the pose is schematic, not a worked manoeuvre.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-5.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-5.png)
 
-[![Step 6: the back engine cut open, labelled "JetCat-style example, not confirmed Gravity hardware", with the centrifugal compressor, combustion chamber and turbine labelled.](assets/jet-suit/step-6.png)](assets/jet-suit/step-6.png)
+[![Step 6: the back engine cut open, labelled "JetCat-style example, not confirmed Gravity hardware", with the centrifugal compressor, combustion chamber and turbine labelled.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-6.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-6.png)
 
-[![Step 7: the same cutaway with "JetCat-style example, not confirmed Gravity hardware", "Shaft: about 120,000 rpm (reported)" with a small turn arrow on the shaft, "Nozzle: the gas speeds up" and a blue "Hot gas out" arrow. Caption: hot gas drives the turbine, which turns the compressor on the same shaft; the reaction is thrust.](assets/jet-suit/step-7.png)](assets/jet-suit/step-7.png)
+[![Step 7: the same cutaway with "JetCat-style example, not confirmed Gravity hardware", "Shaft: about 120,000 rpm (reported)" with a small turn arrow on the shaft, "Nozzle: the gas speeds up" and a blue "Hot gas out" arrow. Caption: hot gas drives the turbine, which turns the compressor on the same shaft; the reaction is thrust.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-7.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/jet-suit/step-7.png)
 
 **How the classic five-engine suit flies.** The suit has five micro gas turbines: two on each forearm and one on the
 back. To hover, the upward components of their thrusts balance the weight of pilot, suit and fuel, and the sideways
@@ -579,19 +579,19 @@ slider. The lesson was written by hand as part of the [example](../Examples/Less
 hand-built examples on this page; it is not the output of a prompt run. The lesson JSON is [`rotation.lesson.json`](fixtures/v1/rotation.lesson.json); the format is in
 [LESSONS.md](LESSONS.md).
 
-[![Rotation lesson playing: the triangle turns 90 degrees, a scripted learner moves the slider to 45 degrees, the lesson turns it to 180 degrees.](assets/lessons/rotation-loop.gif)](assets/lessons/rotation-loop.gif)
+[![Rotation lesson playing: the triangle turns 90 degrees, a scripted learner moves the slider to 45 degrees, the lesson turns it to 180 degrees.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/lessons/rotation-loop.gif)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/lessons/rotation-loop.gif)
 
 | Beat | Line (numbers filled by the engine) | Still |
 | --- | --- | --- |
-| 1 | This is triangle ABC. Each label shows a corner's coordinates. | [beat-1.png](assets/lessons/beat-1.png) |
-| 2 | Now we turn the triangle about the origin O by 90°. | [beat-2-turning.png](assets/lessons/beat-2-turning.png) (engine keyframe at 45°, in the turn) |
-| 3 | A moved from (2, 1) to (-1, 2). Its distance to O is still 2.24. | [beat-3.png](assets/lessons/beat-3.png) |
-| 4 | Your turn. Drag the slider. The engine moves the triangle and updates every label. | [beat-4.png](assets/lessons/beat-4.png) (slider bound at 90°), [learner-slider-45.png](assets/lessons/learner-slider-45.png) (slider moved to 45° by the scripted learner) |
-| 5 | At 180° every coordinate changes sign. A is now at (-2, -1). | [beat-5.png](assets/lessons/beat-5.png) |
+| 1 | This is triangle ABC. Each label shows a corner's coordinates. | [beat-1.png](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/lessons/beat-1.png) |
+| 2 | Now we turn the triangle about the origin O by 90°. | [beat-2-turning.png](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/lessons/beat-2-turning.png) (engine keyframe at 45°, in the turn) |
+| 3 | A moved from (2, 1) to (-1, 2). Its distance to O is still 2.24. | [beat-3.png](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/lessons/beat-3.png) |
+| 4 | Your turn. Drag the slider. The engine moves the triangle and updates every label. | [beat-4.png](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/lessons/beat-4.png) (slider bound at 90°), [learner-slider-45.png](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/lessons/learner-slider-45.png) (slider moved to 45° by the scripted learner) |
+| 5 | At 180° every coordinate changes sign. A is now at (-2, -1). | [beat-5.png](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/lessons/beat-5.png) |
 
-[![Beat 3: the triangle after the 90 degree turn, with engine-computed labels A (-1, 2), B (-1, 4), C (-3, 2) and the caption.](assets/lessons/beat-3.png)](assets/lessons/beat-3.png)
+[![Beat 3: the triangle after the 90 degree turn, with engine-computed labels A (-1, 2), B (-1, 4), C (-3, 2) and the caption.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/lessons/beat-3.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/lessons/beat-3.png)
 
-[![Beat 4 after the scripted learner moved the slider to 45 degrees: labels A (0.71, 2.12), B (2.12, 3.54), C (-0.71, 3.54).](assets/lessons/learner-slider-45.png)](assets/lessons/learner-slider-45.png)
+[![Beat 4 after the scripted learner moved the slider to 45 degrees: labels A (0.71, 2.12), B (2.12, 3.54), C (-0.71, 3.54).](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/lessons/learner-slider-45.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/lessons/learner-slider-45.png)
 
 **How it teaches rotation.** The engine computes each rotated corner in Swift. The coordinate labels and the numbers
 in the lines are engine values, not typed text. The 90° turn plays as 18 engine keyframes at most 5° apart, and each
@@ -622,10 +622,10 @@ A procedurally generated two-stage gearbox, path traced on an
 Apple M1 GPU by `MartyGraphicsPathTracer`: 1920×1080, 768 samples per pixel, about
 2.5 minutes per still. No images, models or stock assets.
 
-[![Path-traced steel and brass gearbox with involute teeth on a dark studio floor.](assets/pathtrace/hero.png)](assets/pathtrace/hero.png)
+[![Path-traced steel and brass gearbox with involute teeth on a dark studio floor.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/pathtrace/hero.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/pathtrace/hero.png)
 
-[Exploded view](assets/pathtrace/exploded.png) · [Code beside the render](assets/pathtrace/side-by-side.png) ·
-[Loop (GIF, 480×270, 12.5 fps, 9.6 s)](assets/pathtrace/gearbox-loop.gif) ·
+[Exploded view](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/pathtrace/exploded.png) · [Code beside the render](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/pathtrace/side-by-side.png) ·
+[Loop (GIF, 480×270, 12.5 fps, 9.6 s)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/pathtrace/gearbox-loop.gif) ·
 [Video (MP4, 1280×720, 24 fps)](https://morrowdock.app/mg/pathtrace/gearbox-loop.mp4) ·
 [Run it](../Examples/PathTrace/README.md) · [Render receipt](assets/pathtrace/provenance.json)
 
@@ -682,11 +682,11 @@ renderer scale 1. Later documentation/CI changes do not change the captured Swif
 
 | Asset | Pixels | Size | Timing |
 | --- | --- | --- | --- |
-| [Overview](assets/native/overview.png) | 1172 × 2116 | 570 KiB | Still; individual views have clearer small labels |
-| [Tree](assets/native/tree.png), [array](assets/native/two-pointers.png), [handoff](assets/native/handoff.png), [function](assets/native/function.png), [counts](assets/native/counts.png), [motion](assets/native/motion.png), [shortest path](assets/native/shortest-path.png) | 840 × 662 each | 90–159 KiB each | Stills; motion sampled at one second |
-| [Two pointers](assets/native/two-pointers.gif) | 840 × 662 | 53 KiB | 4 frames × 1.2 s = 4.8 s |
-| [Shortest path](assets/native/shortest-path.gif) | 840 × 662 | 125 KiB | 8 frames × 1.2 s = 9.6 s |
-| [Motion](assets/native/motion.gif) | 840 × 662 | 124 KiB | 32 frames × stored 0.13 s = 4.16 s (about 7.69 fps) |
+| [Overview](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/overview.png) | 1172 × 2116 | 570 KiB | Still; individual views have clearer small labels |
+| [Tree](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/tree.png), [array](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/two-pointers.png), [handoff](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/handoff.png), [function](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/function.png), [counts](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/counts.png), [motion](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/motion.png), [shortest path](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/shortest-path.png) | 840 × 662 each | 90–159 KiB each | Stills; motion sampled at one second |
+| [Two pointers](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/two-pointers.gif) | 840 × 662 | 53 KiB | 4 frames × 1.2 s = 4.8 s |
+| [Shortest path](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/shortest-path.gif) | 840 × 662 | 125 KiB | 8 frames × 1.2 s = 9.6 s |
+| [Motion](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/motion.gif) | 840 × 662 | 124 KiB | 32 frames × stored 0.13 s = 4.16 s (about 7.69 fps) |
 
 All eleven images total **1,807,710 bytes (about 1.72 MiB)**. The README leads with the mechanism examples and
 links to this gallery for the 2D scenes. Stills are single-column and can
@@ -710,35 +710,35 @@ The accepted receipt covers export; interactive controls still need validation.
 Search 12 → 5 → 8, finding 8 in three comparisons.
 [Source](../Examples/Showcase/Sources/MartyShowcase/Scenes/tree.json) · [Run](../Examples/Showcase/README.md)
 
-[![Native binary search tree: path twelve, five, eight highlighted.](assets/native/tree.png)](assets/native/tree.png)
+[![Native binary search tree: path twelve, five, eight highlighted.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/tree.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/tree.png)
 
 #### Two pointers
 
 The final step selects 5 + 9 = 14 from [2, 5, 9, 14].
 [Source](../Examples/Showcase/Sources/MartyShowcase/Scenes/two-pointers.json) · [Run](../Examples/Showcase/README.md)
 
-[![Native array with five and nine selected for target fourteen.](assets/native/two-pointers.png)](assets/native/two-pointers.png)
+[![Native array with five and nine selected for target fourteen.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/two-pointers.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/two-pointers.png)
 
 #### Message handoff
 
 Source → Queue → Worker; the final step highlights Worker. This is a diagram.
 [Source](../Examples/Showcase/Sources/MartyShowcase/Scenes/handoff.json) · [Run](../Examples/Showcase/README.md)
 
-[![Native directed handoff diagram with Worker highlighted.](assets/native/handoff.png)](assets/native/handoff.png)
+[![Native directed handoff diagram with Worker highlighted.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/handoff.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/handoff.png)
 
 #### Sampled function
 
 Seven supplied points sketch y = x² from x = −3 to 3, without a solver.
 [Source](../Examples/Showcase/Sources/MartyShowcase/Scenes/function.json) · [Run](../Examples/Showcase/README.md)
 
-[![Native plot of seven supplied samples of x squared.](assets/native/function.png)](assets/native/function.png)
+[![Native plot of seven supplied samples of x squared.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/function.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/function.png)
 
 #### Synthetic counts
 
 Alpha 18, Beta 30, Gamma 24. Every quantity is invented.
 [Source](../Examples/Showcase/Sources/MartyShowcase/Scenes/counts.json) · [Run](../Examples/Showcase/README.md)
 
-[![Native labeled bars comparing eighteen, thirty and twenty-four.](assets/native/counts.png)](assets/native/counts.png)
+[![Native labeled bars comparing eighteen, thirty and twenty-four.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/counts.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/counts.png)
 
 #### Geometric motion
 
@@ -746,7 +746,7 @@ A still sampled at one second between A and B. The timeline animates position;
 it does not simulate forces.
 [Source](../Examples/Showcase/Sources/MartyShowcase/Scenes/motion.json) · [Run](../Examples/Showcase/README.md)
 
-[![Native geometric marker midway between A and B.](assets/native/motion.png)](assets/native/motion.png)
+[![Native geometric marker midway between A and B.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/motion.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/motion.png)
 
 #### Shortest path
 
@@ -754,6 +754,6 @@ Dijkstra over six routers with link latencies in milliseconds. The final step
 highlights 0→2→1→3→4→5 at cost 13, the only route at that cost.
 [Source](../Examples/Showcase/Sources/MartyShowcase/Scenes/shortest-path.json) · [Run](../Examples/Showcase/README.md)
 
-[![Native weighted graph with the route zero, two, one, three, four, five highlighted and a distance table below.](assets/native/shortest-path.png)](assets/native/shortest-path.png)
+[![Native weighted graph with the route zero, two, one, three, four, five highlighted and a distance table below.](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/shortest-path.png)](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/shortest-path.png)
 
-[Seven-scene overview](assets/native/overview.png) · [Asset license](../LICENSE) · [Exact provenance](assets/native/provenance.json)
+[Seven-scene overview](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/native/overview.png) · [Asset license](../LICENSE) · [Exact provenance](assets/native/provenance.json)

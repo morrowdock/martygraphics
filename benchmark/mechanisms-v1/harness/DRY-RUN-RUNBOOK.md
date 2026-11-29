@@ -130,7 +130,7 @@ Sources: `PROTOCOL.md:35-47,93-97`; `harness/PACKING.md:89-95`;
 
    ```sh
    cd "$HARNESS_REPO"
-   GATE=/Users/collincraig/.t3/scratch/mini-heavy-gate.sh
+   GATE=$HOME/.t3/scratch/mini-heavy-gate.sh
    zsh "$GATE" dry-rwk-build swiftc -O \
      benchmark/mechanisms-v1/harness/arm2/render.swift -o "$PRIVATE_RUN/mechanisms-rwk"
    zsh "$GATE" dry-media-build swiftc -O \

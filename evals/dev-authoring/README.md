@@ -31,7 +31,7 @@ reported separately.
 
 | Path | Role |
 | --- | --- |
-| [vendor/tools/scene_v1_check.py](vendor/tools/scene_v1_check.py) | Copied unchanged from `D:\work\mg-scene-schema-20261126\tools\scene_v1_check.py` (branch `feat/scene-v1-json-schema` at `8882d38`, file last changed in `0940539`), with its draft schema ([vendor/docs/schemas](vendor/docs/schemas/scene-v1.draft.schema.json), last changed in `29f7600`). It is the core scene validator for this eval. Swift `MGParser` stays authoritative. |
+| [vendor/tools/scene_v1_check.py](vendor/tools/scene_v1_check.py) | Copied unchanged from `tools/scene_v1_check.py` (branch `feat/scene-v1-json-schema` at `8882d38`, file last changed in `0940539`), with its draft schema ([vendor/docs/schemas](vendor/docs/schemas/scene-v1.draft.schema.json), last changed in `29f7600`). It is the core scene validator for this eval. Swift `MGParser` stays authoritative. |
 | [tools/ml_check.py](tools/ml_check.py) | Draft Python mirror of `MGMLKit.check` (no PNG kinds). |
 | [tools/grammar_doc.py](tools/grammar_doc.py) | Mirrors `MGGrammar.document()` (no Swift toolchain on the authoring host). |
 | [tools/attempt.py](tools/attempt.py) | Validates an author's latest attempt and logs the message: `baseline` prints today's messages, `improved` adds the fix hint and the lint. At most 1 + 3 attempts. |
@@ -42,7 +42,7 @@ reported separately.
 | [tools/hint_corpus.py](tools/hint_corpus.py) | Builds the shared [repair-hint corpus](../../docs/fixtures/repair-hints/corpus.json) that Python and Swift tests assert. |
 
 Results: [RESULTS.md](RESULTS.md). Outputs and logs: `runs/baseline`, `runs/improved` (with the filled
-[checklists](runs/improved/CHECKLISTS.md)).
+[checklists](https://github.com/morrowdock/martygraphics/blob/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/evals/dev-authoring/runs/improved/CHECKLISTS.md)).
 
 ```sh
 python tools/attempt.py improved P01      # check runs/improved/P01/attempt-N.json

@@ -27,15 +27,15 @@ regressions still exercise only synthetic lifecycle/transport behavior.
 Reproduction on this host (temporary files deliberately outside `/tmp` and Git):
 
 ```sh
-export TMPDIR=/home/collincraig/Projects/martygraphics-g2-evidence/tmp
-export CODEX_NATIVE_BINARY=/home/collincraig/.local/share/mise/installs/codex/0.167.2/bin/codex
-export GEMINI_NATIVE_BINARY=/home/collincraig/.local/share/martygraphics-gemini-cli-0.68.0/node_modules/.bin/gemini
-G2_TEST_PYTHON=/home/collincraig/.local/share/martygraphics-pr76-reviewfix-py312/bin/python
+export TMPDIR=$HOME/Projects/martygraphics-g2-evidence/tmp
+export CODEX_NATIVE_BINARY=$HOME/.local/share/mise/installs/codex/0.167.2/bin/codex
+export GEMINI_NATIVE_BINARY=$HOME/.local/share/martygraphics-gemini-cli-0.68.0/node_modules/.bin/gemini
+G2_TEST_PYTHON=$HOME/.local/share/martygraphics-pr76-reviewfix-py312/bin/python
 "$G2_TEST_PYTHON" -m unittest discover -s benchmark/mechanisms-v1/harness/tests -v
 "$G2_TEST_PYTHON" -m unittest discover -s tools/tests -v
 "$G2_TEST_PYTHON" benchmark/mechanisms-v1/harness/gemini_adapter.py check \
   --binary "$GEMINI_NATIVE_BINARY" \
-  --work /home/collincraig/Projects/martygraphics-g2-evidence/native-check
+  --work $HOME/Projects/martygraphics-g2-evidence/native-check
 ```
 
 The native check unshares network, copies no auth and makes no model request.

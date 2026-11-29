@@ -46,6 +46,10 @@
       "sha256": "bbf0155967f7cc44d920e2565dcbe679a172146a1717376772ec7da3af5e0461"
     },
     {
+      "path": ".github/workflows/swiftpm-consumer.yml",
+      "sha256": "25b8372b929b7008e0d1dd849dabbb453f30be372b73ca467d0995eb3facdb2e"
+    },
+    {
       "path": ".gitignore",
       "sha256": "98f276d1503b9e2b5b3213d298e24146d314d0010f91d4f84e1430c5f9aba08a"
     },
@@ -87,7 +91,7 @@
     },
     {
       "path": "Examples/Explainers/README.md",
-      "sha256": "4f5322b6105643130561b3c6e3d75ec589460a38241c8e08cd3f7c1f446d10ca"
+      "sha256": "2672bc2161f9d80e411ded76c8bd21aaba7b3bf5ab394f1a563ce04714c3f8b3"
     },
     {
       "path": "Examples/Explainers/gears-3d.explainer.json",
@@ -911,7 +915,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "ca16741dd07a625da358e26a5ce05262896487af5037e232db0e0313ba1eeb8a"
+      "sha256": "f6be41c262d766b54334d9405fcaa7775cbd15115d2b264926b4cc1a95ed6dbb"
     },
     {
       "path": "SECURITY.md",
@@ -1935,11 +1939,11 @@
     },
     {
       "path": "benchmark/mechanisms-v1/harness/DRY-RUN-RUNBOOK.md",
-      "sha256": "4cf3b60e62d844ef501bca23da2f9b2d80a6615e166dd1ee7cfa23b372a5d934"
+      "sha256": "7a4b55a1f60c1526094bbe7d1b9d1aee66154e3ef4cf4c927a79cfdfaf406afa"
     },
     {
       "path": "benchmark/mechanisms-v1/harness/G2-REGISTERED-MODEL-VALIDATION.md",
-      "sha256": "3da1f8679ecd0da0821b0955f645ab768dfa61bbbc523adaa9c3fc4b16fac219"
+      "sha256": "4eed376d2825f0b35bec0473b2b5bb9efecd5d8a5ec7f7df33a704328ce491fe"
     },
     {
       "path": "benchmark/mechanisms-v1/harness/GEMINI-CLI.md",
@@ -1967,11 +1971,11 @@
     },
     {
       "path": "benchmark/mechanisms-v1/harness/arm2/README.md",
-      "sha256": "5500ed18fd40a07a4e5a21d1a02d2a00b925e42f42ba738a6711656b62158f31"
+      "sha256": "7af4bfc9b444dafe5268c8a55ae02ad586c57127b54e1e2e359cc7f46f108bd4"
     },
     {
       "path": "benchmark/mechanisms-v1/harness/arm2/SYNTHETIC-VALIDATION.md",
-      "sha256": "9e1b8f2980bd6c5f66a1bac363da9b598731f3bb8ef3f97964eed90ccaa95eb0"
+      "sha256": "c5821356b2d5b89fd69efa2f34113a25eadbf0c60c97b74e2d840ddc3077c802"
     },
     {
       "path": "benchmark/mechanisms-v1/harness/arm2/driver.py",
@@ -2510,6 +2514,10 @@
       "sha256": "89614c4b1a80e600848783964480a38d37757f9bd8a5ac21a967c4d9d93fe943"
     },
     {
+      "path": "docs/ARTIFACTS.md",
+      "sha256": "6683c6ecc45e43bbc249f897b2b0094812e87e05be34b227e217ee7623ab0f67"
+    },
+    {
       "path": "docs/AUTHORING.md",
       "sha256": "4efb5db1d3b36c0c1f1e54a081f2eb9fffd3bd33ded26b7f65364ff46780bc2a"
     },
@@ -2527,7 +2535,7 @@
     },
     {
       "path": "docs/DISTRIBUTION.md",
-      "sha256": "ecbd0df0171643c9159d78a84b32ddfbd01477f1fa7b4e8f0eaa1046f5f59225"
+      "sha256": "1c4e02122cd0812594f358a438d2b31b3cac50dc0727ddec7b507dd513701b8c"
     },
     {
       "path": "docs/ENGINE.md",
@@ -2535,7 +2543,7 @@
     },
     {
       "path": "docs/EXPLAINER.md",
-      "sha256": "90b273879411429de0039a177bd0d0098e91fc31814107a71ab76aad877c289d"
+      "sha256": "791b63498abb58ddcb6be32e25742872bf46a825021adb086d060f2048a08597"
     },
     {
       "path": "docs/EXPORT.json",
@@ -2551,7 +2559,7 @@
     },
     {
       "path": "docs/GALLERY.md",
-      "sha256": "b834984ed127c9253db4447bae3acefcbc5bd05ad44a3e8356193e0103fbc95a"
+      "sha256": "c197cddf5b9e7be220d7294a16a04582ad30e9214cdba5a5f71f62b187a7d76f"
     },
     {
       "path": "docs/GETTING-STARTED.md",
@@ -2603,11 +2611,11 @@
     },
     {
       "path": "docs/SHOWCASE.md",
-      "sha256": "737e8a972f13d76172280aedda16eaebe611859ee329a9cfc995b00bdcd6abbb"
+      "sha256": "e30e4ea932690a9381547a7034d71b4e180193c5d71e55b9e795858219c0a149"
     },
     {
       "path": "docs/SOLID-3D.md",
-      "sha256": "6feae205bd59eb272f47b50a56350189a8510cb22797a7fb77c43e414a735fe0"
+      "sha256": "17727323f60bdb3919925084223eeda281f0fab84cea4acfc135db55e55c41a3"
     },
     {
       "path": "docs/THIRD-PARTY.md",
@@ -2623,7 +2631,7 @@
     },
     {
       "path": "docs/VISUAL-AUDIT.md",
-      "sha256": "5b8910f050c387d7a9b69d93af81fb3953bf77b38e4ceec0796da8c91c604a5d"
+      "sha256": "a31d2168484479124d6c5d8bb8913bc88966792c96e853e3d81ee1cf9bed7ac4"
     },
     {
       "path": "docs/VISUAL-STYLE.md",
@@ -2642,28 +2650,8 @@
       "sha256": "004181d7a832919502abc7b79a9216a624476d33ead5a9131caadda5adbaf235"
     },
     {
-      "path": "docs/assets/annotations/winch-dimension.png",
-      "sha256": "ee4dc881ae939def98a67e7dc5b8ff3e85dfc5f67b4c2eb8c164c85eb2129845"
-    },
-    {
-      "path": "docs/assets/annotations/winch-lift.png",
-      "sha256": "232f4c22463bf94d09e93160718b7059060cdd5cbb01dc4f47b67164e6085af4"
-    },
-    {
       "path": "docs/assets/cutaway/check-strict.json",
       "sha256": "ec3242f6391faf85f4c2a361d91b494cb38c366e0c27aa1887ef38cdc3b879d8"
-    },
-    {
-      "path": "docs/assets/cutaway/closed.png",
-      "sha256": "1f7f82f50b6c56b4f1c9590d270fd65328901f8706d9b8f178fcf630d6685e6e"
-    },
-    {
-      "path": "docs/assets/cutaway/cut.png",
-      "sha256": "fd683db425339f55b557c0fc7c7e4dad2b7dc11ace78efc08f67ea79a36cee95"
-    },
-    {
-      "path": "docs/assets/cutaway/ghost.png",
-      "sha256": "82bb7a5d23f6484c2439bac8a42259ec005bbb4d8424465543683d1763dc5881"
     },
     {
       "path": "docs/assets/cutaway/provenance.json",
@@ -2679,7 +2667,7 @@
     },
     {
       "path": "docs/assets/drone-aviation/README.md",
-      "sha256": "f41604791d5726f0bc8b47589fd2255284497f23567ca27b77e889e0e9151991"
+      "sha256": "fff3320c43c0118b8b23985649fdd50df3f2c62710f2e7b2d5aa010c51900895"
     },
     {
       "path": "docs/assets/drone-aviation/brushless-motor/PROMPT.md",
@@ -2694,72 +2682,8 @@
       "sha256": "bb710cec7dd92c07a32ff9daa35e32e61fe28eb912e98835cf1b19aafceeb1d5"
     },
     {
-      "path": "docs/assets/drone-aviation/brushless-motor/exploded.jpg",
-      "sha256": "bed7fbecc8b7698a45b8546cf37b67e438a34884bff8865d6bb597c742702740"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/hero.jpg",
-      "sha256": "52708c586aaf0ab3c0d6babff27bea6a53fabbb2c9520347a8d58db236acc6dd"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/loop.mp4",
-      "sha256": "79ec2dad9f0281dfd92061cf7568b372b6667e82fc2e05c720fce056a63ac638"
-    },
-    {
       "path": "docs/assets/drone-aviation/brushless-motor/motor.json",
       "sha256": "9ad66aab88e16ab788e35aaf5a242cb15c75ab54517f795ce98760ac4a28f961"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/poster.jpg",
-      "sha256": "ce6fdb24f3138fdb3d6d06f1eeabaac09f84beff86ece4f3a03a19227abd85b6"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/step-1.jpg",
-      "sha256": "a2353c7ef5085c7d0b26a6d9fbed4988a5a4f455e54a15454de90201d6a3d380"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/step-10.jpg",
-      "sha256": "506234b9e8a768ea75de1329f20d07da49fcca2c3745e8eb4e81690697bb0b7f"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/step-11.jpg",
-      "sha256": "174071b9eb3bea95c7ab16c1acf4a9f8fb9a7fd820145d819371d40e264749c4"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/step-2.jpg",
-      "sha256": "ce6fdb24f3138fdb3d6d06f1eeabaac09f84beff86ece4f3a03a19227abd85b6"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/step-3.jpg",
-      "sha256": "ef801726c2f72fc407e6e20b9dcce80e820fae9ab9f2c1840f4a6f8de9c1a60a"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/step-4.jpg",
-      "sha256": "8fd57dd5a1bd7990564de6166146c8bcf902937936d542af3dc89625a9fb45a1"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/step-5.jpg",
-      "sha256": "7510af4cf3b198fbaa00953fdd833cb28e612e3df3ef02054422a997240a1d9e"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/step-6.jpg",
-      "sha256": "b53598a39f0276b3d7e8df0ad75ad5c1f896ca802a8fd2a1223f86e56834c698"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/step-7.jpg",
-      "sha256": "58fdbec6c99263bf56108fdf15e3c37310b65a81f56df5b3e993f570ceb6de1b"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/step-8.jpg",
-      "sha256": "aca859c12d73670a404e2f3f74a269e6e41399a3e19634c74fb3fed39cd152d9"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/step-9.jpg",
-      "sha256": "e3b1cda42458ea22355c40980b249ecdfca1c27be7be6ca46320513c0cff8506"
-    },
-    {
-      "path": "docs/assets/drone-aviation/brushless-motor/story.mp4",
-      "sha256": "e483cfb608c6c2389240b17f3bb07ba8a24fcbe353151529328a1943d5bdd551"
     },
     {
       "path": "docs/assets/drone-aviation/gimbal/PROMPT.md",
@@ -2774,56 +2698,8 @@
       "sha256": "c0b15249cb137e79b7320c6eed4de8c3394c02cd7e70ea906b913c9d249f82f1"
     },
     {
-      "path": "docs/assets/drone-aviation/gimbal/exploded.jpg",
-      "sha256": "291aed765fe1dac36cc68d13f6c8ed6d29887f65525c48dc76b21ed0919d6734"
-    },
-    {
       "path": "docs/assets/drone-aviation/gimbal/gimbal.json",
       "sha256": "e8912667e2afd3229903e0b2a65a4c20cdb25fcbdcf563b1f0be6abaaeef9605"
-    },
-    {
-      "path": "docs/assets/drone-aviation/gimbal/hero.jpg",
-      "sha256": "4cde946b12de0dc343712707354698678086547d86324454b58390a877b03eac"
-    },
-    {
-      "path": "docs/assets/drone-aviation/gimbal/poster.jpg",
-      "sha256": "549be824eb627cb7b0473b50bb37983b9c3e5f030f5015a2d1a59d5076bf5ef9"
-    },
-    {
-      "path": "docs/assets/drone-aviation/gimbal/step-1.jpg",
-      "sha256": "39025aa0af39246f1d0a2f22bdcd5aaf4eb500206a16f0e9f08f5de32563ca98"
-    },
-    {
-      "path": "docs/assets/drone-aviation/gimbal/step-2.jpg",
-      "sha256": "e9d5cf4f24503ba8a8f5b67f859f5f7cc5c940752da6cfa07e9e330747e3482d"
-    },
-    {
-      "path": "docs/assets/drone-aviation/gimbal/step-3.jpg",
-      "sha256": "2852feb8c4d54a135a2a62559d24d6e67df57c6da52c94fb32d7b48665047a10"
-    },
-    {
-      "path": "docs/assets/drone-aviation/gimbal/step-4.jpg",
-      "sha256": "4be2936f288b912cff7e0b6f6e1c1cf349f5d8f8ae6f3182fef380ae0d0cf655"
-    },
-    {
-      "path": "docs/assets/drone-aviation/gimbal/step-5.jpg",
-      "sha256": "dc6986792743a35bc6f873a7fd86deff97db48dfc9f07f55c2eef946ee3ec14e"
-    },
-    {
-      "path": "docs/assets/drone-aviation/gimbal/step-6.jpg",
-      "sha256": "549be824eb627cb7b0473b50bb37983b9c3e5f030f5015a2d1a59d5076bf5ef9"
-    },
-    {
-      "path": "docs/assets/drone-aviation/gimbal/step-7.jpg",
-      "sha256": "3b06bd6934b18c2125fedabbee22b1eb32ddcce2a89a974a0eabb0d4f019c6b9"
-    },
-    {
-      "path": "docs/assets/drone-aviation/gimbal/step-8.jpg",
-      "sha256": "6eece406ba9db4cc9c487152b32f48e7c5794e9ad01f6575592337a40fe53b97"
-    },
-    {
-      "path": "docs/assets/drone-aviation/gimbal/story.mp4",
-      "sha256": "b5e47530f34cd2142dab5b7add66eb8f5cc6406c46daa6b49a82b6c96bd565e4"
     },
     {
       "path": "docs/assets/drone-aviation/landing-gear/PROMPT.md",
@@ -2838,68 +2714,8 @@
       "sha256": "c9f4e7958d7c2313836a4ccccfe32de1ee3360f2057b31d65a1a340373572a7d"
     },
     {
-      "path": "docs/assets/drone-aviation/landing-gear/exploded.jpg",
-      "sha256": "9d547d422782071df31f0e4c8b4af838237f6bbd6647e887bf87681de2c9bdd5"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/hero.jpg",
-      "sha256": "9a285bf663c26960b6ba410d0871da8bb9645ae0f36ed45d5badd3a368958b34"
-    },
-    {
       "path": "docs/assets/drone-aviation/landing-gear/landing-gear.json",
       "sha256": "c0c4e14b7de62481846952dd47ba9d03a816100c19950f11d1c5b1ee37d81e2d"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/poster.jpg",
-      "sha256": "45b466cc29df9b5c3acafc4814e73a02d6ee7378076d558f5aa0faf5131b09d1"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/step-1.jpg",
-      "sha256": "fb9057fbe9087adbe2ad00da94291e83df71a4619dcc45a77aeeeb6dbe12c05b"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/step-10.jpg",
-      "sha256": "cac439fcd2f2f4ecb971629530c9944f5f9847ae04a2773541f89b988261a16e"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/step-11.jpg",
-      "sha256": "5290db6564bd0b3a28ba6322234e68773c960e88fa0d699d88c021449ffbf1c5"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/step-2.jpg",
-      "sha256": "07938af3ac5edfae55f622df4a15504e9ea28f3ad1e5d16f378e9e30d8f2119d"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/step-3.jpg",
-      "sha256": "45b466cc29df9b5c3acafc4814e73a02d6ee7378076d558f5aa0faf5131b09d1"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/step-4.jpg",
-      "sha256": "cea89ce1e1d0dd26819f531c90c646d1e9a4aa775ce37f107e833f5d5ec38533"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/step-5.jpg",
-      "sha256": "425c9fd7e0d896b0781d712416adaa028cc083758047f0814d4cc4eaaeaab467"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/step-6.jpg",
-      "sha256": "83b0a8f5b7d8a2732f8f6bc650f174309c0cec1eef5e8ca95ffd7e105619fd37"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/step-7.jpg",
-      "sha256": "09b7921637afadf353d8aebb3eeae2f16e7f58c27226e0566fa6cbd8ef01fef7"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/step-8.jpg",
-      "sha256": "6041360c9696604e1b0510793cf9d6ae1692c890a762a5030ba5162e15bf4f5c"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/step-9.jpg",
-      "sha256": "c0c9a246e57a8cd83dcaade500f9f7caf626d1a38e36176d457b2d3c4b19c1ab"
-    },
-    {
-      "path": "docs/assets/drone-aviation/landing-gear/story.mp4",
-      "sha256": "136a8229ffea0a3e33801ede2ffed0759e9cde6e386637ca7936568f3139cc3e"
     },
     {
       "path": "docs/assets/drone-aviation/payload-cg/PROMPT.md",
@@ -2914,60 +2730,8 @@
       "sha256": "d6197e32a310244105a5642b08f0797f3ccb637c6c5f8f7faa492f940f67a0d3"
     },
     {
-      "path": "docs/assets/drone-aviation/payload-cg/exploded.jpg",
-      "sha256": "54af7cb08654036bf52c757040c6e0712a1daa2a6a97415f2c4cd577616f715a"
-    },
-    {
-      "path": "docs/assets/drone-aviation/payload-cg/hero.jpg",
-      "sha256": "3ede961196bbef7863407ffc0e640086cfd041e5347948dbf7384f1e61df3f5e"
-    },
-    {
       "path": "docs/assets/drone-aviation/payload-cg/payload-cg.json",
       "sha256": "37659f53103ec6413428ffa600e453a2eaab8639f26ef9eacbdf795026b748ed"
-    },
-    {
-      "path": "docs/assets/drone-aviation/payload-cg/poster.jpg",
-      "sha256": "9932097996efd6b94233832378c8664226430364cb0a7409a7a2984c5f6884b1"
-    },
-    {
-      "path": "docs/assets/drone-aviation/payload-cg/step-1.jpg",
-      "sha256": "fe7256e34b479f83d330c602601424c41db0d31d857e3cb0c54cfbf630e932b0"
-    },
-    {
-      "path": "docs/assets/drone-aviation/payload-cg/step-2.jpg",
-      "sha256": "9b366bbb7777a5477e4e82e68437da70a69fc311f019d1da94242adc1d2e9e0c"
-    },
-    {
-      "path": "docs/assets/drone-aviation/payload-cg/step-3.jpg",
-      "sha256": "031280d0d0bfa00285af4ef96ccf4f92bcf8bd4f79700ad68dcec6dc651ac7f3"
-    },
-    {
-      "path": "docs/assets/drone-aviation/payload-cg/step-4.jpg",
-      "sha256": "db60507c925c6aa383bd9a41637dd7cd25ad32962a304d8a3fa6660bbc6adf23"
-    },
-    {
-      "path": "docs/assets/drone-aviation/payload-cg/step-5.jpg",
-      "sha256": "9932097996efd6b94233832378c8664226430364cb0a7409a7a2984c5f6884b1"
-    },
-    {
-      "path": "docs/assets/drone-aviation/payload-cg/step-6.jpg",
-      "sha256": "62dee78003d3d117ff3b33bfa8403cf31348074ccb82eace7b600b02c6acb40e"
-    },
-    {
-      "path": "docs/assets/drone-aviation/payload-cg/step-7.jpg",
-      "sha256": "e1729817c99d22822dbd86fb75db9e39079c37304937203d28478484ece1514e"
-    },
-    {
-      "path": "docs/assets/drone-aviation/payload-cg/step-8.jpg",
-      "sha256": "78e25fd9736d79551c89139140f86ae75301106a3c79fae3bedbd2aa1bbc616c"
-    },
-    {
-      "path": "docs/assets/drone-aviation/payload-cg/step-9.jpg",
-      "sha256": "25775cb21045a8e470b59d35e9b4cbeca539eb9ce699f981b91364708e2212f1"
-    },
-    {
-      "path": "docs/assets/drone-aviation/payload-cg/story.mp4",
-      "sha256": "4a4c56e777c840379e0301dc9804c86c4467afaea27f86921b98041943ef38d8"
     },
     {
       "path": "docs/assets/drone-aviation/provenance.json",
@@ -2986,72 +2750,8 @@
       "sha256": "ba7f946f3c9decf066a9e7d078f9e562ad0b0110aaf04b6a7792e87fc8b1cb8c"
     },
     {
-      "path": "docs/assets/drone-aviation/quadcopter/exploded.jpg",
-      "sha256": "626c482f1b1d2bd4ec3ed4d2824f6842d102ca76af46b3b46f5af5179a637c6d"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/hero.jpg",
-      "sha256": "eb238decf161440ab3d7cb67d04ed2027425382cdd81fd3a93c26ecb818883ce"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/loop.mp4",
-      "sha256": "beb43009c149aa7d5bed0a2acb4bee42bc8d8b168d6ed366ede2c1e5d3ea0232"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/poster.jpg",
-      "sha256": "2ad9a627c19d52dd0555ca08e470f7d513c16c196e76ec79eb897769af1b30fd"
-    },
-    {
       "path": "docs/assets/drone-aviation/quadcopter/quadcopter.json",
       "sha256": "129cda759420dba6b549c6f27a9bca0a569256aeca78175e74330d7164108d33"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/step-1.jpg",
-      "sha256": "2ad9a627c19d52dd0555ca08e470f7d513c16c196e76ec79eb897769af1b30fd"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/step-10.jpg",
-      "sha256": "a1758f608b1314ffb78482d5df6f520bf133655797b0f1ded54f79e24236b5e5"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/step-2.jpg",
-      "sha256": "8b870c81efa6b76080f24d55398962a2e76df7d266f51aec83d60dc673d06062"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/step-3.jpg",
-      "sha256": "13c71746ffc4204bfbc2a11a250c82286819883f87558a87e6d4ea23b120e506"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/step-4.jpg",
-      "sha256": "c209eee84c1a84ffcc1a702938dd4e0a9e4a51208a256f0a9949e9d3ee6b39e7"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/step-5.jpg",
-      "sha256": "e9a9dbc2f0d34ceb0902a162401ca0e3d18bc9a3f06aefd90eb58199c1f656d4"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/step-6.jpg",
-      "sha256": "ae58b20d42f2b755f43b60b8c218272819c7ef6837e10656d557c447eecbe053"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/step-7.jpg",
-      "sha256": "a817589c59f4458b91d419f750d2f37efde507c9a0d10811b860eaeb90f0dd85"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/step-8.jpg",
-      "sha256": "112085cf1dc2bf8da2c94b3b167350268d70d9e33daea7bcc5a5707752c8b206"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/step-9.jpg",
-      "sha256": "eb7bd1fd4ca978644fa82a2720abf622ce98d399442dde9675da0d0c90ecd63d"
-    },
-    {
-      "path": "docs/assets/drone-aviation/quadcopter/story.mp4",
-      "sha256": "feb575ebc62792a56544f53a50c0fcb20653e97eff09c96e09443834ecca5779"
-    },
-    {
-      "path": "docs/assets/explainer/gears-mixed-beat-1.png",
-      "sha256": "24e965599ac234283221caeb241a9c09752d6ae53ae4503d48d4c3d6093959c6"
     },
     {
       "path": "docs/assets/explainer/provenance.json",
@@ -3066,18 +2766,6 @@
       "sha256": "fa1d9197bda06f92bdf5673c16d56814f3c9018192f879a5fe29ed1dd1e64505"
     },
     {
-      "path": "docs/assets/from-a-prompt/robot-joint/exploded.png",
-      "sha256": "fe4f44deab447e056c4f50550669de809eb0a52c1f4db32d2cb3be671df51e8e"
-    },
-    {
-      "path": "docs/assets/from-a-prompt/robot-joint/hero.png",
-      "sha256": "1d43417d6b380f623bbbd1366c9e211fcc465fd666691989f249939b9cf8d9a2"
-    },
-    {
-      "path": "docs/assets/from-a-prompt/robot-joint/loop.gif",
-      "sha256": "0813d27895c8933fc5403fc43b270bbbce74e9e6b92647688bf8852fb837f968"
-    },
-    {
       "path": "docs/assets/from-a-prompt/robot-joint/provenance.json",
       "sha256": "cdd55f738c9e1d3530700f26b39f3f5a9ea19154c7839a30f44431a06f4d42b3"
     },
@@ -3086,56 +2774,12 @@
       "sha256": "6811dc65bdfba3ad9b21fda1139c89bde04357ef704f5245abdf68cc8060fdca"
     },
     {
-      "path": "docs/assets/from-a-prompt/robot-joint/step-3.png",
-      "sha256": "56ed1b3a7a3faa29453ce0cc3cff0c0475800c47a1dd4c606f4c659a2a5c4360"
-    },
-    {
-      "path": "docs/assets/from-a-prompt/robot-joint/step-5.png",
-      "sha256": "d8e5cdbd19bbd04683382ab63351734837c4c1fc79eea41043e17d92e2f10898"
-    },
-    {
       "path": "docs/assets/jet-suit-ai/FACT-CHECK.md",
       "sha256": "8fb3ce0fd22f83cc29f4333423a66ae9394c1f158b3aec71c8bd4e9cef55bf38"
     },
     {
       "path": "docs/assets/jet-suit-ai/PROMPT.md",
       "sha256": "57feeb1e64a515c68dffd29f02e142c4c30b911c903f2f8cf5804d23d428afae"
-    },
-    {
-      "path": "docs/assets/jet-suit-ai/beat-1.png",
-      "sha256": "52e888160fbdf0ba9961868e58b29cd5cb3f06b5d890387062033e0daecb4ff8"
-    },
-    {
-      "path": "docs/assets/jet-suit-ai/beat-2.png",
-      "sha256": "fd9b239d5f65a6a6da430aa78783209409a5ec423c9f6f53b39661a2477b8967"
-    },
-    {
-      "path": "docs/assets/jet-suit-ai/beat-3.png",
-      "sha256": "63d02e0d7ffc553cf978c650ef39898aab4f401bfcebfa9ac595eeedf9e8143d"
-    },
-    {
-      "path": "docs/assets/jet-suit-ai/beat-4.png",
-      "sha256": "1d36ec82a64e00fc9c51e7e2700cb8d0fc49cdaf5d17c25b1bfb12c9540de4e5"
-    },
-    {
-      "path": "docs/assets/jet-suit-ai/beat-5.png",
-      "sha256": "600d9d1be19a8b123753049c59b1dc5736e06b493989a668fb8822451ad2a5b6"
-    },
-    {
-      "path": "docs/assets/jet-suit-ai/beat-6.png",
-      "sha256": "307375f6ece2ecc3a0a136ff5ab8c4107b0ae46396d14dee7a7616afea720a64"
-    },
-    {
-      "path": "docs/assets/jet-suit-ai/beat-7.png",
-      "sha256": "bf3c496bbd84440385c784876eac5d530fbc123b01dc5fa35c20bde78871aefd"
-    },
-    {
-      "path": "docs/assets/jet-suit-ai/beat-8.png",
-      "sha256": "22608f684840722eb954cd847c7b54d4091800a52d57108de7556f3b93d24113"
-    },
-    {
-      "path": "docs/assets/jet-suit-ai/beat-9.png",
-      "sha256": "ab5ead49e9c01c53bbbf28bdcc25bd945de77e195182c8bf98def1c78bbc82d9"
     },
     {
       "path": "docs/assets/jet-suit-ai/check-strict.json",
@@ -3150,16 +2794,8 @@
       "sha256": "bb8f1893d90b869103fe84993a41585c5eaf8b73be2e8889a8cfe8f7f04b7df7"
     },
     {
-      "path": "docs/assets/jet-suit-ai/poster.png",
-      "sha256": "fd9b239d5f65a6a6da430aa78783209409a5ec423c9f6f53b39661a2477b8967"
-    },
-    {
       "path": "docs/assets/jet-suit-ai/provenance.json",
       "sha256": "464ccfc7de141fc87053b85bc46e2c07b3cfab6eb87074e83353b4addbb5e45b"
-    },
-    {
-      "path": "docs/assets/jet-suit-ai/story.mp4",
-      "sha256": "04e9b2dc44797e00c787ac7d9c8c1f442da16f2b027b00dc8fb2c044e9942ce3"
     },
     {
       "path": "docs/assets/jet-suit/SOURCES.md",
@@ -3170,76 +2806,12 @@
       "sha256": "178bc48d0cef698344851d6081c998fd8c3e3dd634940940d3bf8263bfc60b14"
     },
     {
-      "path": "docs/assets/jet-suit/hero.png",
-      "sha256": "59c60a8c792a3aec7678918b934327e9284b4bbb9b3e38e514553ef3c2d6c20e"
-    },
-    {
       "path": "docs/assets/jet-suit/jet-suit.json",
       "sha256": "75c9a9eb8b5cd372acf01d1bbc06d47a823b0fec97b6572f676b9e5611c24b66"
     },
     {
-      "path": "docs/assets/jet-suit/poster.jpg",
-      "sha256": "dcdc72d7c9361027d1b69ab1e6a105c78d3192b4b2d995e32f5f136ce1e76618"
-    },
-    {
       "path": "docs/assets/jet-suit/provenance.json",
       "sha256": "4c97efbd4f9d05f24474c8e2a9d9ff3c990cbcafe46616fd9104f5a58076d388"
-    },
-    {
-      "path": "docs/assets/jet-suit/step-1.png",
-      "sha256": "28d6421123ba67531f312f3d07e54256cbe4aae3862f537c415bedfb47883c92"
-    },
-    {
-      "path": "docs/assets/jet-suit/step-2.png",
-      "sha256": "44c361228671c146dbe44e8d46ee78eff985f92f432664c7f7f9d3b7cb8a2d8f"
-    },
-    {
-      "path": "docs/assets/jet-suit/step-3.png",
-      "sha256": "91ddfaa767dff4d1b360bf89d9ec5238934ad5795a56b97bc6fc7be064392578"
-    },
-    {
-      "path": "docs/assets/jet-suit/step-4.png",
-      "sha256": "9f46f62fbc144e9299e0dbd0a1e011b927122d024938a38cf47a10052f994fa6"
-    },
-    {
-      "path": "docs/assets/jet-suit/step-5.png",
-      "sha256": "941686ba282b1eaab43ff994956a85103188289dc177cc50323b58bebb333590"
-    },
-    {
-      "path": "docs/assets/jet-suit/step-6.png",
-      "sha256": "3f68b279e58a96a64b4bbb8b0a419f89bdf1f5d9c8f26cfab2b4f1fff54db01a"
-    },
-    {
-      "path": "docs/assets/jet-suit/step-7.png",
-      "sha256": "9618176479e08f959efae896484253c00be25def443f443427b056e401db8684"
-    },
-    {
-      "path": "docs/assets/jet-suit/story.mp4",
-      "sha256": "4213b901c7452e58246cc16927fa054662c23af09e3246d0b50e9ef1b2481d06"
-    },
-    {
-      "path": "docs/assets/lessons/beat-1.png",
-      "sha256": "3ec322647e7127255d1bcb9049f1674f8d4a8e2bcce9889b72fb9c84f20996ed"
-    },
-    {
-      "path": "docs/assets/lessons/beat-2-turning.png",
-      "sha256": "a00f16bd08042d0dd4f08c6231a655f1bf342f4889763654300b7fa354dffbc7"
-    },
-    {
-      "path": "docs/assets/lessons/beat-3.png",
-      "sha256": "215e014f937f9e857467c8650b0206928ace49a009676889badb5cdbb3362be7"
-    },
-    {
-      "path": "docs/assets/lessons/beat-4.png",
-      "sha256": "2542a3cd91040d4208c7aa0908ef022a59ec4c6037d0fbc2031efbd3e2d415f2"
-    },
-    {
-      "path": "docs/assets/lessons/beat-5.png",
-      "sha256": "7222a91a8ede1ac932fca2e1c2f568730e41353b3923b1b4dee0ef43dd18a5d7"
-    },
-    {
-      "path": "docs/assets/lessons/learner-slider-45.png",
-      "sha256": "0c7d0d9f5607120c18312ab3da30c4a64d5ff7bd986835bc148f3fc7d4257fc2"
     },
     {
       "path": "docs/assets/lessons/provenance.json",
@@ -3250,136 +2822,20 @@
       "sha256": "198789774ae852096b760614a875b589e209b399b46cd9a7e5e9ff2d5f24b1e1"
     },
     {
-      "path": "docs/assets/lessons/rotation-loop.gif",
-      "sha256": "43f7bb4a3eff3bf9e67a151eb3b213e1d95cd05bb2f91cc01ad44290cdc5e10a"
-    },
-    {
-      "path": "docs/assets/native/counts.png",
-      "sha256": "038c36f4dac36b1ec706ac444ed7f2ca8e33e65b7fc5b673fc9d5338e10af760"
-    },
-    {
-      "path": "docs/assets/native/function.png",
-      "sha256": "15cc6704e165d5ec87957779a1344c2c1996a205dacb36425df56392a0512193"
-    },
-    {
-      "path": "docs/assets/native/handoff.png",
-      "sha256": "5dff5608cb0cb5d6c484a7c936b7ff3d2dc14ced7338a07e2d9d28972380c505"
-    },
-    {
-      "path": "docs/assets/native/motion.gif",
-      "sha256": "7a49236530702ad0f1c8362412f40270e0b1a1aa7e584e371527d8c9dcd45407"
-    },
-    {
-      "path": "docs/assets/native/motion.png",
-      "sha256": "6003e2f39fa331dda333fbddb250bbbf52dbdef7865da6167fde05e270841587"
-    },
-    {
-      "path": "docs/assets/native/overview.png",
-      "sha256": "7037a0ba3e669451aca8eaba3d2f7ea425a78dff6f34cba74b7de78f3e0cbd61"
-    },
-    {
       "path": "docs/assets/native/provenance.json",
       "sha256": "dfda04a95549982a0265becd2e4de55201250af0e738dbc755c0789d7a339ae1"
-    },
-    {
-      "path": "docs/assets/native/shortest-path.gif",
-      "sha256": "f75f28eaee115f11e9af01434de5aa808d8a050b9e8fa5cbaa349e955a009d78"
-    },
-    {
-      "path": "docs/assets/native/shortest-path.png",
-      "sha256": "391e908f13862437c686f5df2de3d14b618e077f18fd704b32248cf1c14aa5c0"
-    },
-    {
-      "path": "docs/assets/native/tree.png",
-      "sha256": "bef0e77981a93703cf2a858c9a6d094d3ad369a459d686c658477abb425642a0"
-    },
-    {
-      "path": "docs/assets/native/two-pointers.gif",
-      "sha256": "6656030fdc95a84315d91335295da64be4b5db9f549efae1b16be4ceb93eec40"
-    },
-    {
-      "path": "docs/assets/native/two-pointers.png",
-      "sha256": "fd49b98adca443f687057bd7d1a21e2a69059ec1f8f3c0801d843b5c286a753f"
-    },
-    {
-      "path": "docs/assets/pathtrace/exploded.png",
-      "sha256": "8f0676ed5251106e92aa60f71b1b9a0271ba1ba35818f3ad1689235993b6559a"
-    },
-    {
-      "path": "docs/assets/pathtrace/gearbox-loop-640.gif",
-      "sha256": "496535c76af68e331a8a29127ba6fea1eb7f8b928036dceca716dc868df65a6a"
-    },
-    {
-      "path": "docs/assets/pathtrace/gearbox-loop.gif",
-      "sha256": "a3a94423b60020085b6d34e88c93dbf421b426d0082f00f42b878abd7e11a371"
-    },
-    {
-      "path": "docs/assets/pathtrace/hero.png",
-      "sha256": "39b5e21ab0eeda9c3149de431c9573597dc5584c012c28920b42035b81e67898"
     },
     {
       "path": "docs/assets/pathtrace/provenance.json",
       "sha256": "17552655c9f0a151b555f773045b725290b11f95f2886ca7d52a73e53d9b1b7f"
     },
     {
-      "path": "docs/assets/pathtrace/side-by-side.png",
-      "sha256": "fbad0cdda453e5e54ac42fbd22a138c32142cb507f1cbbceab1051b8bc1075aa"
-    },
-    {
-      "path": "docs/assets/solid/exploded-labelled.png",
-      "sha256": "eef1803d4721c589976afc93cc3994aacfabefd073ef20472bbcf9fa8435900e"
-    },
-    {
-      "path": "docs/assets/solid/hero.png",
-      "sha256": "17543f41bbb486bf4339a91a2d5ceebfc63118def73c603510221756ccdd5913"
-    },
-    {
-      "path": "docs/assets/solid/planetary-loop.gif",
-      "sha256": "5a2c09d6592899530dafe03d09a6e138ed72c71609a2c219c50d2dc4f5e47939"
-    },
-    {
       "path": "docs/assets/solid/provenance.json",
       "sha256": "e918d44df72190419547eb8cbd05bb1935fa14a03cd21e4cda7233fb42e28eef"
     },
     {
-      "path": "docs/assets/solid/slider-crank-section.png",
-      "sha256": "9c13720bb13f7905497b1f7ffce38bb50b8739fc4ebb9e19623a731c895d59ee"
-    },
-    {
-      "path": "docs/assets/turbofan/exploded.png",
-      "sha256": "7fa610b379d5c2c7b47cc71cc38d57d9acc2b22b2217cd7430db293c355e7421"
-    },
-    {
-      "path": "docs/assets/turbofan/labelled.png",
-      "sha256": "c3a0bbcdd027808fc17f41b38496a199da258378365144e47e2d3a10df2b5573"
-    },
-    {
-      "path": "docs/assets/turbofan/pathtraced-hero.png",
-      "sha256": "6642b9b04f9af7dfbef7b4e16399be7e22ada2fd2e528b47ddfdd5195b53ea92"
-    },
-    {
       "path": "docs/assets/turbofan/provenance.json",
       "sha256": "2827106dc221993a2323f7327eaa44f01415a76be2b33b2b7b719338b7428a2b"
-    },
-    {
-      "path": "docs/assets/turbofan/turbofan-loop.gif",
-      "sha256": "e68bee482a1d07b3a23022a0e86b1bb366ad2beead0062c373c7f2d2bd2c7d92"
-    },
-    {
-      "path": "docs/assets/visual-quality/looks-contact-sheet.jpg",
-      "sha256": "308a5c50563f559b7ae863d329abe8b741fa7e0741696d7f96209106631777c4"
-    },
-    {
-      "path": "docs/assets/visual-quality/materials-contact-sheet.jpg",
-      "sha256": "7ccd645c44149e0acb7af6272101fac50f04c16c6608fe3f604ee0833222bd0f"
-    },
-    {
-      "path": "docs/assets/visual-quality/round-0-contact-sheet.jpg",
-      "sha256": "80eb69104bb32e724460ed28c7ae507ee17c86f2e1add9e057d6dd753e2dfe77"
-    },
-    {
-      "path": "docs/assets/visual-quality/type-contact-sheet.jpg",
-      "sha256": "693f6bd52b06fb6ae1ac767cf0926707b767b817dac91f4d8dcb3d256b6d451e"
     },
     {
       "path": "docs/cookbook/01-first-board.scene.json",
@@ -4231,7 +3687,7 @@
     },
     {
       "path": "evals/dev-authoring/README.md",
-      "sha256": "087624e7c0cb3a35d559b21533130435cbe3ee6ebae9d5fb3b39d0273cb03db9"
+      "sha256": "7163d19feb15102e955bcf139eef49b4f06ef33f3ef6cecbb63586978bb091be"
     },
     {
       "path": "evals/dev-authoring/RESULTS.md",
@@ -4272,650 +3728,6 @@
     {
       "path": "evals/dev-authoring/results/improved.json",
       "sha256": "6afec1b01f14208aa119e4693a653c37b190c8ae47d7f9353dd05deaa77acd4c"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C01/attempt-1.json",
-      "sha256": "abe6ef0fbecf90ef9814109f71053a8f04b602b607a8c0e42fd8253eb4de9509"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C01/log.json",
-      "sha256": "a821ca6b3dd0724b39c728da49253227c049df0bacc44fd84d1846386b854d7e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C02/attempt-1.json",
-      "sha256": "fb31947312e00b940165611f40d7854de3b5fc6ada4408f660c230aa6619a533"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C02/log.json",
-      "sha256": "51308fedd9ba157020f94d156e1beaf7faf4f916cb28809fc6b500a9d78bdab7"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C03/attempt-1.json",
-      "sha256": "29e3e298ee355ae48e9e75ad5e5a1b857e82258112f271c1aafc022622e78ec9"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C03/log.json",
-      "sha256": "b94c7c8611ed365a74939807ff5df65554dd487c56298e86ab993f9bb9810924"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C04/attempt-1.json",
-      "sha256": "a233d8c9a3e50d164286d939b26cafee6b62050338ef8e7279eae72cb373cacd"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C04/log.json",
-      "sha256": "ab8f2bf472f328a728935cc44cde0b683ba3a1ff316dbebd8ded1e9207acf111"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C05/attempt-1.json",
-      "sha256": "856496be200638600c3aa085052b389d3d8605b71bce98fca3866e2006e16e24"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C05/log.json",
-      "sha256": "83283f44d3578fee674cf94f88d4cb48a5908c22fa3a78aa6adc51a53e684031"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C06/attempt-1.json",
-      "sha256": "73b7763ef66d4fd6165178d0e2c511589846c878bf46b1143417c2888c40593e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C06/log.json",
-      "sha256": "ab8f2bf472f328a728935cc44cde0b683ba3a1ff316dbebd8ded1e9207acf111"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C07/attempt-1.json",
-      "sha256": "3de5a53d3ec94f8b7913d229f860a7a00b90b4889acd079b60a0ca0be697d022"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C07/log.json",
-      "sha256": "7b654392df01a84edb5976064f5e19cb6411dbdc83c0c4fd1327079304360702"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C08/attempt-1.json",
-      "sha256": "6aff23de94de0073b5966e9c2488f717ecabbcb95dab3e4437bce9f2fb4ff1df"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C08/log.json",
-      "sha256": "ab8f2bf472f328a728935cc44cde0b683ba3a1ff316dbebd8ded1e9207acf111"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C09/attempt-1.json",
-      "sha256": "a35020cf26b16429be032b573f8e05b6f806406f5e414adf2689c7931a3f60b2"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C09/log.json",
-      "sha256": "9895ece7cd6045306ce273035612df822972c70dfb8983b61670de6701a7de95"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C10/attempt-1.json",
-      "sha256": "e7adff1753ec1f6ab8653ae4e01a9b56c6007db6143138433f2341c1d65cf270"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/C10/log.json",
-      "sha256": "7b654392df01a84edb5976064f5e19cb6411dbdc83c0c4fd1327079304360702"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L01/attempt-1.json",
-      "sha256": "3b6a9fa0420d77f92024f9b75029ba24db143ef49e2236606f5fb36281860e43"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L01/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L02/attempt-1.json",
-      "sha256": "80b2c453cdefefb8de232d65612e4e72d1d35463c8f910e46b95a1387d2eae47"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L02/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L03/attempt-1.json",
-      "sha256": "a248b9c854e1b2bcefc99cb2dbe36aa78f4072f2703f73063e935e307af41145"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L03/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L04/attempt-1.json",
-      "sha256": "085c17a4588f0d2dcbd7490c8593aa75b19d3a649b5d10aa4c9d2cc9285d7c45"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L04/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L05/attempt-1.json",
-      "sha256": "e61716edadbbf2f1313f50bdc9063d5ab2d707e1bd19359b378ee2c9c1bf001a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L05/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L06/attempt-1.json",
-      "sha256": "a41401690d50020ef39137a1d63513443201574daa65688c8da3427ef9dd5628"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L06/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L07/attempt-1.json",
-      "sha256": "2c4472f82568a3c20ac1e04a415ecf9582086f5f68b791d612dc3c123082852c"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L07/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L08/attempt-1.json",
-      "sha256": "795b9a6950889c32ae7e19a00ca492b018193552c9ef7518620df388776a10bd"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/L08/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M01/attempt-1.json",
-      "sha256": "ef93cf13ae7f16ccfc9e19cb98965f834cfce1f401ef3311be924dea7576a03c"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M01/log.json",
-      "sha256": "4462af03cb87d2c6f5fbe9c44128ca67baa14b943cb7a4785270de7e90dace86"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M02/attempt-1.json",
-      "sha256": "f1abd176248f783172b073823d4f82396855f7b560cb35cc628027dec55c7109"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M02/log.json",
-      "sha256": "43a2dffce7d8ed27fafd689fba3902d68083afe4cc1f62f449d995a87f684819"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M03/attempt-1.json",
-      "sha256": "80d7063cb61c6005a410c0f41d93cfc2e879d8053b95a7383de789c6da0a34c2"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M03/log.json",
-      "sha256": "caba9d986da7a1cee9b14f700f0560e8f5c52156fc0fb7b8b992ddb822a7bb4f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M04/attempt-1.json",
-      "sha256": "aed5e84f245793fcbd0b119debe718044cfd63a3cad401f555ee27b7c537ac2e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M04/log.json",
-      "sha256": "086cb0a734ec7b54511357826fc0ab4ed6541df3703c8ede16bfd33f51bfcc4a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M05/attempt-1.json",
-      "sha256": "294c4e3d5180f8b4bdb90503d209b1f4c5bd17cd7872fe38ff5d475ae78ab466"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M05/log.json",
-      "sha256": "f07cec85bbcc56b72bc327b7d066f752a210311293d715d646dc9f3747ca2107"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M06/attempt-1.json",
-      "sha256": "7ce5d7aee533e00ef169067bcfd60dbda1a9fb48a32f93f69c02761fd22d9f89"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M06/log.json",
-      "sha256": "f07cec85bbcc56b72bc327b7d066f752a210311293d715d646dc9f3747ca2107"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M07/attempt-1.json",
-      "sha256": "73d8f14fa0426cdaddb9d605ccfe957f73310649e0ed665a28aa7e9ba4ae575d"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M07/log.json",
-      "sha256": "a821ca6b3dd0724b39c728da49253227c049df0bacc44fd84d1846386b854d7e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M08/attempt-1.json",
-      "sha256": "977e71aa0367309063398587354d2a9c70a8f49937efc7d2265273fca1db70b0"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M08/log.json",
-      "sha256": "24d3bd2b4aa78a373abec2b1178e6f6199931625332f5a8014f592cb9064c2ec"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M09/attempt-1.json",
-      "sha256": "c68d6c6586f5a953368f1e3fda81113f70b38da226999203e3d654f1cf1a9783"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M09/log.json",
-      "sha256": "7b654392df01a84edb5976064f5e19cb6411dbdc83c0c4fd1327079304360702"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M10/attempt-1.json",
-      "sha256": "41245192898eb206166a5c88759356431b44c95eae5e8e3a065ba90cb6728e92"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/M10/log.json",
-      "sha256": "a821ca6b3dd0724b39c728da49253227c049df0bacc44fd84d1846386b854d7e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P01/attempt-1.json",
-      "sha256": "9219a46cd14e5768b464ef4cdf9de046b21ada400c260deaf3b8d9a09c7df98f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P01/log.json",
-      "sha256": "caba9d986da7a1cee9b14f700f0560e8f5c52156fc0fb7b8b992ddb822a7bb4f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P02/attempt-1.json",
-      "sha256": "a74fba373e8f9affb6b35dc9205c03e59891fccdb5faa4b33db014e56f93c8ed"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P02/log.json",
-      "sha256": "a821ca6b3dd0724b39c728da49253227c049df0bacc44fd84d1846386b854d7e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P03/attempt-1.json",
-      "sha256": "05dd2c1a7f9a8dfa909004cb1cdfcfe50c67b0b1a9329a30d0392f9abb39c7fa"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P03/log.json",
-      "sha256": "caba9d986da7a1cee9b14f700f0560e8f5c52156fc0fb7b8b992ddb822a7bb4f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P04/attempt-1.json",
-      "sha256": "94b7ff2ecde738c331f512d2be9e47e31e0cf4eab7d52940a3f48e5526fd01b5"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P04/log.json",
-      "sha256": "086cb0a734ec7b54511357826fc0ab4ed6541df3703c8ede16bfd33f51bfcc4a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P05/attempt-1.json",
-      "sha256": "93e80b21e8d51d8bfe5857ad949eaf1a4ed4bb13c7c896d51558e0aa043e39f2"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P05/log.json",
-      "sha256": "caba9d986da7a1cee9b14f700f0560e8f5c52156fc0fb7b8b992ddb822a7bb4f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P06/attempt-1.json",
-      "sha256": "27934c48118d5a291a77142a2255eeb4093284032a8ee5cbea4dc831e11df52f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P06/log.json",
-      "sha256": "a821ca6b3dd0724b39c728da49253227c049df0bacc44fd84d1846386b854d7e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P07/attempt-1.json",
-      "sha256": "a34f92283dc08ecea062fb73daf56ff700a45c9264b694f78d4799dd31ba65cb"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P07/log.json",
-      "sha256": "0b14374bdcf46ae13ca0e656b4a4973446741defa93f41fb24be5057c0066565"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P08/attempt-1.json",
-      "sha256": "c58848867c5e2cef25fc33fc421714ab074a788571cc5507a66450e1728cec3a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P08/log.json",
-      "sha256": "a821ca6b3dd0724b39c728da49253227c049df0bacc44fd84d1846386b854d7e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P09/attempt-1.json",
-      "sha256": "9a4241781e79a0fed5bf6eb407b23f8f3a09bb05c7d8c98c88e7c368d8663c3a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P09/log.json",
-      "sha256": "3a38b0f371e291dd8828fba3fc4a42539f2aad04ae1798457597f42dd16c3edb"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P10/attempt-1.json",
-      "sha256": "836caf42fe20eeab846a641b94024ce7151bb3673f13949cdb71f6fa5cedf89a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P10/log.json",
-      "sha256": "086cb0a734ec7b54511357826fc0ab4ed6541df3703c8ede16bfd33f51bfcc4a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P11/attempt-1.json",
-      "sha256": "a6dd00a9acfcd7d315e64cb296eba0e81b2bbc6cbfbc4555298a4f0fe80c4855"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P11/log.json",
-      "sha256": "f07cec85bbcc56b72bc327b7d066f752a210311293d715d646dc9f3747ca2107"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P12/attempt-1.json",
-      "sha256": "4d5242bffb232ac4fb8b7a263219542f9a63643ea1f683922f94b897df62c74c"
-    },
-    {
-      "path": "evals/dev-authoring/runs/baseline/P12/log.json",
-      "sha256": "f07cec85bbcc56b72bc327b7d066f752a210311293d715d646dc9f3747ca2107"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C01/attempt-1.json",
-      "sha256": "48532d028f1e0a2479f76dcf4533723bcc86d265b4e5ff29732fc48d11be46d9"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C01/log.json",
-      "sha256": "a821ca6b3dd0724b39c728da49253227c049df0bacc44fd84d1846386b854d7e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C02/attempt-1.json",
-      "sha256": "ff0c731f459f113f45662e992fed8214cfd7f4bb9234cbf237e630163f7da093"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C02/log.json",
-      "sha256": "51308fedd9ba157020f94d156e1beaf7faf4f916cb28809fc6b500a9d78bdab7"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C03/attempt-1.json",
-      "sha256": "380f991ae7bbb900ad8d2aa6172148ac6cdadc19fb938465a39bcb5d7c1af5bb"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C03/log.json",
-      "sha256": "b94c7c8611ed365a74939807ff5df65554dd487c56298e86ab993f9bb9810924"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C04/attempt-1.json",
-      "sha256": "ff2bc1da46a748d531e6e3272a059d350cefc6214f489c03389f9548ab65958c"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C04/log.json",
-      "sha256": "d9071fd7006e3fbb8a6fd4d65c3c80ede60fa31554f7692c4286e5127c092d3a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C05/attempt-1.json",
-      "sha256": "aa953169ed75bf28e5480be0e4df9fc37d9d8aa8bdbde49f5bb5d36307dbcdb1"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C05/log.json",
-      "sha256": "83283f44d3578fee674cf94f88d4cb48a5908c22fa3a78aa6adc51a53e684031"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C06/attempt-1.json",
-      "sha256": "9f41d25444bed43443e6ffde1c94246f26aa373911896c46d54982f545cf732e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C06/log.json",
-      "sha256": "d9071fd7006e3fbb8a6fd4d65c3c80ede60fa31554f7692c4286e5127c092d3a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C07/attempt-1.json",
-      "sha256": "5c3d52ad23cd3b6fb98ebdc649843107d0eff4c595b4702314281062904fe68a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C07/log.json",
-      "sha256": "7b654392df01a84edb5976064f5e19cb6411dbdc83c0c4fd1327079304360702"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C08/attempt-1.json",
-      "sha256": "7c3c5f640c0ac8190a52593c3591e285a20677d68c0a424f245e638607bdbdbb"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C08/log.json",
-      "sha256": "d9071fd7006e3fbb8a6fd4d65c3c80ede60fa31554f7692c4286e5127c092d3a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C09/attempt-1.json",
-      "sha256": "14018224b401c292c0c3533277a86f456303560a44f7d7617c8956a2e1dd5aa1"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C09/log.json",
-      "sha256": "9895ece7cd6045306ce273035612df822972c70dfb8983b61670de6701a7de95"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C10/attempt-1.json",
-      "sha256": "99f175fdb9bf6fd6f74cdb0d1070b9a77fcd8e512d64c0c12365546b1b2dce48"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/C10/log.json",
-      "sha256": "7b654392df01a84edb5976064f5e19cb6411dbdc83c0c4fd1327079304360702"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/CHECKLISTS.md",
-      "sha256": "c560bcca667d84f7e940ef6c8d063714370cdcdf680bb8c4e6a837ad0ca239b9"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L01/attempt-1.json",
-      "sha256": "3a81d55c84579e93a09e09d0a366ca5342c59f432afae0b9bcd5e15a38a13901"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L01/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L02/attempt-1.json",
-      "sha256": "c16eaca41c08a6133636eb98114b1457396f36954018dda1a1d86e83e12f6a08"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L02/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L03/attempt-1.json",
-      "sha256": "0002fe2161153db49bdc26fa5287bed0e2f1b2aad70df29c4bfe98bff7c6c259"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L03/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L04/attempt-1.json",
-      "sha256": "81de6c02ccfdb7c06f8675512d397ecf37e165f4f3966e36f15da7ec452780e8"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L04/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L05/attempt-1.json",
-      "sha256": "4b577153a5605553b8289d936ac9816ab193b852c3c9b2cbf3f434449d30d37a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L05/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L06/attempt-1.json",
-      "sha256": "0c3f15c4bee41dc377f2db582ca6e045f6f213575b05d72ba3197d9c2794f00c"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L06/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L07/attempt-1.json",
-      "sha256": "0860777cd91bbf689009eeaaf59f4c686a72d4d85908774cf079ff6259d7c349"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L07/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L08/attempt-1.json",
-      "sha256": "757a670261de75f51205ffcdbfbfc75c259c297b3498662e342e651409b34018"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/L08/log.json",
-      "sha256": "459c5069cc90157077769ac2a96d6630baf444de909c890d663a9501d168170f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M01/attempt-1.json",
-      "sha256": "8e2f6c60878169fbeac1cb0dcb1f725c96ed9bbbbcc87dfc85815f6ce3aa5832"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M01/log.json",
-      "sha256": "4462af03cb87d2c6f5fbe9c44128ca67baa14b943cb7a4785270de7e90dace86"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M02/attempt-1.json",
-      "sha256": "50a61c3df7ea3c85330ca2103162ddd847afeaab65402085f5ef12d8c4864162"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M02/log.json",
-      "sha256": "43a2dffce7d8ed27fafd689fba3902d68083afe4cc1f62f449d995a87f684819"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M03/attempt-1.json",
-      "sha256": "0ce6bb402d524e6a8b540bb98b842af5928cb7f73a7a22af0669021afe08c8f6"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M03/log.json",
-      "sha256": "caba9d986da7a1cee9b14f700f0560e8f5c52156fc0fb7b8b992ddb822a7bb4f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M04/attempt-1.json",
-      "sha256": "e15f70a3e3e521793f46afb3f762cc7a954e8e6e2a5e00117e99c6b542240a08"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M04/log.json",
-      "sha256": "086cb0a734ec7b54511357826fc0ab4ed6541df3703c8ede16bfd33f51bfcc4a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M05/attempt-1.json",
-      "sha256": "0d2d6704a96fa8d99346f6c4127b4bd360bdf752e1c87db56fd0648aeb0eac97"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M05/log.json",
-      "sha256": "f07cec85bbcc56b72bc327b7d066f752a210311293d715d646dc9f3747ca2107"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M06/attempt-1.json",
-      "sha256": "b986c367aaaab77c946cb0bfce2f26c036d80662347cb42011484e8a7fc0cd6d"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M06/log.json",
-      "sha256": "f07cec85bbcc56b72bc327b7d066f752a210311293d715d646dc9f3747ca2107"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M07/attempt-1.json",
-      "sha256": "8dfa16f2391fd30d45de3e2e8a437f68142eb49cc842a3528048800f07a66cfa"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M07/log.json",
-      "sha256": "a821ca6b3dd0724b39c728da49253227c049df0bacc44fd84d1846386b854d7e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M08/attempt-1.json",
-      "sha256": "61bced1d04711e599ef4cd727cde99cb29dd8dfcbe75eb9286500b7b10972791"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M08/log.json",
-      "sha256": "24d3bd2b4aa78a373abec2b1178e6f6199931625332f5a8014f592cb9064c2ec"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M09/attempt-1.json",
-      "sha256": "f21c1e0cedafc167b92351f043e186a10e864a29c94a6575cb261f880c9207b7"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M09/log.json",
-      "sha256": "7b654392df01a84edb5976064f5e19cb6411dbdc83c0c4fd1327079304360702"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M10/attempt-1.json",
-      "sha256": "720f536b7f45842193e2c3912501ce25d6ac075a44936f6e263c64c32c70058b"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/M10/log.json",
-      "sha256": "a821ca6b3dd0724b39c728da49253227c049df0bacc44fd84d1846386b854d7e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P01/attempt-1.json",
-      "sha256": "f42b4a5b04f63df9b5492f7bdb07b4010ae1a7bda21031ce345e033e7a2385c9"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P01/log.json",
-      "sha256": "caba9d986da7a1cee9b14f700f0560e8f5c52156fc0fb7b8b992ddb822a7bb4f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P02/attempt-1.json",
-      "sha256": "8b9cc12001cf1e8a1b4b1f119b140a926715d6de9da7386646babdfd8aa5b12b"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P02/log.json",
-      "sha256": "a821ca6b3dd0724b39c728da49253227c049df0bacc44fd84d1846386b854d7e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P03/attempt-1.json",
-      "sha256": "0523ecd158fedb617e89cd57e3bc798bf4bc566749285249dc498c08e5005b73"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P03/log.json",
-      "sha256": "caba9d986da7a1cee9b14f700f0560e8f5c52156fc0fb7b8b992ddb822a7bb4f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P04/attempt-1.json",
-      "sha256": "95a00918f0529efa646475678681954af60ab2dd4579d1978d6e85d6414291d8"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P04/log.json",
-      "sha256": "3a38b0f371e291dd8828fba3fc4a42539f2aad04ae1798457597f42dd16c3edb"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P05/attempt-1.json",
-      "sha256": "d2df85d0e33389872fcf2e748b899da70113c1b57c3a3759e8a180ccf80cb909"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P05/log.json",
-      "sha256": "caba9d986da7a1cee9b14f700f0560e8f5c52156fc0fb7b8b992ddb822a7bb4f"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P06/attempt-1.json",
-      "sha256": "1a4d144cbb070f5757e901ec1b8e5b2db8b404e6e0917fceb1a185f7491ce0da"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P06/log.json",
-      "sha256": "a821ca6b3dd0724b39c728da49253227c049df0bacc44fd84d1846386b854d7e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P07/attempt-1.json",
-      "sha256": "7e28efaf167f769306dd839b98a5820cd3fb464cd1446481b5e9a0ebaa1fc74e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P07/log.json",
-      "sha256": "0b14374bdcf46ae13ca0e656b4a4973446741defa93f41fb24be5057c0066565"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P08/attempt-1.json",
-      "sha256": "9c44c76f6b6ca9a4d158294aa493f9b6d30018058ecbd2af3abb27257af9ca98"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P08/log.json",
-      "sha256": "a821ca6b3dd0724b39c728da49253227c049df0bacc44fd84d1846386b854d7e"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P09/attempt-1.json",
-      "sha256": "715f176ea9859871cdd8b6f64a19431ef90e9aade96f34a3e6fb9e46562b86ad"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P09/log.json",
-      "sha256": "3a38b0f371e291dd8828fba3fc4a42539f2aad04ae1798457597f42dd16c3edb"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P10/attempt-1.json",
-      "sha256": "d85b036baba3994383a4ba65e352d4cab80ce1b5110ff9bf6b78653f3fd2fbb2"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P10/log.json",
-      "sha256": "086cb0a734ec7b54511357826fc0ab4ed6541df3703c8ede16bfd33f51bfcc4a"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P11/attempt-1.json",
-      "sha256": "f23f49e5a085cc79cea79d12b9332fa46d53c61bf40506a246ef9b7c0be4dad3"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P11/log.json",
-      "sha256": "f07cec85bbcc56b72bc327b7d066f752a210311293d715d646dc9f3747ca2107"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P12/attempt-1.json",
-      "sha256": "d0ce37aaa2d0a1fa99124a478b750ed84ec1b27496db9f9ab7c199240d35c9f6"
-    },
-    {
-      "path": "evals/dev-authoring/runs/improved/P12/log.json",
-      "sha256": "f07cec85bbcc56b72bc327b7d066f752a210311293d715d646dc9f3747ca2107"
     },
     {
       "path": "evals/dev-authoring/specs.json",
@@ -5118,6 +3930,10 @@
       "sha256": "40223b9dc40b4d0f025f6e15cc7c66f85b6de1091edcb3cc8a064891b2ff1425"
     },
     {
+      "path": "tools/swiftpm-consumer.sh",
+      "sha256": "ed0dfa69d94013ebe41a0a793783ce330e0ba9d7d910fd0e93688d7b911cc753"
+    },
+    {
       "path": "tools/tests/test_check_dco.py",
       "sha256": "9a9e61b22fb6a6dc1284bc17aa1ca2eef662be7625a23ba72e1b1daca6e82cf3"
     },
@@ -5183,7 +3999,7 @@
     },
     {
       "path": "tools/web-renderer/README.md",
-      "sha256": "a22cd6f22a1527254f527e907a5453f7d4dbb8294a34bc174f3d472873238962"
+      "sha256": "ff8d87ecf43a7547542cba79bfbd15a6a450fa3ada0412d28e360ec0cf015f17"
     },
     {
       "path": "tools/web-renderer/package-lock.json",
@@ -5192,14 +4008,6 @@
     {
       "path": "tools/web-renderer/package.json",
       "sha256": "ec910d65980ab1a726d186ac7bae10c8d529774340d782d0b36f40abd45f6576"
-    },
-    {
-      "path": "tools/web-renderer/parity/contact-sheet-gallery.png",
-      "sha256": "382b7086acd68d08fee110c967389389bec71b573a4c44ba5974fc3daf955b52"
-    },
-    {
-      "path": "tools/web-renderer/parity/contact-sheet-parity.png",
-      "sha256": "683c49afe099c75cd2c1096542fcaf7c35442b0b8b9149d2f57b7ca696908c79"
     },
     {
       "path": "tools/web-renderer/parity/native-parity.json",

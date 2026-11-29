@@ -70,7 +70,7 @@ legend "Solved 5 (2 animation ratios)" (2 motion claims, 2 captions, 1 check). T
 legend is "Solved 6 (2 animation ratios)" (2 motion claims, the table, 2 captions, 1 check). The Solved group says how
 many of its claims are animation ratios (Solved motion claims; docs/SOLID-3D.md, "The legend's Solved group").
 
-![Beat 1 of the mixed example: the table rows and both gears highlighted together](assets/explainer/gears-mixed-beat-1.png)
+![Beat 1 of the mixed example: the table rows and both gears highlighted together](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/explainer/gears-mixed-beat-1.png)
 
 ## ML explainer kit
 

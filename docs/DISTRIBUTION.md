@@ -1,18 +1,8 @@
 # Versioned installation and discovery
 
-**Current state (checked 2026-11-26):** the tag `v0.1.0` exists (tag object `940a122`, commit
-`449ce7a`) with a GitHub release dated 2026-11-11. The remote-consumer row below has no recorded
-receipt yet, so a remote SPM install at that tag is still unverified. The text below records the plan
-as it was written before the tag.
-
-Status: first release. The public baseline was
-`55c98121766c8a079006ee3106289ee97c30e7cd`. No package tag or GitHub release existed
-when checked on 2026-11-04. The first tag, `v0.1.0`, is made from the reviewed merge
-commit of the pull request that adds the `v0.1.0` section to the
-[changelog](../CHANGELOG.md); its GitHub release notes come from that section.
-**A remote SPM install at that tag is not verified until the remote-consumer row
-below has a receipt.** Protocol `v: 1` does not imply a package version. Do not substitute
-an invented tag, an unreviewed branch or a local path dependency as release evidence.
+The GitHub release tag is `v0.1.0` (tag object `940a122`, commit `449ce7a`).
+The remote SwiftPM consumer check for that tag has no recorded receipt.
+Protocol `v: 1` identifies the document format independently of the package version.
 
 Use the [local quickstart](../README.md#quick-start) today. The versioned Markdown
 [protocol/API guide](PROTOCOL.md), [synthetic JSON fixtures](fixtures/v1),

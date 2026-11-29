@@ -195,11 +195,11 @@ What it cannot detect:
 
 Evidence: [native-parity.json](parity/native-parity.json) (every metric per frame, the
 negative controls and the verdict reasons),
-[contact-sheet-parity.png](parity/contact-sheet-parity.png) (Swift | web | difference ×4
+[contact-sheet-parity.png](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/tools/web-renderer/parity/contact-sheet-parity.png) (Swift | web | difference ×4
 for 30 reference frames: every still and overview board, every two-pointers and
 shortest-path GIF frame, and four motion GIF frames, each with the report's verdict and
 both the judged and the excluded focus-ring tile scores),
-[contact-sheet-gallery.png](parity/contact-sheet-gallery.png) (every other fixture
+[contact-sheet-gallery.png](https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/tools/web-renderer/parity/contact-sheet-gallery.png) (every other fixture
 frame, all steps, and the refused inputs with reasons) and
 [shadow-calibration.json](parity/shadow-calibration.json) (the blur sweep over the 14
 PNG boards, keyed by frame). Regenerate with `npm run parity`,

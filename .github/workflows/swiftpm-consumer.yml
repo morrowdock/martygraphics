@@ -1,0 +1,21 @@
+name: Remote SwiftPM consumer
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  swiftpm-consumer:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build and run an external consumer
+        env:
+          MARTYGRAPHICS_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          bash tools/swiftpm-consumer.sh
