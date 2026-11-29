@@ -45,3 +45,37 @@ jobs:
           name: design-v2-stills
           path: design-review/
           if-no-files-found: error
+  # Design v2 phase 3: 3D plate stills (its own job). The robot-joint gearbox on a Studio plate in Studio and Paper at
+  # 9:16, 16:9 and 1:1, each accepted only when its plate checks pass, plus the unchanged Classic render at the same
+  # sizes for comparison.
+  solid-plates:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+      - name: Render and check the plate stills
+        env:
+          MG_SOLID_PLATE_DIR: ${{ github.workspace }}/design-review-solid/v2
+        run: |
+          swift test --jobs 2 --filter 'SolidPlate(Still|Layout)Tests'
+          test "$(find design-review-solid/v2 -name '*.png' | wc -l | tr -d ' ')" -eq 6
+      - name: Render the Classic stills
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift build -c release --jobs 2 --package-path Examples/Solid3D --product marty-solid
+          bin="$(swift build -c release --jobs 2 --package-path Examples/Solid3D --show-bin-path)/marty-solid"
+          for size in 1080x1920 1920x1080 1080x1080; do
+            "$bin" render docs/assets/from-a-prompt/robot-joint/robot-joint-gearbox.json "design-review-solid/classic-$size" \
+              --look classic --no-loop --no-story --size "$size"
+          done
+          test "$(find design-review-solid -path '*/classic-*/hero.png' | wc -l | tr -d ' ')" -eq 3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: design-v2-solid-stills
+          path: design-review-solid/
+          if-no-files-found: error

@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: Apache-2.0
+import CoreGraphics
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+import XCTest
+@_spi(Experimental) @testable import MartyGraphics
+
+/// Design v2 phase 3 review stills: the robot-joint gearbox on a Studio plate, in both themes and three formats, laid
+/// out with CoreText's real text widths. Every still passes the plate checks (anchors, occlusion, crossings, plates,
+/// occupancy, keep-out, safe area, type floor) before its pixels are checked. With `MG_SOLID_PLATE_DIR` set, the stills
+/// and their check reports are written there for review (the design-review workflow).
+final class SolidPlateStillTests: XCTestCase {
+    struct Pixels {
+        let width: Int, height: Int
+        let bytes: [UInt8]
+        init?(_ image: CGImage) {
+            width = image.width; height = image.height
+            var data = [UInt8](repeating: 0, count: width * height * 4)
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+            let drawn: Bool = data.withUnsafeMutableBytes { raw -> Bool in
+                guard let ctx = CGContext(data: raw.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                          space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+                ctx.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
+                return true
+            }
+            guard drawn else { return nil }
+            bytes = data
+        }
+        /// sRGB 0...1 at pixel (x, y), origin top-left.
+        func rgb(_ x: Double, _ y: Double) -> [Double] {
+            let px = min(width - 1, max(0, Int(x))), py = min(height - 1, max(0, Int(y)))
+            let i = (py * width + px) * 4
+            return [Double(bytes[i]) / 255, Double(bytes[i + 1]) / 255, Double(bytes[i + 2]) / 255]
+        }
+    }
+
+    static func near(_ a: [Double], _ b: [Double], _ tolerance: Double = 0.04) -> Bool {
+        zip(a, b).allSatisfy { abs($0 - $1) <= tolerance }
+    }
+
+    static func luma(_ c: [Double]) -> Double { 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] }
+
+    static func writePNG(_ image: CGImage, _ url: URL) throws {
+        guard let d = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+            throw NSError(domain: "png", code: 1)
+        }
+        CGImageDestinationAddImage(d, image, nil)
+        guard CGImageDestinationFinalize(d) else { throw NSError(domain: "png", code: 2) }
+    }
+
+    func testGearboxPlateStillsPassTheirChecksAndDrawWhereTheyAreLaidOut() throws {
+        let destination = ProcessInfo.processInfo.environment["MG_SOLID_PLATE_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+        if let destination { try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true) }
+        let doc = try SolidPlateFixture.document()
+        let specs = SolidPlateFixture.labels(doc)
+        let readout = SolidPlateFixture.readout(doc)
+        let scope = SolidPlateFixture.scope(doc)
+        var rendered = 0
+        var summary: [String] = []
+        for s in SolidPlateFixture.sizes {
+            for theme in MGPlateTheme.allCases {
+                let id = "solid-\(theme.rawValue)-gearbox-\(s.name)"
+                let c = MGSolidPlateStill.compose(document: doc, theme: theme, width: Int(s.width), height: Int(s.height),
+                                                  title: SolidPlateFixture.title, scope: scope, readout: readout, labels: specs)
+                XCTAssertTrue(c.report.ok, "\(id): \(c.report.failures)")
+                XCTAssertEqual(c.labels.count, specs.count, id)
+                let parts = c.labels.map { "\($0.id)=\($0.part)" }.joined(separator: " ")
+                summary.append("\(id): occupancy \(String(format: "%.3f", c.report.occupancy)), crossings \(c.report.crossings), "
+                               + "occluded \(c.report.occluded.count), off part \(c.report.offPart.count), plated \(c.report.plated.count), "
+                               + "rays \(c.report.rays), anchors \(parts)")
+                guard let raw = MGSolidPlateStill.render(c, document: doc) else { continue }
+                let still = try XCTUnwrap(MGSolidPlateStill.draw(c, render: raw), id)
+                rendered += 1
+                XCTAssertEqual(still.width, Int(s.width), id)
+                XCTAssertEqual(still.height, Int(s.height), id)
+                let px = try XCTUnwrap(Pixels(still), id)
+                let fr = c.frame, u = fr.unit
+                let frameTokens = theme.palette, plateTokens = MGPlatePalette.studio
+                if theme == .paper {
+                    // Paper outside the plate (the side margin), the dark Studio plate inside it.
+                    XCTAssertTrue(Self.near(px.rgb(fr.safe.x / 2, fr.plate.y + fr.plate.height / 2), frameTokens.stage), "\(id): margin")
+                    XCTAssertLessThan(Self.luma(px.rgb(fr.plate.x + 6 * u, fr.plate.y + fr.plate.height / 2)), 0.2, "\(id): plate edge")
+                    // The rounded corner: the paper shows at the plate's very corner.
+                    XCTAssertTrue(Self.near(px.rgb(fr.plate.x + 2, fr.plate.y + 2), frameTokens.stage), "\(id): plate corner")
+                } else {
+                    XCTAssertLessThan(Self.luma(px.rgb(fr.safe.x / 2, fr.plate.y + fr.plate.height / 2)), 0.2, "\(id): studio backdrop")
+                }
+                for l in c.labels {
+                    // The anchor dot in Studio ink, and its casing ring in Studio stage.
+                    XCTAssertTrue(Self.near(px.rgb(l.anchor.x, l.anchor.y), plateTokens.ink, 0.08), "\(id): \(l.id) dot")
+                    // Sampled on the side away from the leader, which leaves the dot toward its label.
+                    let ring: Double = (MGSolidPlateLayout.dotRadius + 1.5) * u
+                    let away: MGVec2 = (l.anchor - l.leader[1]).normalized
+                    let q: MGVec2 = l.anchor + away * ring
+                    XCTAssertTrue(Self.near(px.rgb(q.x, q.y), plateTokens.stage, 0.08), "\(id): \(l.id) dot casing")
+                }
+                if let box = fr.readout {
+                    let tokens = fr.readoutInPlate ? plateTokens : frameTokens
+                    XCTAssertTrue(Self.near(px.rgb(box.x + 4 * u, box.y + 4 * u), tokens.highlightWash), "\(id): readout wash")
+                    XCTAssertTrue(Self.near(px.rgb(box.x - 4.5 * u, box.y + box.height / 2), tokens.highlightRing), "\(id): readout ring")
+                }
+                // The scope chip's surface just inside its outline, and ink somewhere on the title's first line.
+                XCTAssertTrue(Self.near(px.rgb(fr.chip.x + fr.chip.height / 2, fr.chip.y + 4 * u), frameTokens.surface), "\(id): chip")
+                let titleInk = stride(from: fr.title.x, to: fr.title.maxX, by: 2).contains {
+                    Self.near(px.rgb($0, fr.title.y + fr.type.titleLine / 2), frameTokens.ink, 0.1)
+                }
+                XCTAssertTrue(titleInk, "\(id): title ink")
+                if let destination {
+                    try Self.writePNG(still, destination.appendingPathComponent(id + ".png"))
+                }
+            }
+        }
+        if let destination {
+            try Data((summary.joined(separator: "\n") + "\n").utf8).write(to: destination.appendingPathComponent("solid-plate-checks.txt"))
+        }
+        print(summary.joined(separator: "\n"))
+        if rendered == 0 { throw XCTSkip("no Metal device: the plate checks ran, the stills were not rendered") }
+    }
+}

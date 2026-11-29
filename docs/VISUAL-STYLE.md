@@ -40,6 +40,31 @@ Explainers size them against the reference pane so cropping during a slide prese
 The hosted **Design v2 review stills** workflow produces eight views of incline, tree search and a supplied-point
 plot in each palette. See [the phase plan](../PHASE-PLAN.md) for the remaining design work.
 
+## 3D plate stills (design v2, phase 3)
+
+`MGSolidPlateLayout` and `MGSolidPlateStill` (Swift SPI `Experimental`) compose a hero still of a solid document in
+the v2 frame: a title, the scope chip, the render, part labels and one hero readout. In Paper the render sits on a
+dark Studio plate (radius 28 u); in Studio the render's backdrop fills the frame behind the chrome. The render is the
+`studio` look with the camera of the existing framing rule (`MGSolidFraming.clearView`) for the subject window inside
+the plate, so geometry, camera rule, facts and checks do not change. `marty-solid render` and its manifests are
+unchanged; Classic stills come from `--look classic` as before.
+
+Labels follow the v2 leader rule: a 7 u ink dot on a 3 u stage casing, a 3 u `ink2` leader over a 3 u casing on each
+side, at most one elbow, and a horizontal or vertical last run into the text. Landscape places labels in a column on
+each side; portrait and square place them in a row at the top and bottom of the plate. Each composition reports its
+checks, and a still is accepted only when all of them pass:
+
+- every anchor dot and the ring around it lie on the visible silhouette of the named part: the camera ray through the
+  anchor and through eight points of its ring meets that part first;
+- the engine's occlusion test (the one annotation anchors use) agrees that the anchor is not hidden;
+- no two leaders meet, and no leader runs through another label, the scope chip or the readout;
+- no label or in-plate readout covers the subject (a label that would gets a `surface2` plate and fails the check);
+- the subject fills at least 55 % of the plate height;
+- nothing enters the scope chip's 24 u keep-out or leaves the safe area, and no text is under the type floor.
+
+The hosted **Design v2 review stills** workflow renders the robot-joint gearbox in both themes at 9:16, 16:9 and 1:1,
+with the check results, plus the Classic hero at the same sizes.
+
 
 Status: design, 2026-11-11. The defects it answers are in [VISUAL-AUDIT.md](VISUAL-AUDIT.md). Each part lands in its
 own pull request with before and after images; the knobs named here are documented where they land

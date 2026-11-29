@@ -114,16 +114,16 @@ The second count is every file importing the group at all.
 
 | Group | Sources (primary) | Sources (any import) | tools (primary) | tools (any import) |
 | --- | ---: | ---: | ---: | ---: |
-| Foundation-only | 82 | 98 | 0 | 5 |
-| CoreGraphics | 14 | 19 | 0 | 0 |
+| Foundation-only | 83 | 100 | 0 | 5 |
+| CoreGraphics | 15 | 20 | 0 | 0 |
 | SwiftUI | 9 | 11 | 0 | 0 |
 | SceneKit | 1 | 3 | 0 | 0 |
 | AppKit/UIKit | 2 | 2 | 0 | 0 |
 | simd | 4 | 6 | 0 | 0 |
 | Combine | 0 | 3 | 0 | 0 |
-| other | 5 | 16 | 6 | 6 |
+| other | 5 | 17 | 6 | 6 |
 
-Swift files scanned: 117 under `Sources/`, 6 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
+Swift files scanned: 119 under `Sources/`, 6 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
 
 ### Core candidates
 
@@ -154,13 +154,13 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 
 | Module | Public declarations | Name platform types | Name `Any` |
 | --- | ---: | ---: | ---: |
-| MartyGraphics | 2788 | 87 | 10 |
+| MartyGraphics | 2896 | 90 | 10 |
 | MartyGraphicsMLKit | 34 | 2 | 0 |
 | MartyGraphicsPathTracer | 158 | 59 | 0 |
 
 #### MartyGraphics: public scopes with matching signatures
 
-376 scope/file pairs scanned, of which 30 match.
+392 scope/file pairs scanned, of which 31 match.
 
 | Type (scope) | File | Public decls | Platform tokens | Untyped |
 | --- | --- | ---: | --- | --- |
@@ -187,6 +187,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `MGSceneController` | `MartyGraphicsView.swift` | 23 | `ObservableObject` | `Any` |
 | `MGSolidOverlay` | `MGSolidOverlayView.swift` | 6 | `CGContext` | — |
 | `MGSolidOverlayView` | `MGSolidOverlayView.swift` | 7 | `View` | — |
+| `MGSolidPlateStill` | `MGSolidPlateStill.swift` | 6 | `CGImage`, `CTFont` | — |
 | `MGSolidRenderer` | `MGSolidRenderer.swift` | 35 | `CGImage`, `CGPoint`, `CGRect`, `CGSize`, `SCNGeometry` +1 | — |
 | `MGTheme` | `MGTheme.swift` | 17 | `CGFloat`, `CGRect`, `CGSize`, `Color` | — |
 | `MGTheme.V2` | `MGTheme.swift` | 8 | `Color` | — |
@@ -308,6 +309,8 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphics/Solid/MGSolidNumericScalars.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/Solid/MGSolidOverlayView.swift` | SwiftUI | CoreGraphics, CoreText, Foundation, SwiftUI | — | CoreGraphics: `CGAffineTransform`, `CGColor`, `CGContext` +5; SwiftUI: `Canvas`, `Color`, `StrokeStyle` +1; CoreText: `CTFont`, `CTFontCreateUIFontForLanguage`, `CTFontCreateWithName` +7 |
 | `Sources/MartyGraphics/Solid/MGSolidParser.swift` | Foundation-only | Foundation | — | — |
+| `Sources/MartyGraphics/Solid/MGSolidPlate.swift` | Foundation-only | Foundation | — | — |
+| `Sources/MartyGraphics/Solid/MGSolidPlateStill.swift` | CoreGraphics | CoreGraphics, CoreText, Foundation | — | CoreGraphics: `CGAffineTransform`, `CGColor`, `CGColorSpace` +8; CoreText: `CTFont`, `CTFontCreateWithFontDescriptor`, `CTFontCreateWithName` +10 |
 | `Sources/MartyGraphics/Solid/MGSolidPoses.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/Solid/MGSolidReasons.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/Solid/MGSolidRenderPlan.swift` | Foundation-only | Foundation | — | — |
