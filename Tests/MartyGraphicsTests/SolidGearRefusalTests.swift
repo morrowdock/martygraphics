@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import XCTest
+@testable import MartyGraphics
+
+/// The gear-mesh solver's refusals of ordinary authoring mistakes, one small scene per reason, and gear trains with
+/// non-trivial ratios and an authored phase that compile and still mesh when the compiled motion is replayed.
+/// Each refusal pins the reason code, the part it names and the catalog meaning (the repository pins no other message).
+final class SolidGearRefusalTests: XCTestCase {
+    func compile(_ s: String) -> Result<MGSolidDocument, MGSolidIssue> { MGSolidParser.document(data: Data(s.utf8)) }
+    func doc(_ parts: String, _ constraints: String = mesh) -> String {
+        "{\"v\": 1, \"kind\": \"assembly\", \"parts\": [\(parts)], \"constraints\": [\(constraints)]}"
+    }
+    func gear(_ z: Int) -> String { "{\"gear\": {\"teeth\": \(z), \"module\": 2, \"width\": 8}}" }
+    static let mesh = "{\"gearMesh\": {\"a\": \"pinion\", \"b\": \"wheel\"}}"
+    let spin = "\"joint\": {\"revolute\": [0, 0, 1]}"
+    /// A 15-tooth pinion at the origin; the wheel goes 45 mm away (standard centre distance for 15 + 30 teeth, module 2).
+    var pinion: String { "{\"id\": \"pinion\", \"shape\": \(gear(15)), \(spin), \"drive\": {\"input\": 1}}" }
+
+    func assertRefusal(_ s: String, _ reason: String, part: String, _ meaning: String,
+                       file: StaticString = #filePath, line: UInt = #line) {
+        guard case .failure(let e) = compile(s) else { return XCTFail("compiled; expected \(reason)", file: file, line: line) }
+        XCTAssertEqual(e.reason, reason, file: file, line: line)
+        XCTAssertEqual(e.part, part, file: file, line: line)
+        XCTAssertEqual(MGSolidReasons.lookup(reason)?.pattern, reason, file: file, line: line)
+        XCTAssertEqual(MGSolidReasons.lookup(reason)?.meaning, meaning, file: file, line: line)
+    }
+
+    /// The control scene: the same pinion and wheel compile, so each refusal below comes from its one edit.
+    func testControlPairCompiles() throws {
+        let d = try compile(doc("\(pinion), {\"id\": \"wheel\", \"at\": [45, 0, 0], \"shape\": \(gear(30)), \(spin)}")).get()
+        XCTAssertEqual(d.ratios["wheel"]!, -0.5, accuracy: 1e-12)
+    }
+
+    /// The wheel is drawn as a plain shaft: there are no teeth to mesh.
+    func testMeshWithAShaftIsRefused() {
+        assertRefusal(doc("\(pinion), {\"id\": \"wheel\", \"at\": [45, 0, 0], \"shape\": {\"shaft\": {\"radius\": 3, \"length\": 8}}, \(spin)}"),
+                      "constraint.gearMesh.gear", part: "wheel", "A meshed part has no `gear` or `ringGear` shape.")
+    }
+
+    /// The wheel is turned a quarter turn about X, so its axis crosses the pinion's (a spur pair needs parallel axes).
+    func testCrossedAxesAreRefused() {
+        assertRefusal(doc("\(pinion), {\"id\": \"wheel\", \"at\": [45, 0, 0], \"rot\": [1, 0, 0, 90], \"shape\": \(gear(30)), \(spin)}"),
+                      "constraint.gearMesh.axis", part: "wheel", "The two gear axes are not parallel.")
+    }
+
+    /// A fast input into a 2:1 step-up: the wheel drives at 600 per input radian, so the pinion would turn at 1200.
+    func testStepUpBeyondTheRatioBoundIsRefused() {
+        let pinion = "{\"id\": \"pinion\", \"shape\": \(gear(15)), \(spin)}"
+        let wheel = "{\"id\": \"wheel\", \"at\": [45, 0, 0], \"shape\": \(gear(30)), \(spin), \"drive\": {\"input\": 600}}"
+        assertRefusal(doc("\(pinion), \(wheel)"), "constraint.ratio", part: "pinion",
+                      "A solved joint ratio exceeds 1000 per input radian.")
+        // At 400 the pinion turns at 800, inside the bound.
+        let slower = wheel.replacingOccurrences(of: "600", with: "400")
+        XCTAssertEqual(try compile(doc("\(pinion), \(slower)")).get().ratios["pinion"]!, -800, accuracy: 1e-9)
+    }
+
+    /// The wheel is meshed with the pinion and also given its own `follow` drive: two things would turn one joint.
+    func testOwnDriveOnAMeshedGearIsRefused() {
+        let wheel = "{\"id\": \"wheel\", \"at\": [45, 0, 0], \"shape\": \(gear(30)), \(spin), \"drive\": {\"follow\": {\"source\": \"pinion\", \"ratio\": -0.5}}}"
+        assertRefusal(doc("\(pinion), \(wheel)"), "constraint.conflict.drive", part: "wheel",
+                      "A part that the mesh solve moves also has its own drive.")
+    }
+
+    /// An idler train 18 → 27 → 12 with an input scale of 0.75 and an authored phase on the input gear: the solve gives
+    /// the idler −0.5 and the output +1.125, and the compile-time replay (five inputs, every mesh) accepts the motion.
+    /// The residuals and the tooth sweep confirm it independently at other inputs.
+    func testIdlerTrainWithPhaseAndScaledInputMeshes() throws {
+        let d = try compile(doc("""
+            {"id": "input", "shape": \(gear(18)), \(spin), "drive": {"input": 0.75}, "phase": 0.1},
+            {"id": "idler", "at": [45, 0, 0], "shape": \(gear(27)), \(spin)},
+            {"id": "output", "at": [45, 39, 0], "shape": \(gear(12)), \(spin)}
+            """, "{\"gearMesh\": {\"a\": \"input\", \"b\": \"idler\"}}, {\"gearMesh\": {\"a\": \"idler\", \"b\": \"output\"}}")).get()
+        XCTAssertEqual(d.ratios["idler"]!, -0.5, accuracy: 1e-12)
+        XCTAssertEqual(d.ratios["output"]!, 1.125, accuracy: 1e-12)
+        XCTAssertEqual(d.motionSources["idler"], "gearMesh")
+        XCTAssertEqual(d.motionSources["output"], "gearMesh")
+        for s in [0.0, 0.37, 2.9, -11.4] {
+            for r in d.assembly.gearResiduals(MGPoseParameters(input: s)) { XCTAssertEqual(r, 0, accuracy: 1e-9) }
+        }
+        let report = MGSolidChecks.gearMeshes(d, samples: 48)
+        XCTAssertEqual(report.pairs, 2)
+        XCTAssertLessThan(report.maxPenetration, 1e-6)
+        XCTAssertLessThan(report.minClearance, 0.3)
+    }
+
+    /// A compound reduction with an authored phase on the input: 20 → 50, then a jointless 16-tooth gear on the 50's
+    /// shaft drives a 40. The output turns at 4/25 of the input and in the input's direction.
+    func testCompoundReductionWithPhaseMeshes() throws {
+        let d = try compile(doc("""
+            {"id": "a", "shape": \(gear(20)), \(spin), "drive": {"input": 1}, "phase": 0.2},
+            {"id": "b", "at": [70, 0, 0], "shape": \(gear(50)), \(spin)},
+            {"id": "c", "parent": "b", "at": [0, 0, 10], "shape": \(gear(16))},
+            {"id": "d", "at": [70, 56, 10], "shape": \(gear(40)), \(spin)}
+            """, "{\"gearMesh\": {\"a\": \"a\", \"b\": \"b\"}}, {\"gearMesh\": {\"a\": \"c\", \"b\": \"d\"}}")).get()
+        XCTAssertEqual(d.ratios["b"]!, -0.4, accuracy: 1e-12)
+        XCTAssertEqual(d.ratios["d"]!, 0.16, accuracy: 1e-12)
+        for s in [0.0, 1.3, -7.75] {
+            for r in d.assembly.gearResiduals(MGPoseParameters(input: s)) { XCTAssertEqual(r, 0, accuracy: 1e-9) }
+        }
+        let report = MGSolidChecks.gearMeshes(d, samples: 48)
+        XCTAssertEqual(report.pairs, 2)
+        XCTAssertLessThan(report.maxPenetration, 1e-6)
+        XCTAssertLessThan(report.minClearance, 0.3)
+    }
+}

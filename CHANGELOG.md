@@ -143,6 +143,10 @@
 - Note in the source why lesson and explainer reasons keep their own unknown-key rule.
 
 ### Added
+- Tests only: `SolidGearRefusalTests` pins the gear-mesh refusals `constraint.gearMesh.gear`, `constraint.gearMesh.axis`,
+  `constraint.ratio` and `constraint.conflict.drive` (reason, part and catalog meaning, one small scene each), and adds
+  an idler train and a compound reduction with scaled input, authored phase and non-trivial ratios that must compile
+  and stay meshed. No engine change.
 - Add a prototype TypeScript and Canvas renderer in `tools/web-renderer` for the original 19
   2D scene v1 kinds. It writes PNGs and explicitly refuses math text, sliders, expression functions
   (including readouts), vector fields and curves.
