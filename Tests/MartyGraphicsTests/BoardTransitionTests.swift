@@ -7,7 +7,7 @@ import Foundation
 import ImageIO
 import SwiftUI
 import XCTest
-@testable import MartyGraphics
+@_spi(Experimental) @testable import MartyGraphics
 
 /// `MGTransitionStyle` on the 2D board (docs/ENGINE.md, "Transitions"): the explicit `.spring` board is the board as it
 /// was at 5e4952e (spring blends and camera moves, spring pops, leaving items vanish, Reduce Motion snaps with no frame
@@ -90,6 +90,25 @@ final class BoardTransitionTests: XCTestCase {
         XCTAssertLessThan(MGBoardTransition.pop(.spring, 1), 1, "the default pop rests just under the size, as before")
         XCTAssertGreaterThan((0...100).map { MGBoardTransition.pop(.spring, Double($0) / 100) }.max() ?? 0, 1, "and overshoots on the way")
         XCTAssertEqual(MGBoardTransition.pop(.bounded, 1), 1)
+    }
+
+    func testPhoneLabelFloorAndReducedMotionDrawOn() {
+        var theme = MGTheme.studio
+        let phone = CGSize(width: 320, height: 568)
+        theme.fitBoardTypography(phone)
+        XCTAssertEqual(MGCanvasRenderer.labelPointSize(theme), 28)
+        theme.fitBoardTypography(CGSize(width: 568, height: 320))
+        XCTAssertEqual(MGCanvasRenderer.labelPointSize(theme), 30)
+        theme.fitBoardTypography(CGSize(width: 1080, height: 1920))
+        XCTAssertEqual(MGCanvasRenderer.labelPointSize(theme), 40)
+        theme.fitBoardTypography(CGSize(width: 1080, height: 1080))
+        XCTAssertEqual(MGCanvasRenderer.labelPointSize(theme), 36)
+        theme.fitBoardTypography(CGSize(width: 1920, height: 1080))
+        XCTAssertEqual(MGCanvasRenderer.labelPointSize(theme), 38)
+        let now = Date(timeIntervalSinceReferenceDate: 0)
+        let starts = ["vector": now]
+        XCTAssertEqual(MGBoardTransition.appear(starts, at: now, reduceMotion: false)["vector"], 0)
+        XCTAssertTrue(MGBoardTransition.appear(starts, at: now, reduceMotion: true).isEmpty)
     }
 
     func testOnlyABoundedBoardRunsTheLoopForAReduceMotionDissolve() {

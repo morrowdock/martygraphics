@@ -116,7 +116,7 @@ public enum MGCanvasRenderer {
         var theme = input.theme
         let fit = input.textFitSize ?? size
         let unit = MGTheme.boardUnit(fit: fit)
-        if theme.v2 != nil { theme.textScale = 2 * unit }
+        if theme.v2 != nil { theme.fitBoardTypography(fit) }
         // Board.
         let rect = CGRect(origin: .zero, size: size)
         if selection.drawsBoard, input.drawsBackground, theme.v2 != nil {
@@ -140,13 +140,14 @@ public enum MGCanvasRenderer {
                 && (input.opacity[$0.id] ?? 1) > 0.001
         }
         let focusID = highlight?.ref ?? input.focus
-        let vectorIsFocused = focusID.flatMap { byID[$0] }?.kind == .vector
+        let hasFocus = focusID.flatMap { byID[$0] } != nil
         let firstPlotID = orderedItems.first(where: { $0.kind == .plot })?.id
 
         let fan = vectorFan(input.items)
 
         for item in orderedItems {
-            let fade = min(1, max(0, input.opacity[item.id] ?? 1))
+            let transitionOpacity = min(1, max(0, input.opacity[item.id] ?? 1))
+            let fade = transitionOpacity * focusOpacity(item, focusID: hasFocus ? focusID : nil, theme: theme)
             guard fade > 0.001 else { continue }
             let drawn = selection.draws(item.id)
             // The base layer skips everything else; the live layer still lays out a base item's label and obstacle.
@@ -161,7 +162,7 @@ public enum MGCanvasRenderer {
             let labelColor = theme.v2 == nil && input.emphasis.contains(item.id) ? theme.color(.yellow) : color
             func label(_ text: String?, at anchor: CGPoint, dir: CGVector, alpha: Double = 1) {
                 guard let text, !text.isEmpty, alpha * fade > 0.01 else { return }
-                let s = ctx.resolve(Text(text).font(boardFont(theme, size: 13, weight: .semibold))).measure(in: CGSize(width: 400, height: 60))
+                let s = ctx.resolve(Text(text).font(boardFont(theme, size: 13, weight: .semibold, label: true))).measure(in: CGSize(width: 400, height: 60))
                 // Whole-point sizes: with the placer's whole-point origins every label edge sits on the pixel grid.
                 labels.append(.init(id: item.id + "#" + String(labels.count), anchor: anchor, direction: dir,
                                     size: CGSize(width: (s.width + 14).rounded(.up), height: (s.height + 8).rounded(.up))))
@@ -175,7 +176,7 @@ public enum MGCanvasRenderer {
             case .line:
                 drawLine(ctx, item, vp, color, p)
             case .vector:
-                drawVector(ctx, item, vp, theme, color, p, unit, byID, focusID, vectorIsFocused, fan, label)
+                drawVector(ctx, item, vp, theme, color, p, unit, byID, focusID, fan, label)
             case .axes:
                 drawAxes(ctx, item, vp, theme, color)
             case .plot:
@@ -377,7 +378,7 @@ public enum MGCanvasRenderer {
     }
 
     private static func drawVector(_ ctx: GraphicsContext, _ item: MGItem, _ vp: MGViewport, _ theme: MGTheme,
-                                   _ color: Color, _ p: Double, _ unit: CGFloat, _ byID: [String: MGItem], _ focusID: String?, _ vectorIsFocused: Bool, _ fan: [String: CGFloat], _ label: ItemLabel) {
+                                   _ color: Color, _ p: Double, _ unit: CGFloat, _ byID: [String: MGItem], _ focusID: String?, _ fan: [String: CGFloat], _ label: ItemLabel) {
         guard let from = item.pts.first, item.n("len") > 0 else { return }
         let angle = item.n("angle"), body = item.ref.flatMap { byID[$0] }
         let center = vp.point(from)
@@ -396,9 +397,9 @@ public enum MGCanvasRenderer {
             width = dashed ? 2 : 3.2
         }
         let arrowColor = focused ? (theme.v2?.highlight ?? color) : color
-        var vectorContext = ctx
-        if vectorIsFocused, !focused, let style = theme.v2 { vectorContext.opacity *= style.dim }
-        arrow(vectorContext, from: start, to: tip, color: arrowColor, dashed: dashed, width: width, glow: theme.v2 == nil)
+        let casing: Color? = theme.v2 == nil ? nil : theme.backgroundTop
+        arrow(ctx, from: start, to: tip, color: arrowColor, dashed: dashed, width: width,
+              glow: theme.v2 == nil, casing: casing, casingWidth: 3 * unit)
         label(item.label, tip, CGVector(dx: dx, dy: dy), p > 0.6 ? (p - 0.6) / 0.4 : 0)
     }
 
@@ -626,7 +627,7 @@ public enum MGCanvasRenderer {
             c.fill(Path(roundedRect: box, cornerRadius: 7), with: .color(theme.labelFill))
             // A 1-point border inset by half a point: on whole-point boxes it covers whole pixels at 1x, 2x and 3x.
             c.stroke(Path(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 6.5), with: .color(color.opacity(0.55)), lineWidth: 1)
-            c.draw(Text(text).font(boardFont(theme, size: 13, weight: .semibold)).foregroundColor(theme.ink), at: CGPoint(x: box.midX, y: box.midY))
+            c.draw(Text(text).font(boardFont(theme, size: 13, weight: .semibold, label: true)).foregroundColor(theme.ink), at: CGPoint(x: box.midX, y: box.midY))
         }
     }
 
@@ -643,10 +644,25 @@ public enum MGCanvasRenderer {
     }()
 
     private static func boardFont(_ theme: MGTheme, size: CGFloat, weight: Font.Weight = .regular,
-                                  mono: Bool = false, design: Font.Design = .default) -> Font {
+                                  mono: Bool = false, design: Font.Design = .default, label: Bool = false) -> Font {
         guard theme.v2 != nil else { return .system(size: size, weight: weight, design: mono ? .monospaced : design) }
         let name = mono ? boardFonts.mono : boardFonts.display
-        return .custom(name, fixedSize: max(1, (size * theme.textScale).rounded())).weight(weight)
+        let fontSize = label ? labelPointSize(theme) : max(1, (size * theme.textScale).rounded())
+        return .custom(name, fixedSize: fontSize).weight(weight)
+    }
+
+    static func labelPointSize(_ theme: MGTheme) -> CGFloat {
+        max(theme.labelFloor, (theme.labelSize * theme.textScale).rounded())
+    }
+
+    static func focusOpacity(_ item: MGItem, focusID: String?, theme: MGTheme) -> Double {
+        guard let style = theme.v2, let focusID, focusID != item.id else { return 1 }
+        switch item.kind {
+        case .axes, .incline, .line, .plot, .function, .field, .curve, .highlight:
+            return 1
+        default:
+            return style.dim
+        }
     }
 
     static func scopeText(_ scene: MGScene) -> String? {
@@ -695,7 +711,8 @@ public enum MGCanvasRenderer {
 
     /// An arrow with `MGArrowGeometry`: the head scales with the line and never outgrows a short arrow (draw-on starts
     /// at length 0), the shaft ends under the head, and a dashed shaft ends on a whole dash.
-    static func arrow(_ ctx: GraphicsContext, from a: CGPoint, to b: CGPoint, color: Color, dashed: Bool, width: CGFloat, glow: Bool = true) {
+    static func arrow(_ ctx: GraphicsContext, from a: CGPoint, to b: CGPoint, color: Color, dashed: Bool,
+                      width: CGFloat, glow: Bool = true, casing: Color? = nil, casingWidth: CGFloat = 0) {
         guard let g = MGArrowGeometry.make(from: a, to: b, width: width) else { return }
         var shaft = Path(); shaft.move(to: g.tail); shaft.addLine(to: g.shaftEnd)
         var tip = Path()
@@ -704,6 +721,14 @@ public enum MGCanvasRenderer {
         let phase = dashed ? MGArrowGeometry.dashPhase(length: g.shaftLength, dash: 7, gap: 5) : 0
         ctx.drawLayer { l in
             if glow { l.addFilter(.shadow(color: color.opacity(0.75), radius: 6)) }
+            if let casing {
+                if g.drawsShaft {
+                    let outline = StrokeStyle(lineWidth: width + 2 * casingWidth, lineCap: .round,
+                                              dash: dashed ? [7, 5] : [], dashPhase: phase)
+                    l.stroke(shaft, with: .color(casing), style: outline)
+                }
+                l.stroke(tip, with: .color(casing), style: StrokeStyle(lineWidth: 2 * casingWidth, lineJoin: .round))
+            }
             if g.drawsShaft {
                 l.stroke(shaft, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, dash: dashed ? [7, 5] : [], dashPhase: phase))
             }

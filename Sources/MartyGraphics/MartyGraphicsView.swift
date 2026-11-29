@@ -461,12 +461,12 @@ struct MGSceneHost: View {
     private func liveItems(for still: MGRenderInput) -> Set<String> {
         var live = MGCanvasLayers.live(still.scene, items: still.items).union(MGCanvasLayers.settling(appear: still.appear, opacity: still.opacity))
         if still.theme.v2 != nil {
-            // Renders of other vectors depend on the focus, including animated highlight items.
-            let vectors = Set(still.items.filter { $0.kind == .vector }.map(\.id))
-            if still.focus.map(vectors.contains) == true || still.items.contains(where: {
-                $0.kind == .highlight && $0.ref.map(vectors.contains) == true
-            }) {
-                live.formUnion(vectors)
+            // An animated highlight can change the opacity of other marks while the board ticks.
+            if still.items.contains(where: { $0.kind == .highlight }) {
+                live.formUnion(still.items.map(\.id))
+            } else if let focus = still.focus,
+                      still.items.contains(where: { $0.id == focus && $0.kind == .vector }) {
+                live.formUnion(still.items.lazy.filter { $0.kind == .vector }.map(\.id))
             }
         }
         return live
@@ -528,10 +528,18 @@ struct MGSceneHost: View {
     }
 
     private func caption(_ scene: MGScene) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let modern = theme.v2 != nil
+        let stepTransition: AnyTransition = modern ? .opacity : .opacity.combined(with: .move(edge: .bottom))
+        let stepAnimation: Animation?
+        if modern {
+            stepAnimation = reduceMotion ? nil : .easeInOut(duration: 0.2)
+        } else {
+            stepAnimation = .spring(response: 0.35, dampingFraction: 0.85)
+        }
+        return VStack(alignment: .leading, spacing: 10) {
             Text(scene.steps[min(step, scene.steps.count - 1)].say)
                 .font(.body).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
-                .id(step).transition(.opacity.combined(with: .move(edge: .bottom)))
+                .id(step).transition(stepTransition)
             HStack(spacing: 6) {
                 ForEach(scene.steps.indices, id: \.self) { i in
                     Capsule().fill(i == step ? theme.color(.accent) : theme.subtleInk.opacity(0.35))
@@ -548,7 +556,7 @@ struct MGSceneHost: View {
                 }
             }
         }
-        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: step)
+        .animation(stepAnimation, value: step)
     }
 
     private func control(_ icon: String, _ label: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {

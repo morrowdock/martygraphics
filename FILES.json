@@ -971,7 +971,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "01b3b9d319c70f39e393622944cf448ae873cd744fa7b48e4caa5afeb9d239f9"
+      "sha256": "2fb5975d3ed9c373540994e225f59a03384e874f90ffd68abc546dc097f253ec"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -1115,7 +1115,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGTheme.swift",
-      "sha256": "6858ebd0c7b7fddeda7e0400940dc9aa73dcadf14f8bf3be58e86369e99a6edf"
+      "sha256": "b3b22ad3190b32520dd8d76379bd4dfd1742235dfeb785b04d2f57710d444227"
     },
     {
       "path": "Sources/MartyGraphics/MGTimeline.swift",
@@ -1143,7 +1143,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MartyGraphicsView.swift",
-      "sha256": "30df87c1e7ce7025781b7e3c5ef3e3c0a6adfaab33e299458f6b09f67ed9c266"
+      "sha256": "ebceb7c371801b4ba60584e57ed5230aac23d02dd8b747d211d63a001e1ee60a"
     },
     {
       "path": "Sources/MartyGraphics/Resources/BricolageGrotesque-OFL.txt",
@@ -1471,7 +1471,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardTransitionTests.swift",
-      "sha256": "61382618d965377d476fd26fa8b6ad6e2fffeb751dcc7d05766f6ee911b71589"
+      "sha256": "59f2964a45d9a42b7ab13645a3a212af4cdf24867a5213009fd7c731846d4f1f"
     },
     {
       "path": "Tests/MartyGraphicsTests/CaptionExportTests.swift",

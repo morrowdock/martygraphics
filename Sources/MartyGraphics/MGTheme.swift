@@ -14,6 +14,18 @@ public struct MGTheme: Sendable {
 
     var v2: V2? = nil
     var textScale: CGFloat = 1
+    var labelFloor: CGFloat = 28
+    var labelSize: CGFloat = 18
+
+    mutating func fitBoardTypography(_ fit: CGSize) {
+        textScale = 2 * Self.boardUnit(fit: fit)
+        labelFloor = fit.width > fit.height ? 30 : 28
+        if fit.height > fit.width {
+            labelSize = 20
+        } else {
+            labelSize = fit.width > fit.height ? 19 : 18
+        }
+    }
 
     public func color(_ role: MGColorRole) -> Color { palette[role] ?? ink }
 
