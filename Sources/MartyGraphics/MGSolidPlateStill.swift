@@ -3,10 +3,11 @@ import Foundation
 import CoreGraphics
 import CoreText
 
-// Design v2 phase 3, the drawing half of a plate still (`MGSolidPlateLayout` holds the layout and the checks): the
-// render on its Studio plate, the title, the scope chip, part labels with cased leaders and anchor dots, and the hero
-// readout, in Bricolage Grotesque and DM Mono (the bundled fonts). Inside the plate everything uses the Studio tokens,
-// because the plate is Studio in both themes; outside it the frame's theme. Pixels only.
+// Design v2 phase 3, the drawing half of a plate still (`MGSolidPlateLayout`, in Solid/, holds the layout and the
+// checks; this file stays outside Solid/, which is Foundation only): the render on its Studio plate, the title, the
+// scope chip, part labels with cased leaders and anchor dots, and the hero readout, in Bricolage Grotesque and DM Mono
+// (the bundled fonts). Inside the plate everything uses the Studio tokens, because the plate is Studio in both themes;
+// outside it the frame's theme. Pixels only. `draw` refuses a composition whose checks did not all pass.
 
 @_spi(Experimental) public enum MGSolidPlateStill {
     private static let fonts: (display: CTFontDescriptor?, mono: CTFontDescriptor?) = {

@@ -154,7 +154,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 
 | Module | Public declarations | Name platform types | Name `Any` |
 | --- | ---: | ---: | ---: |
-| MartyGraphics | 2898 | 90 | 10 |
+| MartyGraphics | 2909 | 90 | 10 |
 | MartyGraphicsMLKit | 34 | 2 | 0 |
 | MartyGraphicsPathTracer | 158 | 59 | 0 |
 
@@ -272,6 +272,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphics/MGRepairHint.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGSceneDiff.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGSliders.swift` | Foundation-only | Foundation | — | — |
+| `Sources/MartyGraphics/MGSolidPlateStill.swift` | CoreGraphics | CoreGraphics, CoreText, Foundation | — | CoreGraphics: `CGAffineTransform`, `CGColor`, `CGColorSpace` +8; CoreText: `CTFont`, `CTFontCreateWithFontDescriptor`, `CTFontCreateWithName` +10 |
 | `Sources/MartyGraphics/MGStoryShots.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGStream.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGTemplates.swift` | Foundation-only | Foundation | — | — |
@@ -310,7 +311,6 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphics/Solid/MGSolidOverlayView.swift` | SwiftUI | CoreGraphics, CoreText, Foundation, SwiftUI | — | CoreGraphics: `CGAffineTransform`, `CGColor`, `CGContext` +5; SwiftUI: `Canvas`, `Color`, `StrokeStyle` +1; CoreText: `CTFont`, `CTFontCreateUIFontForLanguage`, `CTFontCreateWithName` +7 |
 | `Sources/MartyGraphics/Solid/MGSolidParser.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/Solid/MGSolidPlate.swift` | Foundation-only | Foundation | — | — |
-| `Sources/MartyGraphics/Solid/MGSolidPlateStill.swift` | CoreGraphics | CoreGraphics, CoreText, Foundation | — | CoreGraphics: `CGAffineTransform`, `CGColor`, `CGColorSpace` +8; CoreText: `CTFont`, `CTFontCreateWithFontDescriptor`, `CTFontCreateWithName` +10 |
 | `Sources/MartyGraphics/Solid/MGSolidPoses.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/Solid/MGSolidReasons.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/Solid/MGSolidRenderPlan.swift` | Foundation-only | Foundation | — | — |

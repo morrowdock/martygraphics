@@ -10,8 +10,9 @@
   `preset.height` or pass `--size` to keep 1920×1080 for X or 1920×1200 for lessons.
   Fitted 16:10 stories get side bars in the default 16:9 lesson export.
 - Design v2 phase 3: `MGSolidPlateLayout` and `MGSolidPlateStill` (SPI `Experimental`) compose 3D hero stills on a
-  Studio plate with a title, scope chip, hero readout and part labels whose anchors, occlusion, leader crossings and
-  stage occupancy are checked. `marty-solid render`, its manifests and the Classic look are unchanged. The design
+  Studio plate with a title, scope chip, hero readout and part labels whose anchors (on the part, away from edges
+  and contacts), occlusion, leader crossings and spacing, and stage occupancy are checked; `draw` refuses a failing
+  composition. `marty-solid render`, its manifests and the Classic look are unchanged. The design
   review workflow adds gearbox stills in Studio, Paper and Classic.
 - Enabled the hosted Swift type-check guard with reporting at 200 ms and failure at 300 ms after splitting the canvas renderer and Solid gear-mesh compiler into smaller functions.
 - **Visible default change:** ML boards now default to Studio with shared fonts, scope chips and safe areas.

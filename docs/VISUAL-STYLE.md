@@ -57,17 +57,29 @@ checks, and a still is accepted only when all of them pass:
 - every anchor dot and the ring around it lie on the visible silhouette of the named part: the camera ray through the
   anchor and through eight points of its ring meets that part first;
 - the engine's occlusion test (the one annotation anchors use) agrees that the anchor is not hidden;
+- every anchor is at least half as deep in its part as the part's deepest visible point, where depth is the distance
+  to the part's silhouette edge or to contact with another part; so anchors sit on a part's face, not on its rim or a
+  mesh line;
 - no two leaders meet, and no leader runs through another label, the scope chip or the readout;
+- parallel runs of two leaders stay at least 48 u apart where they run side by side; two runs on one line (closer than
+  24 u across) are refused, because they read as one broken line; every leader keeps 24 u from the edge of every
+  other label's dot;
 - no label or in-plate readout covers the subject (a label that would gets a `surface2` plate and fails the check);
 - the subject fills at least 55 % of the plate height;
 - nothing enters the scope chip's 24 u keep-out or leaves the safe area, and no text is under the type floor.
 
-A label with no anchor that passes is not placed; the report names it. `MGSolidPlateStill.draw` throws
+Labels are routed one at a time against the ones already placed: deepest anchors first, then staggered elbow columns
+(landscape) or trunk columns every 24 u (portrait, square). A row layout tries each placement order and keeps the first
+with no conflict. A label with no anchor that passes is not placed; the report names it. `MGSolidPlateStill.draw` throws
 `MGSolidPlateStill.Refusal`, with the failed checks, for any composition whose report does not pass, so nothing
 unchecked is drawn.
 
 The hosted **Design v2 review stills** workflow renders the robot-joint gearbox in both themes at 9:16, 16:9 and 1:1,
 with the check results, plus the Classic hero at the same sizes.
+
+Open note for the Paper 3D material work: on the Studio plate the copper and gold parts (carrier, suns) read close to
+the amber that v2 keeps for focus. Phase 3 leaves materials unchanged (pixels of the render are the `studio` look's);
+the Paper 3D look should move those materials away from the highlight hue.
 
 
 Status: design, 2026-11-11. The defects it answers are in [VISUAL-AUDIT.md](VISUAL-AUDIT.md). Each part lands in its

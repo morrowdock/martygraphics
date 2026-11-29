@@ -167,6 +167,10 @@ import Foundation
     public var leader: [MGVec2]
     /// The label covers part of the subject and so gets a `surface2` plate with a casing (design v2 label rule).
     public var plated: Bool
+    /// How far the anchor is from its part's silhouette edge or from contact with another part (pixels), and that
+    /// distance as a share of the deepest visible point of the part.
+    public var depth: Double = 0
+    public var depthShare: Double = 0
 }
 
 /// The results of the plate checks. `ok` is true when every check passes.
@@ -198,6 +202,14 @@ import Foundation
     /// Rays the visibility map cast, and whether its budget ran out (cells then count as unknown).
     public var rays: Int
     public var overBudget: Bool
+    /// Pairs of labels whose leaders run side by side closer than `MGSolidPlateLayout.parallelGap`.
+    public var closeRuns = 0
+    /// Pairs of labels whose leaders have runs on one line (`collinearGap`), which read as one broken line.
+    public var collinearRuns = 0
+    /// Leaders closer than `dotClearance` to another label's anchor dot.
+    public var dotClearanceHits = 0
+    /// Labels whose anchor is under `minimumDepthShare` of its part's deepest point: on an edge or a mesh contact.
+    public var shallowAnchors: [String] = []
 
     /// Smallest share of the plate height the subject must fill (design v2 layout, "3D").
     public static let minimumOccupancy = 0.55
@@ -219,6 +231,10 @@ import Foundation
         if keepOutHits > 0 { out.append("\(keepOutHits) element(s) inside the scope chip keep-out") }
         if outsideSafe > 0 { out.append("\(outsideSafe) element(s) outside the safe area") }
         if smallestText < floor { out.append("text at \(smallestText) px, under the \(floor) px floor") }
+        if closeRuns > 0 { out.append("\(closeRuns) pair(s) of leaders running closer than 48 u") }
+        if collinearRuns > 0 { out.append("\(collinearRuns) pair(s) of leaders on one line") }
+        if dotClearanceHits > 0 { out.append("\(dotClearanceHits) leader(s) within 24 u of another label's dot") }
+        if !shallowAnchors.isEmpty { out.append("anchors on an edge or contact: " + shallowAnchors.joined(separator: ", ")) }
         if overBudget { out.append("visibility map over its ray budget") }
         return out
     }
@@ -369,6 +385,8 @@ struct MGPlateVisibility {
     let parts: [String]
     var rays = 0
     var overBudget = false
+    /// Per cell, the distance to the nearest cell that shows something else (`depths`).
+    var depth: [Double] = []
 
     struct Solid { let id: String; let chunks: MGMeshChunks; let inverse: MGTransform; let bounds: MGBounds }
     let solids: [Solid]
@@ -421,6 +439,7 @@ struct MGPlateVisibility {
                 cells.append(value)
             }
         }
+        depth = MGPlateVisibility.depths(cells, columns: columns, rows: rows, step: step)
     }
 
     /// The kernel-world direction of the camera ray through pixel `p` (origin top-left).
@@ -501,6 +520,50 @@ extension MGAnnotationRect {
     /// The rectangle moved in by `d` on every side (out for a negative `d`).
     func inset(by d: Double) -> MGAnnotationRect {
         MGAnnotationRect(x: x + d, y: y + d, width: max(0, width - 2 * d), height: max(0, height - 2 * d))
+    }
+}
+
+extension MGPlateVisibility {
+    /// Per cell, the distance in pixels to the nearest cell that shows something else (another part, the backdrop, or
+    /// the edge of the map): how far a point is from its part's silhouette edge and from contact with other parts. A
+    /// two-pass 3-4 chamfer transform (within 8 % of the Euclidean distance).
+    static func depths(_ cells: [Int], columns: Int, rows: Int, step: Double) -> [Double] {
+        let far = Int.max / 4
+        var d = [Int](repeating: far, count: cells.count)
+        func value(_ c: Int, _ r: Int) -> Int? { c >= 0 && r >= 0 && c < columns && r < rows ? cells[r * columns + c] : nil }
+        // Seeds: cells next to a different value (or the map edge) are one step from a boundary.
+        for r in 0..<rows {
+            for c in 0..<columns {
+                let v = cells[r * columns + c]
+                let edge = [(c - 1, r), (c + 1, r), (c, r - 1), (c, r + 1)].contains { value($0.0, $0.1) != v }
+                if edge { d[r * columns + c] = 3 }
+            }
+        }
+        func relax(_ c: Int, _ r: Int, _ dc: Int, _ dr: Int, _ cost: Int) {
+            let nc = c + dc, nr = r + dr
+            guard nc >= 0, nr >= 0, nc < columns, nr < rows, cells[nr * columns + nc] == cells[r * columns + c] else { return }
+            let candidate = d[nr * columns + nc] + cost
+            if candidate < d[r * columns + c] { d[r * columns + c] = candidate }
+        }
+        for r in 0..<rows {
+            for c in 0..<columns {
+                relax(c, r, -1, 0, 3); relax(c, r, 0, -1, 3); relax(c, r, -1, -1, 4); relax(c, r, 1, -1, 4)
+            }
+        }
+        for r in (0..<rows).reversed() {
+            for c in (0..<columns).reversed() {
+                relax(c, r, 1, 0, 3); relax(c, r, 0, 1, 3); relax(c, r, 1, 1, 4); relax(c, r, -1, 1, 4)
+            }
+        }
+        return d.map { Double($0) / 3 * step }
+    }
+
+    /// The depth at pixel `p` (0 outside the map).
+    func depth(at p: MGVec2) -> Double {
+        let c = Int(((p.x - origin.x) / step).rounded(.down))
+        let r = Int(((p.y - origin.y) / step).rounded(.down))
+        guard c >= 0, r >= 0, c < columns, r < rows, depth.count == cells.count else { return 0 }
+        return depth[r * columns + c]
     }
 }
 
@@ -587,6 +650,200 @@ struct MGPlateAnchors {
     }
 }
 
+// MARK: Routing
+
+/// Places labels one at a time against the labels already placed. Each label tries its anchors (deepest first: away from
+/// the part's silhouette edge and from contact with other parts) and its leader variants (staggered elbow columns or
+/// trunks), and takes the first with no conflict (`MGSolidPlateLayout.conflicts`), else the one with the fewest.
+struct MGPlateRouter {
+    var search: MGPlateAnchors
+    let fr: MGSolidPlateFrame
+    let inner: MGAnnotationRect
+    /// Text block widths by label id.
+    let widths: [String: Double]
+    /// Chrome a leader must not cross: the scope chip and the readout.
+    let obstacles: [MGAnnotationRect]
+    var placed: [MGPlateLabel] = []
+
+    /// Anchors tried per label (each costs one exact test).
+    static let anchorTries = 24
+
+    init(search: MGPlateAnchors, fr: MGSolidPlateFrame, inner: MGAnnotationRect, widths: [String: Double], obstacles: [MGAnnotationRect]) {
+        self.search = search; self.fr = fr; self.inner = inner; self.widths = widths; self.obstacles = obstacles
+    }
+
+    /// The deepest visible point of a part's usable anchors (pixels).
+    func maxDepth(_ g: MGSolidPlateLayout.Placing) -> Double {
+        g.anchors.map { search.map.depth(at: $0) }.max() ?? 0
+    }
+
+    /// Anchors in order of preference: the deep band (at least `deepShare` of the part's deepest point) by depth, then
+    /// the rest by depth; ties to the routing preference `prefer`.
+    func ranked(_ anchors: [MGVec2], _ deepest: Double, _ prefer: (MGVec2, MGVec2) -> Bool) -> [MGVec2] {
+        let floor: Double = MGSolidPlateLayout.deepShare * deepest
+        return anchors.sorted { a, b in
+            let da: Double = search.map.depth(at: a), db: Double = search.map.depth(at: b)
+            let ia = da >= floor, ib = db >= floor
+            if ia != ib { return ia }
+            if da != db { return da > db }
+            return prefer(a, b)
+        }
+    }
+
+    /// The anchors of `ranked` that pass the exact test, at most `anchorTries` tested.
+    mutating func passing(_ ranked: [MGVec2], _ part: String) -> [MGVec2] {
+        var out: [MGVec2] = []
+        for p in ranked.prefix(MGPlateRouter.anchorTries) where search.exact(p, part) != nil { out.append(p) }
+        return out
+    }
+
+    func label(_ g: MGSolidPlateLayout.Placing, box: MGAnnotationRect, align: MGPlateLabel.Align, anchor: MGVec2, leader: [MGVec2],
+               deepest: Double) -> MGPlateLabel {
+        let d: Double = search.map.depth(at: anchor)
+        let share: Double = deepest > 0 ? d / deepest : 0
+        return MGPlateLabel(id: g.spec.id, part: g.part, text: g.spec.text, detail: g.spec.detail, box: box, align: align,
+                            anchor: anchor, surface: MGVec3(0, 0, 0), leader: leader, plated: false, depth: d, depthShare: share)
+    }
+
+    /// The candidate with the fewest conflicts against the placed labels (the first with none wins).
+    func best(_ candidates: [MGPlateLabel]) -> MGPlateLabel? {
+        var winner: (label: MGPlateLabel, n: Int)?
+        for c in candidates {
+            let n = MGSolidPlateLayout.conflicts(c, against: placed, obstacles: obstacles, unit: fr.unit)
+            if winner == nil || n < winner!.n { winner = (c, n) }
+            if n == 0 { break }
+        }
+        return winner?.label
+    }
+
+    // Landscape: a column on each side of the plate.
+
+    mutating func columns(_ picks: [MGSolidPlateLayout.Placing]) {
+        let byX = picks.sorted { $0.centroid.x < $1.centroid.x || ($0.centroid.x == $1.centroid.x && $0.spec.id < $1.spec.id) }
+        let leftCount = (byX.count + 1) / 2
+        column(.right, Array(byX.prefix(leftCount)))
+        column(.left, Array(byX.dropFirst(leftCount)))
+    }
+
+    /// One column. `side` is the text alignment: `.right` for the left column (text ends at its inner edge), `.left` for
+    /// the right column. Labels go top to bottom in the order of their preferred anchors, each level with its anchor
+    /// where the column allows, 24 u apart.
+    mutating func column(_ side: MGPlateLabel.Align, _ group: [MGSolidPlateLayout.Placing]) {
+        let u = fr.unit, t = fr.type
+        // Outermost first among equally deep anchors: the shortest run to the column.
+        let prefer: (MGVec2, MGVec2) -> Bool = { a, b in side == .right ? a.x < b.x : a.x > b.x }
+        var members: [(g: MGSolidPlateLayout.Placing, anchors: [MGVec2], deepest: Double)] = []
+        for g in group {
+            let deepest = maxDepth(g)
+            let a = passing(ranked(g.anchors, deepest, prefer), g.part)
+            if !a.isEmpty { members.append((g, a, deepest)) }
+        }
+        guard !members.isEmpty else { return }
+        members.sort { $0.anchors[0].y < $1.anchors[0].y || ($0.anchors[0].y == $1.anchors[0].y && $0.g.spec.id < $1.g.spec.id) }
+        let columnWidth: Double = members.map { widths[$0.g.spec.id] ?? 0 }.max() ?? 0
+        let edge: Double = side == .right ? inner.x + columnWidth : inner.maxX - columnWidth
+        var floorY: Double = inner.maxY
+        if side == .left, fr.readoutInPlate, let r = fr.readout { floorY = min(floorY, r.y - 24 * u) }
+        let heights: [Double] = members.map { MGSolidPlateLayout.blockHeight($0.g.spec, t) }
+        let gap: Double = 24 * u
+        var low: Double = inner.y
+        for (k, m) in members.enumerated() {
+            let rest: Double = heights[(k + 1)...].reduce(0) { $0 + $1 + gap }
+            let high: Double = floorY - rest - heights[k]
+            let width: Double = widths[m.g.spec.id] ?? 0
+            let x: Double = side == .right ? edge - width : edge
+            let endX: Double = side == .right ? edge + 16 * u : edge - 16 * u
+            var candidates: [MGPlateLabel] = []
+            for a in m.anchors {
+                let y: Double = min(max(a.y - t.labelLine / 2, low), max(low, high))
+                let box = MGAnnotationRect(x: x, y: y, width: width, height: heights[k])
+                let lineY: Double = y + t.labelLine / 2
+                for run in MGSolidPlateLayout.runs {
+                    let reach: Double = run * u
+                    let elbowX: Double = side == .right ? min(a.x, endX + reach) : max(a.x, endX - reach)
+                    var leader: [MGVec2] = [a]
+                    if abs(a.y - lineY) > 0.5, abs(elbowX - endX) > 0.5 { leader.append(MGVec2(elbowX, lineY)) }
+                    leader.append(MGVec2(endX, lineY))
+                    candidates.append(label(m.g, box: box, align: side, anchor: a, leader: leader, deepest: m.deepest))
+                }
+            }
+            guard let chosen = best(candidates) else { continue }
+            placed.append(chosen)
+            low = chosen.box.maxY + gap
+        }
+    }
+
+    // Portrait and square: a row at the top and a row at the bottom of the plate.
+
+    /// The corner of each row label: the upper half of the parts (by visible centroid) in the top row, the rest in the
+    /// bottom row; in each row, left to right by centroid.
+    func rowSlots(_ picks: [MGSolidPlateLayout.Placing]) -> [(g: MGSolidPlateLayout.Placing, top: Bool, left: Bool)] {
+        let byY = picks.sorted { $0.centroid.y < $1.centroid.y || ($0.centroid.y == $1.centroid.y && $0.spec.id < $1.spec.id) }
+        let topCount = (byY.count + 1) / 2
+        var out: [(g: MGSolidPlateLayout.Placing, top: Bool, left: Bool)] = []
+        for (isTop, row) in [(true, Array(byY.prefix(topCount))), (false, Array(byY.dropFirst(topCount)))] {
+            let ordered = row.sorted { $0.centroid.x < $1.centroid.x || ($0.centroid.x == $1.centroid.x && $0.spec.id < $1.spec.id) }
+            for (j, g) in ordered.enumerated() {
+                let mid: Double = inner.x + inner.width / 2
+                let left: Bool = ordered.count == 1 ? g.centroid.x < mid : j < (ordered.count + 1) / 2
+                out.append((g, isTop, left))
+            }
+        }
+        return out
+    }
+
+    /// Row labels placed in `order` (indices into `rowSlots`): a label placed earlier constrains the ones after it.
+    mutating func rows(_ picks: [MGSolidPlateLayout.Placing], order: [Int]? = nil) {
+        let slots = rowSlots(picks)
+        for k in order ?? Array(slots.indices) {
+            rowLabel(slots[k].g, top: slots[k].top, left: slots[k].left)
+        }
+    }
+
+    /// Conflicts of the placed labels, each against the ones placed before it, plus 100 per label left out.
+    func conflictScore(expected: Int) -> Int {
+        var n = 100 * (expected - placed.count)
+        for i in placed.indices {
+            n += MGSolidPlateLayout.conflicts(placed[i], against: Array(placed[..<i]), obstacles: obstacles, unit: fr.unit)
+        }
+        return n
+    }
+
+    /// A row label: the text in its corner, a vertical trunk from under (or over) the text to the anchor's height, then a
+    /// horizontal run to the anchor. Trunks step inward in 24 u columns so they never line up with another label's.
+    mutating func rowLabel(_ g: MGSolidPlateLayout.Placing, top isTop: Bool, left: Bool) {
+        let u = fr.unit, t = fr.type
+        let width: Double = widths[g.spec.id] ?? 0
+        let height: Double = MGSolidPlateLayout.blockHeight(g.spec, t)
+        let x: Double = left ? inner.x : inner.maxX - width
+        let y: Double = isTop ? inner.y : inner.maxY - height
+        let box = MGAnnotationRect(x: x, y: y, width: width, height: height)
+        let startY: Double = isTop ? box.maxY + 12 * u : box.y - 12 * u
+        let clearance: Double = 24 * u
+        let beyond: [MGVec2] = g.anchors.filter { isTop ? $0.y >= startY + clearance : $0.y <= startY - clearance }
+        let pool: [MGVec2] = beyond.isEmpty ? g.anchors : beyond
+        let deepest = maxDepth(g)
+        let near: (MGVec2, MGVec2) -> Bool = { a, b in abs(a.y - startY) < abs(b.y - startY) }
+        let anchors = passing(ranked(pool, deepest, near), g.part)
+        guard !anchors.isEmpty else { return }
+        // Trunk columns from 32 u in from the block's outer edge, every 24 u, while they stay under the text.
+        var offsets: [Double] = []
+        var off: Double = 32 * u
+        while off <= max(32 * u, width - 16 * u) { offsets.append(off); off += 24 * u }
+        var candidates: [MGPlateLabel] = []
+        for a in anchors {
+            for o in offsets {
+                let runX: Double = left ? box.x + o : box.maxX - o
+                var leader: [MGVec2] = [a]
+                if abs(a.x - runX) > 0.5 { leader.append(MGVec2(runX, a.y)) }
+                leader.append(MGVec2(runX, startY))
+                candidates.append(label(g, box: box, align: left ? .left : .right, anchor: a, leader: leader, deepest: deepest))
+            }
+        }
+        if let chosen = best(candidates) { placed.append(chosen) }
+    }
+}
+
 // MARK: Composition
 
 extension MGSolidPlateLayout {
@@ -596,6 +853,15 @@ extension MGSolidPlateLayout {
     public static let dotRadius = 7.0, anchorRing = 12.0
     /// Shares of a label row the portrait and square framing keeps free, tried in order (largest subject first).
     static let rowReserves: [Double] = [0, 0.35, 0.7, 1]
+    /// Leader spacing rules, in u: parallel runs of different leaders at least `parallelGap` apart where they overlap;
+    /// runs on one line (closer than `collinearGap`) only when they overlap, which the parallel rule then refuses; every
+    /// leader at least `dotClearance` from the edge of another label's dot.
+    public static let parallelGap = 48.0, collinearGap = 24.0, dotClearance = 24.0
+    /// The deep band of a part's anchors: at least this share of its deepest visible point. The report refuses an anchor
+    /// under `minimumDepthShare` (an edge or a mesh contact).
+    public static let deepShare = 0.6, minimumDepthShare = 0.5
+    /// Elbow distances from the text (u) a column leader tries, so elbows of one column stagger.
+    static let runs: [Double] = [48, 72, 96, 120, 144, 168]
 
     /// Lays out a plate still of `width` × `height` pixels for the hero view of `doc`: chrome, camera, labels and the
     /// checks. The camera is `MGSolidFraming.clearView` of the hero shot for the subject window inside the plate; in
@@ -608,8 +874,9 @@ extension MGSolidPlateLayout {
         var result: MGSolidPlateComposition?
         for r in reserves {
             let c = attempt(doc, fr, theme: theme, title: title, scope: scope, readout: readout, specs: specs, reserve: r, measure: measure)
-            if result == nil || c.report.ok { result = c }
-            if c.report.ok { break }
+            if c.report.ok { result = c; break }
+            // None passes yet: keep the attempt with the fewest failed checks (the first on a tie).
+            if result == nil || c.report.failures.count < result!.report.failures.count { result = c }
         }
         return result!
     }
@@ -651,29 +918,72 @@ extension MGSolidPlateLayout {
         let params = doc.defaults
         let map = MGPlateVisibility(document: doc, view: f.view, params: params, camera: f.camera, width: fr.width, height: fr.height,
                                     region: fr.plate, step: mapStep * fr.unit)
-        var search = MGPlateAnchors(map: map, ring: anchorRing * fr.unit)
+        let search = MGPlateAnchors(map: map, ring: anchorRing * fr.unit)
         let placing: [Placing] = search.picks(specs)
+        var widths: [String: Double] = [:]
+        for s in specs { widths[s.id] = blockWidth(s, fr.type, measure) }
+        var obstacles: [MGAnnotationRect] = [fr.chip]
+        if let r = fr.readout { obstacles.append(r) }
         let inner: MGAnnotationRect = fr.plate.inset(by: fr.platePadding)
-        var labels: [MGPlateLabel]
+        var router = MGPlateRouter(search: search, fr: fr, inner: inner, widths: widths, obstacles: obstacles)
         if fr.format == .landscape {
-            labels = columnLabels(placing, fr, inner, measure) { search.first($0, $1) }
+            router.columns(placing)
         } else {
-            labels = rowLabels(placing, fr, inner, measure) { search.first($0, $1) }
+            router = bestRowOrder(router, placing)
         }
+        var labels: [MGPlateLabel] = router.placed
+        var anchors = router.search
         // Labels whose part had candidates but no anchor passing the exact test are named, not guessed.
         let placed = Set(labels.map(\.id))
         let unanchored: [String] = placing.map(\.spec.id).filter { !placed.contains($0) }
-        let offPart: [String] = unanchored + search.attach(&labels)
-        let report = check(&labels, fr, search.map, doc: doc, view: f.view, camera: f.camera, params: params, requested: specs.count,
-                           offPart: offPart)
+        let offPart: [String] = unanchored + anchors.attach(&labels)
+        let report = check(&labels, fr, anchors.map, doc: doc, view: f.view, camera: f.camera, params: params, requested: specs.count,
+                           offPart: offPart, obstacles: obstacles)
         return MGSolidPlateComposition(frame: fr, theme: theme, title: title, scope: scope, readout: readout, view: f.view, params: params,
                                        camera: f.camera, window: f.window, labels: labels, report: report)
+    }
+
+    /// Row labels routed in each placement order (at most `maxOrders`), keeping the first order with no conflict, else the
+    /// one with the fewest. The exact-test cache carries from one order to the next.
+    static func bestRowOrder(_ start: MGPlateRouter, _ placing: [Placing]) -> MGPlateRouter {
+        var search = start.search
+        var best: (router: MGPlateRouter, score: Int)?
+        for order in permutations(placing.count).prefix(maxOrders) {
+            var router = start
+            router.search = search
+            router.rows(placing, order: order)
+            search = router.search
+            let score = router.conflictScore(expected: placing.count)
+            if best == nil || score < best!.score { best = (router, score) }
+            if score == 0 { break }
+        }
+        guard var chosen = best?.router else { return start }
+        chosen.search = search
+        return chosen
+    }
+
+    /// Placement orders a row layout tries.
+    static let maxOrders = 24
+
+    /// The permutations of `0..<n` in lexicographic order.
+    static func permutations(_ n: Int) -> [[Int]] {
+        guard n > 0 else { return [[]] }
+        var out: [[Int]] = []
+        var a = Array(0..<n)
+        while true {
+            out.append(a)
+            if out.count >= maxOrders { return out }
+            guard let i = (0..<(n - 1)).last(where: { a[$0] < a[$0 + 1] }) else { return out }
+            let j = (i + 1..<n).last { a[$0] > a[i] }!
+            a.swapAt(i, j)
+            a[(i + 1)...].reverse()
+        }
     }
 
     /// The checks of a placed composition; also marks the labels that cover the subject as plated.
     static func check(_ labels: inout [MGPlateLabel], _ fr: MGSolidPlateFrame, _ map: MGPlateVisibility, doc: MGSolidDocument,
                       view: MGSolidView, camera: MGSolidCamera, params: MGPoseParameters, requested: Int,
-                      offPart: [String]) -> MGSolidPlateReport {
+                      offPart: [String], obstacles: [MGAnnotationRect]) -> MGSolidPlateReport {
         let u = fr.unit, t = fr.type
         let pose = doc.assembly.pose(params)
         let eye = MGSolidStage.zUpToYUp.inverse.apply(camera.position)
@@ -684,8 +994,6 @@ extension MGSolidPlateLayout {
         for i in labels.indices { labels[i].plated = map.covered(labels[i].box.inset(by: -12 * u)) }
         var readoutOverlaps = false
         if fr.readoutInPlate, let r = fr.readout { readoutOverlaps = map.covered(r.inset(by: -12 * u)) }
-        var obstacles: [MGAnnotationRect] = [fr.chip]
-        if let r = fr.readout { obstacles.append(r) }
         // Keep-out and safe area: labels, plate, title and readout (and the chip itself for the safe area).
         var elements: [MGAnnotationRect] = labels.map(\.box) + [fr.plate, fr.title]
         if let r = fr.readout { elements.append(r) }
@@ -694,12 +1002,18 @@ extension MGSolidPlateLayout {
         let outside: Int = (elements + [fr.chip]).filter { !grownSafe.contains($0) }.count
         let occupancy: Double = map.verticalExtent.map { ($0.bottom - $0.top) / max(1, fr.plate.height) } ?? 0
         let smallest: Double = min(t.caption, t.label, t.value, t.title)
-        return MGSolidPlateReport(requested: requested, placed: labels.count, offPart: offPart, occluded: occluded,
-                                  crossings: leaderCrossings(labels), leaderHits: leaderObstacleHits(labels, obstacles: obstacles),
-                                  overlaps: labelOverlaps(labels, gap: 12 * u), plated: labels.filter(\.plated).map(\.id),
-                                  readoutOverlaps: readoutOverlaps, occupancy: occupancy, keepOutHits: keepOutHits,
-                                  outsideSafe: outside, smallestText: smallest, floor: t.floor, rays: map.rays,
-                                  overBudget: map.overBudget)
+        let shallow: [String] = labels.filter { $0.depthShare < minimumDepthShare }.map(\.id)
+        var report = MGSolidPlateReport(requested: requested, placed: labels.count, offPart: offPart, occluded: occluded,
+                                        crossings: leaderCrossings(labels), leaderHits: leaderObstacleHits(labels, obstacles: obstacles),
+                                        overlaps: labelOverlaps(labels, gap: 12 * u), plated: labels.filter(\.plated).map(\.id),
+                                        readoutOverlaps: readoutOverlaps, occupancy: occupancy, keepOutHits: keepOutHits,
+                                        outsideSafe: outside, smallestText: smallest, floor: t.floor, rays: map.rays,
+                                        overBudget: map.overBudget)
+        report.closeRuns = closeRuns(labels, unit: u)
+        report.collinearRuns = collinearRuns(labels, unit: u)
+        report.dotClearanceHits = dotClearanceHits(labels, unit: u)
+        report.shallowAnchors = shallow
+        return report
     }
 
     /// Pairs of labels whose text blocks come closer than `gap`.
@@ -713,132 +1027,99 @@ extension MGSolidPlateLayout {
 
     typealias Placing = (spec: MGPlateLabelSpec, part: String, anchors: [MGVec2], centroid: MGVec2)
 
-    /// Landscape: labels in a column on each side of the plate, each column in the vertical order of its
-    /// anchors (so leaders keep the anchors' order and do not cross), with one horizontal run into the text.
-    static func columnLabels(_ picks: [Placing], _ fr: MGSolidPlateFrame, _ inner: MGAnnotationRect,
-                             _ measure: MGPlateMeasure, _ first: ([MGVec2], String) -> MGVec2?) -> [MGPlateLabel] {
-        let byX = picks.sorted { $0.centroid.x < $1.centroid.x || ($0.centroid.x == $1.centroid.x && $0.spec.id < $1.spec.id) }
-        let leftCount = (byX.count + 1) / 2
-        let left = column(.right, Array(byX.prefix(leftCount)), fr, inner, measure, first)
-        let right = column(.left, Array(byX.dropFirst(leftCount)), fr, inner, measure, first)
-        return left + right
+    // MARK: Leader spacing
+
+    /// How two straight runs relate: parallel or not, overlapping along their direction or not, and their distance
+    /// across it.
+    struct RunRelation { let parallel: Bool; let overlap: Bool; let distance: Double }
+
+    static func relation(_ a: (MGVec2, MGVec2), _ b: (MGVec2, MGVec2)) -> RunRelation? {
+        let da = a.1 - a.0, db = b.1 - b.0
+        let la: Double = da.length, lb: Double = db.length
+        guard la > 1e-6, lb > 1e-6 else { return nil }
+        let ua: MGVec2 = da * (1 / la), ub: MGVec2 = db * (1 / lb)
+        // Parallel within 10 degrees.
+        let parallel: Bool = abs(ua.cross(ub)) < 0.174
+        guard parallel else { return RunRelation(parallel: false, overlap: false, distance: 0) }
+        let t0: Double = (b.0 - a.0).dot(ua), t1: Double = (b.1 - a.0).dot(ua)
+        let lo: Double = max(0, min(t0, t1)), hi: Double = min(la, max(t0, t1))
+        let across: Double = min(abs(ua.cross(b.0 - a.0)), abs(ua.cross(b.1 - a.0)))
+        return RunRelation(parallel: true, overlap: hi > lo, distance: across)
     }
 
-    /// The anchor of a column label: the usable point nearest the column (outermost), ties to the part's middle height.
-    static func columnAnchor(_ g: Placing, _ side: MGPlateLabel.Align, _ first: ([MGVec2], String) -> MGVec2?) -> MGVec2? {
-        let sorted = g.anchors.sorted { a, b in
-            let da: Double = side == .right ? a.x : -a.x
-            let db: Double = side == .right ? b.x : -b.x
-            if da != db { return da < db }
-            let ya: Double = abs(a.y - g.centroid.y)
-            let yb: Double = abs(b.y - g.centroid.y)
-            return ya != yb ? ya < yb : a.y < b.y
-        }
-        return first(sorted, g.part)
-    }
-
-    /// Tops of blocks of `heights` near `wanted`, in order, at least `gap` apart, inside `minY ... maxY`.
-    static func stack(_ wanted: [Double], heights: [Double], gap: Double, minY: Double, maxY: Double) -> [Double] {
-        var ys = wanted
-        for j in ys.indices {
-            let low: Double = j == 0 ? minY : ys[j - 1] + heights[j - 1] + gap
-            ys[j] = max(ys[j], low)
-        }
-        for j in ys.indices.reversed() {
-            let high: Double = j == ys.count - 1 ? maxY - heights[j] : ys[j + 1] - gap - heights[j]
-            ys[j] = min(ys[j], high)
-        }
-        return ys
-    }
-
-    /// One column. `side` is the text alignment: `.right` for the left column (text ends at its inner edge), `.left`
-    /// for the right column.
-    static func column(_ side: MGPlateLabel.Align, _ all: [Placing], _ fr: MGSolidPlateFrame, _ inner: MGAnnotationRect,
-                       _ measure: MGPlateMeasure, _ first: ([MGVec2], String) -> MGVec2?) -> [MGPlateLabel] {
-        // Only labels with a passing anchor are placed.
-        var found: [(Placing, MGVec2)] = []
-        for g in all {
-            if let a = columnAnchor(g, side, first) { found.append((g, a)) }
-        }
-        guard !found.isEmpty else { return [] }
-        let group: [Placing] = found.map { $0.0 }
-        let chosen: [MGVec2] = found.map { $0.1 }
-        let u = fr.unit, t = fr.type
-        let widths: [Double] = group.map { blockWidth($0.spec, t, measure) }
-        let columnWidth: Double = widths.max() ?? 0
-        let edge: Double = side == .right ? inner.x + columnWidth : inner.maxX - columnWidth
-        let order: [Int] = group.indices.sorted { chosen[$0].y < chosen[$1].y || (chosen[$0].y == chosen[$1].y && $0 < $1) }
-        // Text blocks level with their anchors where possible, 24 u apart, inside the plate padding (and above the
-        // readout on the readout's side).
-        let heights: [Double] = order.map { blockHeight(group[$0].spec, t) }
-        var floorY: Double = inner.maxY
-        if side == .left, fr.readoutInPlate, let r = fr.readout { floorY = min(floorY, r.y - 24 * u) }
-        let wanted: [Double] = order.map { chosen[$0].y - t.labelLine / 2 }
-        let ys = stack(wanted, heights: heights, gap: 24 * u, minY: inner.y, maxY: floorY)
-        var out: [MGPlateLabel] = []
-        for (j, i) in order.enumerated() {
-            let g = group[i]
-            let x: Double = side == .right ? edge - widths[i] : edge
-            let box = MGAnnotationRect(x: x, y: ys[j], width: widths[i], height: heights[j])
-            let lineY: Double = box.y + t.labelLine / 2
-            let endX: Double = side == .right ? edge + 16 * u : edge - 16 * u
-            let a = chosen[i]
-            let run: Double = 48 * u
-            let elbowX: Double = side == .right ? min(a.x, endX + run) : max(a.x, endX - run)
-            var leader: [MGVec2] = [a]
-            if abs(a.y - lineY) > 0.5, abs(elbowX - endX) > 0.5 { leader.append(MGVec2(elbowX, lineY)) }
-            leader.append(MGVec2(endX, lineY))
-            out.append(MGPlateLabel(id: g.spec.id, part: g.part, text: g.spec.text, detail: g.spec.detail, box: box, align: side,
-                                    anchor: a, surface: MGVec3(0, 0, 0), leader: leader, plated: false))
-        }
-        return out
-    }
-
-    /// Portrait and square: labels in a row at the top and a row at the bottom of the plate, left and right; a vertical
-    /// run from the text to the anchor's height, then a horizontal run to the anchor.
-    static func rowLabels(_ picks: [Placing], _ fr: MGSolidPlateFrame, _ inner: MGAnnotationRect,
-                          _ measure: MGPlateMeasure, _ first: ([MGVec2], String) -> MGVec2?) -> [MGPlateLabel] {
-        let byY = picks.sorted { $0.centroid.y < $1.centroid.y || ($0.centroid.y == $1.centroid.y && $0.spec.id < $1.spec.id) }
-        let topCount = (byY.count + 1) / 2
-        var out: [MGPlateLabel] = []
-        for (isTop, row) in [(true, Array(byY.prefix(topCount))), (false, Array(byY.dropFirst(topCount)))] {
-            let ordered = row.sorted { $0.centroid.x < $1.centroid.x || ($0.centroid.x == $1.centroid.x && $0.spec.id < $1.spec.id) }
-            for (j, g) in ordered.enumerated() {
-                let mid: Double = inner.x + inner.width / 2
-                let left: Bool = ordered.count == 1 ? g.centroid.x < mid : j < (ordered.count + 1) / 2
-                if let l = rowLabel(g, top: isTop, left: left, fr, inner, measure, first) { out.append(l) }
+    /// True when the leaders of two labels run side by side closer than `parallelGap` u.
+    static func runsClose(_ a: MGPlateLabel, _ b: MGPlateLabel, unit u: Double) -> Bool {
+        for s in segments(a.leader) {
+            for r in segments(b.leader) {
+                if let rel = relation(s, r), rel.parallel, rel.overlap, rel.distance < parallelGap * u { return true }
             }
         }
-        return out
+        return false
     }
 
-    static func rowLabel(_ g: Placing, top isTop: Bool, left: Bool, _ fr: MGSolidPlateFrame, _ inner: MGAnnotationRect,
-                         _ measure: MGPlateMeasure, _ first: ([MGVec2], String) -> MGVec2?) -> MGPlateLabel? {
-        let u = fr.unit, t = fr.type
-        let width: Double = blockWidth(g.spec, t, measure)
-        let height: Double = blockHeight(g.spec, t)
-        let x: Double = left ? inner.x : inner.maxX - width
-        let y: Double = isTop ? inner.y : inner.maxY - height
-        let box = MGAnnotationRect(x: x, y: y, width: width, height: height)
-        // The vertical run starts 32 u in from the block's outer edge, 12 u off the text.
-        let runX: Double = left ? box.x + 32 * u : box.maxX - 32 * u
-        let startY: Double = isTop ? box.maxY + 12 * u : box.y - 12 * u
-        // The anchor: usable, at least 24 u beyond the text's end, with the shortest leader; ties to the top, then left.
-        let clearance: Double = 24 * u
-        let beyond: [MGVec2] = g.anchors.filter { isTop ? $0.y >= startY + clearance : $0.y <= startY - clearance }
-        let pool: [MGVec2] = beyond.isEmpty ? g.anchors : beyond
-        let sorted = pool.sorted { p, q in
-            let lp: Double = abs(p.y - startY) + abs(p.x - runX)
-            let lq: Double = abs(q.y - startY) + abs(q.x - runX)
-            if lp != lq { return lp < lq }
-            return p.y != q.y ? p.y < q.y : p.x < q.x
+    /// True when two labels' leaders have runs on one line (closer than `collinearGap` u across) that do not overlap:
+    /// they read as one broken line.
+    static func runsCollinear(_ a: MGPlateLabel, _ b: MGPlateLabel, unit u: Double) -> Bool {
+        for s in segments(a.leader) {
+            for r in segments(b.leader) {
+                if let rel = relation(s, r), rel.parallel, !rel.overlap, rel.distance < collinearGap * u { return true }
+            }
         }
-        guard let a = first(sorted, g.part) else { return nil }
-        var leader: [MGVec2] = [a]
-        if abs(a.x - runX) > 0.5 { leader.append(MGVec2(runX, a.y)) }
-        leader.append(MGVec2(runX, startY))
-        return MGPlateLabel(id: g.spec.id, part: g.part, text: g.spec.text, detail: g.spec.detail, box: box, align: left ? .left : .right,
-                            anchor: a, surface: MGVec3(0, 0, 0), leader: leader, plated: false)
+        return false
+    }
+
+    /// Distance from `p` to the segment `a`–`b`.
+    static func distance(_ p: MGVec2, _ a: MGVec2, _ b: MGVec2) -> Double {
+        let d = b - a
+        let l2: Double = d.dot(d)
+        guard l2 > 1e-12 else { return (p - a).length }
+        let t: Double = min(1, max(0, (p - a).dot(d) / l2))
+        return (p - (a + d * t)).length
+    }
+
+    /// True when `a`'s leader comes within `dotClearance` u of the edge of `b`'s anchor dot.
+    static func passesDot(_ a: MGPlateLabel, _ b: MGPlateLabel, unit u: Double) -> Bool {
+        let limit: Double = (dotClearance + dotRadius) * u
+        return segments(a.leader).contains { distance(b.anchor, $0.0, $0.1) < limit }
+    }
+
+    /// Pairs of labels whose leaders run side by side closer than `parallelGap`.
+    public static func closeRuns(_ labels: [MGPlateLabel], unit u: Double) -> Int {
+        var n = 0
+        for i in labels.indices { for j in labels.indices where j > i && runsClose(labels[i], labels[j], unit: u) { n += 1 } }
+        return n
+    }
+
+    /// Pairs of labels whose leaders have runs on one line.
+    public static func collinearRuns(_ labels: [MGPlateLabel], unit u: Double) -> Int {
+        var n = 0
+        for i in labels.indices { for j in labels.indices where j > i && runsCollinear(labels[i], labels[j], unit: u) { n += 1 } }
+        return n
+    }
+
+    /// Leaders that come within `dotClearance` of another label's dot (each leader and dot pair counts once).
+    public static func dotClearanceHits(_ labels: [MGPlateLabel], unit u: Double) -> Int {
+        var n = 0
+        for i in labels.indices { for j in labels.indices where j != i && passesDot(labels[i], labels[j], unit: u) { n += 1 } }
+        return n
+    }
+
+    /// Every rule one label can break against labels already placed: crossings, leaders through text or chrome, labels
+    /// too close, parallel runs too close, collinear runs, and leaders too close to a dot (both ways).
+    static func conflicts(_ l: MGPlateLabel, against others: [MGPlateLabel], obstacles: [MGAnnotationRect], unit u: Double) -> Int {
+        var n = 0
+        let boxes: [MGAnnotationRect] = others.map(\.box) + obstacles
+        if segments(l.leader).contains(where: { s in boxes.contains { segmentMeetsRect(s.0, s.1, $0) } }) { n += 1 }
+        for o in others {
+            if leaderCrossings([l, o]) > 0 { n += 1 }
+            if segments(o.leader).contains(where: { s in segmentMeetsRect(s.0, s.1, l.box) }) { n += 1 }
+            if l.box.intersects(o.box, gap: 12 * u) { n += 1 }
+            if runsClose(l, o, unit: u) { n += 1 }
+            if runsCollinear(l, o, unit: u) { n += 1 }
+            if passesDot(l, o, unit: u) { n += 1 }
+            if passesDot(o, l, unit: u) { n += 1 }
+        }
+        return n
     }
 
     /// Proper crossings and touches between the leaders of different labels.

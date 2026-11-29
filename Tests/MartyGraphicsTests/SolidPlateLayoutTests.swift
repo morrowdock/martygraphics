@@ -56,6 +56,51 @@ enum SolidPlateFixture {
 }
 
 final class SolidPlateLayoutTests: XCTestCase {
+    /// Debug only (MG_PLATE_DEBUG_DIR): the visibility map as a PPM, one grey per part, with anchors (white), leaders
+    /// (red) and label boxes (green). CPU only; no render.
+    static func dump(_ c: MGSolidPlateComposition, _ doc: MGSolidDocument, to dir: String, name: String) throws {
+        let w = Int(c.frame.width), h = Int(c.frame.height)
+        let map = MGPlateVisibility(document: doc, view: c.view, params: c.params, camera: c.camera, width: c.frame.width,
+                                    height: c.frame.height, region: c.frame.plate, step: 4)
+        var px = [UInt8](repeating: 20, count: w * h * 3)
+        func put(_ x: Int, _ y: Int, _ r: UInt8, _ g: UInt8, _ b: UInt8) {
+            guard x >= 0, y >= 0, x < w, y < h else { return }
+            let i = (y * w + x) * 3
+            px[i] = r; px[i + 1] = g; px[i + 2] = b
+        }
+        for y in 0..<h {
+            for x in 0..<w {
+                let v = map.cell(at: MGVec2(Double(x), Double(y)))
+                if v >= 0 {
+                    let g = UInt8(60 + (v * 37) % 160)
+                    put(x, y, g, g, g)
+                }
+            }
+        }
+        var notes: [String] = []
+        for l in c.labels {
+            for s in MGSolidPlateLayout.segments(l.leader) {
+                let n = Int(max(1, (s.1 - s.0).length))
+                for k in 0...n {
+                    let p = s.0 + (s.1 - s.0) * (Double(k) / Double(n))
+                    put(Int(p.x), Int(p.y), 230, 40, 40)
+                }
+            }
+            for dy in -7...7 {
+                for dx in -7...7 where dx * dx + dy * dy <= 49 { put(Int(l.anchor.x) + dx, Int(l.anchor.y) + dy, 255, 255, 255) }
+            }
+            let b = l.box
+            for x in Int(b.x)...Int(b.maxX) { put(x, Int(b.y), 40, 220, 40); put(x, Int(b.maxY), 40, 220, 40) }
+            for y in Int(b.y)...Int(b.maxY) { put(Int(b.x), y, 40, 220, 40); put(Int(b.maxX), y, 40, 220, 40) }
+            let share = String(format: "%.2f", l.depthShare)
+            notes.append("\(l.id)=\(l.part)@(\(Int(l.anchor.x)),\(Int(l.anchor.y))) depth \(Int(l.depth)) share \(share)")
+        }
+        var data = Data("P6\n\(w) \(h)\n255\n".utf8)
+        data.append(contentsOf: px)
+        try data.write(to: URL(fileURLWithPath: dir).appendingPathComponent("plate-\(name).ppm"))
+        print("debug \(name): " + notes.joined(separator: "; "))
+    }
+
     func testChromeKeepsTheSafeAreaTheChipKeepOutAndTheTypeFloor() {
         let scope = MGPlateScope(kind: "Solved", detail: "gear ratios only", solved: true)
         let readout = MGPlateReadout(symbol: "Ratio", value: "12.25 : 1")
@@ -150,6 +195,13 @@ final class SolidPlateLayoutTests: XCTestCase {
                 XCTAssertTrue(abs(last.x) < 1e-9 || abs(last.y) < 1e-9, "\(s.name) \(l.id): last run is diagonal")
                 XCTAssertTrue(c.frame.plate.contains(l.box), "\(s.name) \(l.id) text outside the plate")
             }
+            XCTAssertEqual(r.closeRuns, 0, s.name)
+            XCTAssertEqual(r.collinearRuns, 0, s.name)
+            XCTAssertEqual(r.dotClearanceHits, 0, s.name)
+            for l in c.labels {
+                XCTAssertGreaterThanOrEqual(l.depthShare, MGSolidPlateLayout.minimumDepthShare, "\(s.name) \(l.id)")
+            }
+            if let dir = ProcessInfo.processInfo.environment["MG_PLATE_DEBUG_DIR"] { try Self.dump(c, doc, to: dir, name: s.name) }
             print("plate \(s.name): occupancy \(r.occupancy), rays \(r.rays), parts \(c.labels.map { "\($0.id)=\($0.part)" })")
         }
     }
@@ -192,6 +244,78 @@ final class SolidPlateLayoutTests: XCTestCase {
         XCTAssertNil(search.first([corner, MGVec2(corner.x + 10, corner.y)], "carrier2"))
         let carrier = try XCTUnwrap(c.labels.first { $0.id == "carrier" })
         XCTAssertEqual(search.first([corner, carrier.anchor], carrier.part), carrier.anchor)
+    }
+
+    private func run(_ id: String, _ points: [MGVec2], dot: MGVec2? = nil, box: MGAnnotationRect? = nil) -> MGPlateLabel {
+        MGPlateLabel(id: id, part: id, text: id, detail: nil, box: box ?? MGAnnotationRect(x: 5000, y: 5000, width: 1, height: 1),
+                     align: .left, anchor: dot ?? points[0], surface: MGVec3(0, 0, 0), leader: points, plated: false)
+    }
+
+    /// Parallel runs of two leaders closer than 48 u read as one forked line (square): refused; 48 u apart: fine.
+    func testParallelRunsKeepFortyEightUnitsApart() {
+        let a = run("a", [MGVec2(100, 100), MGVec2(100, 400)])
+        let close = run("b", [MGVec2(125, 200), MGVec2(125, 500)])
+        let apart = run("c", [MGVec2(150, 200), MGVec2(150, 500)])
+        XCTAssertEqual(MGSolidPlateLayout.closeRuns([a, close], unit: 1), 1)
+        XCTAssertEqual(MGSolidPlateLayout.closeRuns([a, apart], unit: 1), 0)
+        // Parallel but not side by side (no overlap along the run) is not a close run.
+        XCTAssertEqual(MGSolidPlateLayout.closeRuns([a, run("d", [MGVec2(125, 600), MGVec2(125, 800)])], unit: 1), 0)
+        // A 2 u frame doubles the gap.
+        XCTAssertEqual(MGSolidPlateLayout.closeRuns([a, apart], unit: 2), 1)
+    }
+
+    /// Two trunks on one line with a break read as one broken line (portrait): refused; staggered 24 u: fine.
+    func testTrunksOnOneLineAreRefused() {
+        let top = run("top", [MGVec2(135, 300), MGVec2(135, 600)])
+        let bottom = run("bottom", [MGVec2(135, 688), MGVec2(135, 1000)])
+        XCTAssertEqual(MGSolidPlateLayout.collinearRuns([top, bottom], unit: 1), 1)
+        let staggered = run("staggered", [MGVec2(159, 688), MGVec2(159, 1000)])
+        XCTAssertEqual(MGSolidPlateLayout.collinearRuns([top, staggered], unit: 1), 0)
+        XCTAssertEqual(MGSolidPlateLayout.closeRuns([top, staggered], unit: 1), 0)
+    }
+
+    /// A leader keeps 24 u from the edge of every other label's dot (landscape).
+    func testLeadersClearOtherDots() {
+        let ring = run("ring", [MGVec2(500, 500), MGVec2(800, 500)])
+        let near = run("planet", [MGVec2(300, 530), MGVec2(700, 530)])     // 30 px from the ring dot: 23 px from its edge
+        let clear = run("planet", [MGVec2(300, 540), MGVec2(700, 540)])    // 40 px: 33 px from its edge
+        XCTAssertEqual(MGSolidPlateLayout.dotClearanceHits([ring, near], unit: 1), 1)
+        XCTAssertEqual(MGSolidPlateLayout.dotClearanceHits([ring, clear], unit: 1), 0)
+    }
+
+    /// The depth map measures distance to the silhouette edge and to contact with another part, so anchors prefer a
+    /// part's interior over its rim or a mesh line.
+    func testDepthMeasuresDistanceFromEdgesAndContacts() {
+        // 9 x 9 cells: part 0 fills columns 1...5, part 1 columns 6...7, background elsewhere.
+        var cells = [Int](repeating: -1, count: 81)
+        for r in 1...7 {
+            for c in 1...5 { cells[r * 9 + c] = 0 }
+            for c in 6...7 { cells[r * 9 + c] = 1 }
+        }
+        let d = MGPlateVisibility.depths(cells, columns: 9, rows: 9, step: 8)
+        let centre = d[4 * 9 + 3], rim = d[4 * 9 + 1], contact = d[4 * 9 + 5]
+        XCTAssertEqual(rim, 8)
+        XCTAssertEqual(contact, 8, "the cell touching part 1 is as shallow as the rim")
+        XCTAssertGreaterThan(centre, rim)
+        XCTAssertEqual(centre, 24, accuracy: 0.01)
+    }
+
+    /// The report encodes the spacing rules: a close run, a collinear trunk, a leader past a dot or a shallow anchor
+    /// fails, with the reason.
+    func testReportRefusesSpacingViolations() throws {
+        let doc = try SolidPlateFixture.document()
+        let c = MGSolidPlateLayout.compose(document: doc, theme: .paper, width: 1920, height: 1080, title: SolidPlateFixture.title,
+                                           scope: SolidPlateFixture.scope(doc), readout: SolidPlateFixture.readout(doc),
+                                           labels: SolidPlateFixture.labels(doc))
+        XCTAssertTrue(c.report.ok, "\(c.report.failures)")
+        var r = c.report
+        r.closeRuns = 1
+        r.collinearRuns = 1
+        r.dotClearanceHits = 1
+        r.shallowAnchors = ["sun"]
+        let expected = ["1 pair(s) of leaders running closer than 48 u", "1 pair(s) of leaders on one line",
+                        "1 leader(s) within 24 u of another label's dot", "anchors on an edge or contact: sun"]
+        XCTAssertEqual(Array(r.failures.suffix(4)), expected)
     }
 
     /// Plate stills change pixels only: composing does not touch the document's facts, checks or camera rule.

@@ -51,7 +51,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "bd5cef844931e22c1df1eab6701cfee875875190a908bc0cb3e9f9174025602f"
+      "sha256": "28c1cd2b662e521ba5eee9fcf27d3409d033036ee56331baea2a6f0cafe3920d"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1102,6 +1102,10 @@
       "sha256": "3f8377b0ec12cf8b4c09bb94565c6cd98da15f1a44f58baeb39cbe9227027830"
     },
     {
+      "path": "Sources/MartyGraphics/MGSolidPlateStill.swift",
+      "sha256": "a038ba5a33d6fad2b84ef3b356f85edc5287ef633cbfb9bb2c3c72c966bca2e6"
+    },
+    {
       "path": "Sources/MartyGraphics/MGStoryShots.swift",
       "sha256": "9352a7fd60dca4b53f5b6d8eff54f9c0ca77f39d68ce0e91c7166291cd891e26"
     },
@@ -1271,11 +1275,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPlate.swift",
-      "sha256": "b02805cf8287e8b9ae9ce6d456ea6c8831a60423241bd02a2c919cb720601bb2"
-    },
-    {
-      "path": "Sources/MartyGraphics/Solid/MGSolidPlateStill.swift",
-      "sha256": "fe2df9287513128856d7de1222df6e33db8abc119eaf27357cb801d1ed0404e3"
+      "sha256": "7122e4b4149649c2776b32ebf70b35584ec4628d86e418f02dcbcd8d6682c031"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPoses.swift",
@@ -1803,7 +1803,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidPlateLayoutTests.swift",
-      "sha256": "cbe091720b5e5990ab69f4670418d441a11027c9a6f25562de9e332f7d9ee2bb"
+      "sha256": "f50f76fa4bd6207668508125c9d3f334b30bd0f9ebeee98affa8df4e231ec2d8"
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidPlateStillTests.swift",
@@ -2579,7 +2579,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "a22a80b3fcb0a72a504fd460d787d105c000826f40c3ffc85edb24985673d7e3"
+      "sha256": "ab57805b67d6c8d7e2f63c900f2c6fb3d5760c5379fc849af84b42383100789e"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -2627,7 +2627,7 @@
     },
     {
       "path": "docs/VISUAL-STYLE.md",
-      "sha256": "130d107d1aba0b3e31c6e577ad62924ae79ebf64c090ea572f3ea2f1444b22a2"
+      "sha256": "8f85786f330bab81daf54f852c3b6bb092f6369a3ae4c0d2a8db85af84275a69"
     },
     {
       "path": "docs/assets/STUDIO-RERENDER.md",
