@@ -3,6 +3,11 @@
 ## [Unreleased]
 
 ### Changed
+- **Visible default change:** Studio and Paper use 36–40 px labels at full size and scale labels down for small frames.
+  Focus dims non-structural marks. Modern exports reserve a title band, and bounded boards stage step reveals.
+  Modern ML decisions show ✓ or ✕ beside the outcome. The opt-in web Studio and Paper themes omit the dot grid.
+  Use `.environment(\.mgTheme, .classic)` for the Classic board, `.transitionStyle(.spring)` for the original step timing,
+  `theme: .classic` for Swift exports, `theme: .mlClassic` for ML, or `theme: "classic"` for web frames.
 - **Visible export default change:** X presets use 1080 × 1080 and lesson presets use 1920 × 1080. Shorts use
   1080 × 1920. The 2D board export accepts explicit destination dimensions and frame counts per step, burns
   captions into Shorts by default, and writes a WebVTT file and a text alternative alongside the movie.

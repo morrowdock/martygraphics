@@ -74,13 +74,15 @@ public struct MGBoardExport {
         let board: CGRect
         let safe: CGRect
         let title: CGRect
+        let titleLines: [String]
+        let scopeSafe: CGRect
         let bar: CGRect
         let unit: CGFloat
         let lines: [[String]]
         let lineHeight: CGFloat
     }
 
-    func layout() throws -> Layout {
+    func layout(theme: MGTheme = .studio) throws -> Layout {
         let size = CGSize(width: preset.width, height: preset.height)
         let unit = min(size.width, size.height) / 1080
         let standard = MGTheme.boardSafeArea(size: size, unit: unit)
@@ -91,12 +93,30 @@ public struct MGBoardExport {
         let safe = shorts ? standard.intersection(railSafe) : standard
         let boardUnit = MGTheme.boardUnit(fit: size)
         let scopeBand: CGFloat = scope == nil ? 0 : 97 * boardUnit
-        let titleHeight: CGFloat = scene.title.isEmpty ? 0 : 96 * unit
-        let title = CGRect(x: safe.minX, y: safe.minY + scopeBand, width: safe.width, height: titleHeight)
-        let top = title.maxY
+        let portrait = size.height > size.width
+        let showTitle = theme.v2 != nil && !scene.title.isEmpty
+        let titleHeight: CGFloat = showTitle ? (portrait ? 184 : 96) * unit : 0
+        let titleWidth = !portrait && scope != nil ? safe.width * 0.54 : safe.width
+        let title = CGRect(x: safe.minX, y: safe.minY, width: titleWidth, height: titleHeight)
+        let titleLines: [String]
+        if showTitle {
+            let points: CGFloat = (portrait ? 84 : 72) * unit
+            let base = CTFontCreateWithName(MGCanvasRenderer.boardFonts.display as CFString, points, nil)
+            let axes = [NSNumber(value: 0x77676874): NSNumber(value: 700)]
+            let attributes = [kCTFontVariationAttribute as String: axes] as CFDictionary
+            let descriptor = CTFontDescriptorCreateCopyWithAttributes(CTFontCopyFontDescriptor(base), attributes)
+            let font = CTFontCreateWithFontDescriptor(descriptor, points, nil)
+            titleLines = Self.wrap(scene.title, font: font, width: titleWidth - 8 * unit, limit: portrait ? 2 : 1)
+        } else {
+            titleLines = []
+        }
+        let scopeOffset = portrait ? titleHeight : 0
+        let scopeSafe = safe.offsetBy(dx: 0, dy: scopeOffset)
+        let top = safe.minY + max(titleHeight, scopeOffset + scopeBand)
         let full = CGRect(x: safe.minX, y: top, width: safe.width, height: max(0, safe.maxY - top))
         guard burnCaptions, !scene.steps.isEmpty else {
-            return Layout(size: size, board: full, safe: safe, title: title, bar: .zero, unit: unit, lines: [], lineHeight: 0)
+            return Layout(size: size, board: full, safe: safe, title: title, titleLines: titleLines, scopeSafe: scopeSafe,
+                          bar: .zero, unit: unit, lines: [], lineHeight: 0)
         }
 
         let fontSize: CGFloat = (40 * unit).rounded(.up)
@@ -107,7 +127,6 @@ public struct MGBoardExport {
         let medium = CTFontDescriptorCreateCopyWithAttributes(descriptor, attributes)
         let font = CTFontCreateWithFontDescriptor(medium, fontSize, nil)
         let lineHeight: CGFloat = ceil(fontSize * 1.25)
-        let portrait = size.height > size.width
         let badgeWidth: CGFloat = portrait ? 0 : 264 * unit
         // Leave room for small differences between Core Text advances and SwiftUI glyph overhang.
         let captionWidth: CGFloat = safe.width - badgeWidth - 60 * unit
@@ -125,7 +144,8 @@ public struct MGBoardExport {
             throw MGError("board.export.captionLayout")
         }
         let board = CGRect(x: safe.minX, y: top, width: safe.width, height: boardHeight - top)
-        return Layout(size: size, board: board, safe: safe, title: title, bar: bar, unit: unit, lines: lines, lineHeight: lineHeight)
+        return Layout(size: size, board: board, safe: safe, title: title, titleLines: titleLines, scopeSafe: scopeSafe,
+                      bar: bar, unit: unit, lines: lines, lineHeight: lineHeight)
     }
 
     private static func wrap(_ text: String, font: CTFont, width: CGFloat, limit: Int) -> [String] {
@@ -174,19 +194,25 @@ public struct MGBoardExport {
     }
 
     @MainActor public func frame(_ index: Int, theme: MGTheme = .studio) throws -> CGImage {
-        try frame(index, layout: layout(), theme: theme)
+        try frame(index, layout: layout(theme: theme), theme: theme)
     }
 
-    @MainActor func frame(_ index: Int, layout: Layout, theme: MGTheme) throws -> CGImage {
+    @MainActor func frame(_ index: Int, layout: Layout, theme: MGTheme, appear: [String: Double] = [:],
+                          showsFocus: Bool = true) throws -> CGImage {
         guard let step = step(at: index) else { throw MGError("board.export.frame") }
         let current = scene.steps.indices.contains(step) ? scene.steps[step] : nil
         let time = Double(index) / Double(preset.fps)
         let visible = MGTimeline.frame(scene, items: items[step], time: time)
         let viewport = fittedViewport(visible, layout: layout, camera: current?.camera ?? scene.camera)
-        var input = MGRenderInput(scene: scene, items: visible, viewport: viewport, theme: theme,
-                                  focus: current?.focus, time: time)
+        var boardTheme = theme
+        boardTheme.transparentCasing = preset.alpha != .none
+        let focus = showsFocus ? current?.focus : nil
+        var input = MGRenderInput(scene: scene, items: visible, viewport: viewport, theme: boardTheme,
+                                  appear: appear, focus: focus, time: time)
+        input.allowsFocus = showsFocus
         input.scope = ""
         input.drawsBackground = false
+        if theme.v2 != nil { input.labelBounds = layout.board }
         input.textFitSize = layout.size
         let renderInput = input
         let canvas = Canvas { context, _ in
@@ -197,18 +223,21 @@ public struct MGBoardExport {
             board.clip(to: Path(layout.board))
             MGCanvasRenderer.draw(renderInput, in: board)
             if let scope {
-                MGCanvasRenderer.drawExportScopeChip(context, input: renderInput, scope: scope, safe: layout.safe)
+                MGCanvasRenderer.drawExportScopeChip(context, input: renderInput, scope: scope, safe: layout.scopeSafe)
             }
-            if !layout.title.isEmpty {
+            if theme.v2 != nil, !layout.title.isEmpty {
                 let portrait = layout.size.height > layout.size.width
                 let points: CGFloat = (portrait ? 84 : 72) * layout.unit
                 let font = Font.custom(MGCanvasRenderer.boardFonts.display, fixedSize: points).weight(.bold)
-                let title = Text(verbatim: scene.title).font(font).foregroundColor(theme.ink)
                 if preset.alpha != .none {
                     let plate = Path(roundedRect: layout.title, cornerRadius: 12 * layout.unit)
                     context.fill(plate, with: .color(theme.labelFill))
                 }
-                context.draw(context.resolve(title), in: layout.title)
+                for (index, line) in layout.titleLines.enumerated() {
+                    let y = layout.title.minY + CGFloat(index) * 88 * layout.unit
+                    let title = Text(verbatim: line).font(font).foregroundColor(theme.ink)
+                    context.draw(title, at: CGPoint(x: layout.title.minX, y: y), anchor: .topLeading)
+                }
             }
             if burnCaptions, !layout.bar.isEmpty {
                 drawCaption(context, layout: layout, step: step, theme: theme)
@@ -274,7 +303,7 @@ public struct MGBoardExport {
               endpoints.allSatisfy({ !manager.fileExists(atPath: $0.path) }) else {
             throw MGError("board.export.destination")
         }
-        let layout = try layout()
+        let layout = try layout(theme: theme)
         let staging = url.deletingLastPathComponent().appendingPathComponent(".mg-board-\(UUID())")
         try manager.createDirectory(at: staging, withIntermediateDirectories: false)
         defer { try? manager.removeItem(at: staging) }

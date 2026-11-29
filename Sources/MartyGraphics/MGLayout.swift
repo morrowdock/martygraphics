@@ -123,6 +123,7 @@ public enum MGLayout {
         /// Preferred push-out direction (screen space), e.g. along an arrow.
         public let direction: CGVector
         public let size: CGSize
+        var clearance: CGFloat = 0
     }
 
     /// Greedy collision-free label placement. Tries eight positions around each anchor, preferring its own direction,

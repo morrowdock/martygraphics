@@ -419,7 +419,13 @@ Use `--captions` to add it to an X or lesson export. Both modes write the WebVTT
 including the title, checked scope when available, narration, and the visible board descriptions. An explicit
 size scales caption type with the short side. Very small explicit sizes can fall below the recommended pixel floor.
 The burned caption shows at most three lines in portrait and two in square or landscape. WebVTT retains the full text.
-The board fits inside the design safe area beneath the scope chip clearance, with a separate band for burned captions.
+Studio and Paper place the title at the top of the design safe area. Portrait titles can take two lines, with the
+scope chip below. Square and landscape titles share the top row with the scope chip on the right. The board and its
+labels fit under that row and above the separate caption band. Pass `theme: .classic` to keep the Classic export
+framing. At full size, modern mark labels use 36–40 px with 28/30 px minimums. Small frames scale labels with the
+short side. The interactive board's bounded reveal stages camera motion, marks and focus. Use
+`.transitionStyle(.spring)` to opt into the original timing. The web renderer accepts `theme: "studio"` and
+`theme: "paper"` for flat stages without the dot grid, with `theme: "classic"` as its default.
 Shorts also reserve the preset's right-side action rail (18 percent by default), so the bar and the board stop before the playback buttons.
 
 ```sh

@@ -10,6 +10,20 @@ import path from "node:path";
 import { test } from "node:test";
 import { REPO_ROOT, baselineSource, regressionFixtures } from "./corpus.mjs";
 import { MG } from "./helpers.mjs";
+import { modernLabelSize } from "../dist/renderer.js";
+import { board, studio, paper } from "../dist/theme.js";
+
+test("v2 themes stay opt-in and scale labels by canvas size", () => {
+  assert.equal(board.focus, undefined);
+  assert.deepEqual(studio.palette.yellow, studio.ink);
+  assert.deepEqual(paper.palette.yellow, paper.ink);
+  assert.deepEqual(studio.backgroundTop, studio.backgroundBottom);
+  assert.deepEqual(paper.backgroundTop, paper.backgroundBottom);
+  assert.equal(modernLabelSize(320, 568), 12);
+  assert.equal(modernLabelSize(1080, 1920), 40);
+  assert.equal(modernLabelSize(1080, 1080), 36);
+  assert.equal(modernLabelSize(1920, 1080), 38);
+});
 
 const enc = (s) => Buffer.from(s, "utf8");
 const scene = (json, packs = []) => MG.parseSceneBytes(enc(json), { packs });

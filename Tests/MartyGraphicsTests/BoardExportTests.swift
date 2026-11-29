@@ -7,6 +7,54 @@ import XCTest
 @_spi(Experimental) @testable import MartyGraphics
 
 final class BoardExportTests: XCTestCase {
+    func testClassicExportTitleLeavesTheBoardRectUnchanged() throws {
+        let export = try MGBoardExport(scene: scene(), preset: .lesson, burnCaptions: false)
+        let layout = try export.layout(theme: .classic)
+        XCTAssertTrue(layout.title.isEmpty)
+        XCTAssertEqual(layout.board, CGRect(x: 96, y: 161, width: 1728, height: 855))
+    }
+
+    @MainActor func testPhaseFiveFullChromeReview() throws {
+        let json = """
+        {"v":1,"title":"Compare two measurements","world":{"w":12,"h":8},
+        "items":[{"id":"plot","k":"plot","at":[2,2],"w":8,"h":4,"xr":[0,4],"yr":[0,4],"pts":[[0,0],[2,2],[4,3]],"label":"Measured series"},
+        {"id":"readout","k":"text","at":[6,7],"text":"Measured value: 3 N"},
+        {"id":"status","k":"text","at":[6,1],"text":"✓ Accepted     ✕ Outside range"}],
+        "steps":[{"say":"Compare the measurements at the two marked positions.","focus":"plot"}]}
+        """
+        let scene = try MGParser.scene(data: Data(json.utf8)).get()
+        for preset in [MGExportPreset.shorts, .lesson] {
+            let export = try MGBoardExport(scene: scene, preset: preset, burnCaptions: true)
+            let layout = try export.layout()
+            XCTAssertEqual(layout.title.minY, layout.safe.minY)
+            XCTAssertEqual(layout.title.height, preset.name == "shorts" ? 184 : 96)
+            if preset.name == "shorts" {
+                XCTAssertEqual(layout.titleLines.count, 2)
+                XCTAssertEqual(layout.titleLines.joined(separator: " "), scene.title)
+            }
+            XCTAssertFalse(layout.title.intersects(layout.board))
+            XCTAssertFalse(layout.board.intersects(layout.bar))
+            var theme = MGTheme.studio
+            theme.fitBoardTypography(layout.size)
+            let size = MGCanvasRenderer.labelPointSize(theme)
+            let request = MGLayout.LabelRequest(id: "arrow", anchor: CGPoint(x: layout.board.midX, y: layout.board.minY + 12),
+                                                direction: CGVector(dx: 0, dy: -1),
+                                                size: CGSize(width: 8 * size, height: 1.25 * size), clearance: 12)
+            var options = MGLabelLayout.Options()
+            options.keepInsideBounds = true
+            let placement = MGLabelLayout.place([request], obstacles: [], bounds: layout.board, options: options)
+            let label = try XCTUnwrap(placement["arrow"]).box
+            XCTAssertTrue(layout.board.contains(label))
+            if preset.name == "shorts" {
+                let progress = Double(30 - 25) / 12
+                let drawOn = try export.frame(30, layout: layout, theme: .studio, appear: ["plot": progress], showsFocus: false)
+                try save(drawOn, name: "phase5-shorts-studio-draw-on-f30")
+                try save(export.frame(0, theme: .studio), name: "phase5-shorts-studio-reduced-motion")
+                try save(export.frame(0, theme: .paper), name: "phase5-shorts-paper-reduced-motion")
+            }
+        }
+    }
+
     func testDefaultHoldFollowsCaptionLength() throws {
         let words = Array(repeating: "go", count: 30).joined(separator: " ")
         let source = """

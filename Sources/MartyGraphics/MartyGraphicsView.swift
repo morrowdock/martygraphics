@@ -461,15 +461,12 @@ struct MGSceneHost: View {
         }
     }
 
-    private func liveItems(for still: MGRenderInput) -> Set<String> {
+    static func liveItems(for still: MGRenderInput) -> Set<String> {
         var live = MGCanvasLayers.live(still.scene, items: still.items).union(MGCanvasLayers.settling(appear: still.appear, opacity: still.opacity))
         if still.theme.v2 != nil {
             // An animated highlight can change the opacity of other marks while the board ticks.
-            if still.items.contains(where: { $0.kind == .highlight }) {
+            if !still.allowsFocus || still.focus != nil || still.items.contains(where: { $0.kind == .highlight }) {
                 live.formUnion(still.items.map(\.id))
-            } else if let focus = still.focus,
-                      still.items.contains(where: { $0.id == focus && $0.kind == .vector }) {
-                live.formUnion(still.items.lazy.filter { $0.kind == .vector }.map(\.id))
             }
         }
         return live
@@ -478,7 +475,7 @@ struct MGSceneHost: View {
     @ViewBuilder private func layeredCanvases(_ frames: MGBoardFrames, size: CGSize, running: Bool, now: Date, phase: MGBoardTransition.Phase) -> some View {
         let still = input(frames, now: now, size: size)
         // Items still drawing on or fading are live too: ticks never redraw the base (`MGCanvasLayers.settling`).
-        let live = liveItems(for: still)
+        let live = Self.liveItems(for: still)
         let base = MGCanvasLayers.base(still.items, live: live)
         Canvas(rendersAsynchronously: false) { ctx, size in
             // The base frame at this evaluation's time for the canvas's own size, as the live canvas draws for its own
@@ -532,13 +529,8 @@ struct MGSceneHost: View {
 
     private func caption(_ scene: MGScene) -> some View {
         let modern = theme.v2 != nil
-        let stepTransition: AnyTransition = modern ? .opacity : .opacity.combined(with: .move(edge: .bottom))
-        let stepAnimation: Animation?
-        if modern {
-            stepAnimation = reduceMotion ? nil : .easeInOut(duration: 0.2)
-        } else {
-            stepAnimation = .spring(response: 0.35, dampingFraction: 0.85)
-        }
+        let policy = Self.captionMotion(modern: modern, reduceMotion: reduceMotion)
+        let stepTransition: AnyTransition = policy.opacityOnly ? .opacity : .opacity.combined(with: .move(edge: .bottom))
         return VStack(alignment: .leading, spacing: 10) {
             Text(scene.steps[min(step, scene.steps.count - 1)].say)
                 .font(.body).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
@@ -559,7 +551,12 @@ struct MGSceneHost: View {
                 }
             }
         }
-        .animation(stepAnimation, value: step)
+        .animation(policy.animation, value: step)
+    }
+
+    static func captionMotion(modern: Bool, reduceMotion: Bool) -> (opacityOnly: Bool, animation: Animation?) {
+        if modern { return (true, reduceMotion ? nil : .easeInOut(duration: 0.2)) }
+        return (false, .spring(response: 0.35, dampingFraction: 0.85))
     }
 
     private func control(_ icon: String, _ label: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
@@ -591,11 +588,15 @@ struct MGSceneHost: View {
                             .foregroundStyle(theme.subtleInk)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let note = state.refusal?.text {
+                    if let note = state.refusal?.text, theme.v2 == nil {
+                        Text(note).font(.callout).foregroundStyle(theme.color(.warn))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("board.slider.note")
+                    } else if let note = state.refusal?.text {
                         Label {
                             Text(note).font(.callout).fixedSize(horizontal: false, vertical: true)
                         } icon: {
-                            if theme.v2 != nil { Image(systemName: "exclamationmark.triangle") }
+                            Image(systemName: "exclamationmark.triangle")
                         }
                             .foregroundStyle(theme.color(.warn))
                             .accessibilityIdentifier("board.slider.note")

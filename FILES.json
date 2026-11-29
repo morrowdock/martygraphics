@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "28c1cd2b662e521ba5eee9fcf27d3409d033036ee56331baea2a6f0cafe3920d"
+      "sha256": "fb06bdb1b1a7b4f1a1eabd50500d904d37fa07092de43db3cdad03f1591e9a5d"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -963,7 +963,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGBoardExport.swift",
-      "sha256": "c53d9f49b1083ed3883970abe103612073b7baa12c943b0d22d0ef26525a8e6f"
+      "sha256": "917f88bfd057c5b010a3472533606a9c8a25b9dcb6fe1f53d079fec3eb533203"
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasLayers.swift",
@@ -971,7 +971,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "a0993475fc0b6a2f903bee7e6b86b6d15952941cd502252d120b1f5bf1455b4c"
+      "sha256": "f3c7999c0b6833f02d08459be46c6f14900f375403429cfd446383486abb4920"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -1023,11 +1023,11 @@
     },
     {
       "path": "Sources/MartyGraphics/MGLabelLayout.swift",
-      "sha256": "a9f154574492c95f2df120a87b0a096758351e1239e34788a81e7fd7a87c86ab"
+      "sha256": "612fe5a330f6b85f23a274c2d37b34617d7f42c9cd6d2b8fc011eb515cf8d460"
     },
     {
       "path": "Sources/MartyGraphics/MGLayout.swift",
-      "sha256": "d16663ff53c0845d6cb64a99828b903539bc7a04b2c5bc579c6294cc49bdcf8f"
+      "sha256": "35c9fb833f846e34fb404f702658abff0610866b82327cec68c2fe8cc8abc803"
     },
     {
       "path": "Sources/MartyGraphics/MGLesson.swift",
@@ -1115,7 +1115,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGTheme.swift",
-      "sha256": "b3b22ad3190b32520dd8d76379bd4dfd1742235dfeb785b04d2f57710d444227"
+      "sha256": "c07409e7a339106c0847a34bb5aa34a912d5dab03c0d7ba49169afaa5ded1f8f"
     },
     {
       "path": "Sources/MartyGraphics/MGTimeline.swift",
@@ -1143,7 +1143,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MartyGraphicsView.swift",
-      "sha256": "ab245e0096dc89258c5fac6b659469855135ed7f0de202d3bed9155694ce61df"
+      "sha256": "7377ebcbac269f6bd7ae7cc8f75ee296d65b69cc83f35094f4ff53b1bb055a83"
     },
     {
       "path": "Sources/MartyGraphics/Resources/BricolageGrotesque-OFL.txt",
@@ -1335,7 +1335,7 @@
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLDrawItems.swift",
-      "sha256": "3c59a7395d8e7800f1bfe7058961bfb757c7f1f96257f2ce31bc5ef353751dfb"
+      "sha256": "5b96fce5ec7c77857afd594474e036927a348affb72e084282e6dca6541cf873"
     },
     {
       "path": "Sources/MartyGraphicsMLKit/MGMLExport.swift",
@@ -1467,11 +1467,11 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardExportTests.swift",
-      "sha256": "f40a67488709dca69f2696ed339e2ade13327f7e8981b4eaefdaf04f8697a6e7"
+      "sha256": "1fa2a2a9d09eeea8aceb6beaa0af86a500f720f1e2cf93d952c2baf2e9a522ed"
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardTransitionTests.swift",
-      "sha256": "e4559217c2413c63261eb1fc437484962608db75468bc787608fd61ae5e47f7b"
+      "sha256": "69e7ecc2274c29960732c1faaf3ec021848ef32776bd3a4829e61506c729c063"
     },
     {
       "path": "Tests/MartyGraphicsTests/CaptionExportTests.swift",
@@ -2531,7 +2531,7 @@
     },
     {
       "path": "docs/ENGINE.md",
-      "sha256": "1709e45b17f1529696260ebcb214fa2a2704223fb4a7b3fd1ff76853e215ed94"
+      "sha256": "a87637d5fb7bfe75e05c7be28ca8ed64fe2eb998513ae62b0f10e0922d06ba7d"
     },
     {
       "path": "docs/EXPLAINER.md",
@@ -4187,7 +4187,7 @@
     },
     {
       "path": "tools/web-renderer/src/renderer.ts",
-      "sha256": "68094f01f6b888da9328cdba4c7671ea8ccb8b50e220aead2efd6a7f773baec7"
+      "sha256": "da293b336b52f0788cefc37929dd02bead51ebb45945d1d5deb9f37418ee46c1"
     },
     {
       "path": "tools/web-renderer/src/templates-core.ts",
@@ -4283,7 +4283,7 @@
     },
     {
       "path": "tools/web-renderer/test/engine.unit.test.mjs",
-      "sha256": "b6d2fbddaa6a20a728bbfbcde26136c468e4b50be5564fd601efb1a455d53e92"
+      "sha256": "52d7353b1761e8beb2be341922f9102b8a4d12a50c1617996e86a5fafee48973"
     },
     {
       "path": "tools/web-renderer/test/expected/python-checker.json",

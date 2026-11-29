@@ -16,10 +16,14 @@ public struct MGTheme: Sendable {
     var textScale: CGFloat = 1
     var labelFloor: CGFloat = 28
     var labelSize: CGFloat = 18
+    var labelScale: CGFloat = 2
+    var transparentCasing = false
 
     mutating func fitBoardTypography(_ fit: CGSize) {
         textScale = 2 * Self.boardUnit(fit: fit)
-        labelFloor = fit.width > fit.height ? 30 : 28
+        let shortSide = min(fit.width, fit.height)
+        labelScale = 2 * shortSide / 1080
+        labelFloor = shortSide >= 1080 ? (fit.width > fit.height ? 30 : 28) : 0
         if fit.height > fit.width {
             labelSize = 20
         } else {

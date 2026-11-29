@@ -28,6 +28,7 @@ public enum MGLabelLayout {
     public struct Options: Equatable {
         /// Gap between the anchor and the nearest ring (as `MGLayout.place`).
         public var gap: CGFloat = 8
+        var keepInsideBounds = false
         /// Clear space kept between two labels.
         public var spacing: CGFloat = 2
         /// Rings tried: the first three are `MGLayout.place`'s, the rest are farther out and usually need a leader.
@@ -55,10 +56,15 @@ public enum MGLabelLayout {
             search: for ring in 0..<max(1, options.rings) {
                 for (k, turn) in turns.enumerated() {
                     let a = base + CGFloat(turn) * .pi / 6
-                    let gap = options.gap + CGFloat(ring) * (r.size.height + 6)
+                    let gap = max(options.gap, r.clearance) + CGFloat(ring) * (r.size.height + 6)
                     let cx = r.anchor.x + cos(a) * (r.size.width / 2 + gap), cy = r.anchor.y + sin(a) * (r.size.height / 2 + gap)
                     let box = snapped(CGRect(x: cx - r.size.width / 2, y: cy - r.size.height / 2, width: r.size.width, height: r.size.height),
                                       options.snap)
+                    if options.keepInsideBounds, !bounds.contains(box) { continue }
+                    if r.clearance > 0 {
+                        let edge = nearest(r.anchor, on: box)
+                        if hypot(edge.x - r.anchor.x, edge.y - r.anchor.y) < r.clearance { continue }
+                    }
                     let leader = leaderFor(r.anchor, box, options.leaderDistance)
                     let p = Placement(box: box, leader: leader)
                     var cost = CGFloat(ring * 30 + k * 2)

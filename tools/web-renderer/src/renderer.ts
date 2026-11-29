@@ -50,15 +50,20 @@ const LABEL: TextStyle = { size: 13, weight: "semibold" };
 const roundHalfAway = (x: number) => (x < 0 ? -Math.round(-x) : Math.round(x));
 
 /** Draws one 2D frame into `ctx` (logical points; `dpr` device pixels per point, already applied as the transform). */
+export function modernLabelSize(width: number, height: number): number {
+  const shortSide = Math.min(width, height);
+  const floor = shortSide >= 1080 ? (width > height ? 30 : 28) : 1;
+  const roleSize = width > height ? 38 : height > width ? 40 : 36;
+  return Math.max(floor, Math.round(roleSize * shortSide / 1080));
+}
+
 export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1): void {
   const vp = input.viewport;
   const theme = input.theme ?? board;
   const size = vp.size;
   const modern = theme.focus !== undefined;
   const unit = Math.max(0.5, Math.min(size.width, size.height) / 1080);
-  const floor = size.width > size.height ? 30 : 28;
-  const roleSize = size.width > size.height ? 38 : size.height > size.width ? 40 : 36;
-  const labelType: TextStyle = modern ? { ...LABEL, size: Math.max(floor, Math.round(roleSize * unit)) } : LABEL;
+  const labelType: TextStyle = modern ? { ...LABEL, size: modernLabelSize(size.width, size.height) } : LABEL;
   const appear = input.appear ?? {};
   const emphasis = input.emphasis ?? new Set<string>();
   const markers = input.markers ?? {};

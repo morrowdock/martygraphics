@@ -96,9 +96,9 @@ final class BoardTransitionTests: XCTestCase {
         var theme = MGTheme.studio
         let phone = CGSize(width: 320, height: 568)
         theme.fitBoardTypography(phone)
-        XCTAssertEqual(MGCanvasRenderer.labelPointSize(theme), 28)
+        XCTAssertEqual(MGCanvasRenderer.labelPointSize(theme), 12)
         theme.fitBoardTypography(CGSize(width: 568, height: 320))
-        XCTAssertEqual(MGCanvasRenderer.labelPointSize(theme), 30)
+        XCTAssertEqual(MGCanvasRenderer.labelPointSize(theme), 11)
         theme.fitBoardTypography(CGSize(width: 1080, height: 1920))
         XCTAssertEqual(MGCanvasRenderer.labelPointSize(theme), 40)
         theme.fitBoardTypography(CGSize(width: 1080, height: 1080))
@@ -109,6 +109,12 @@ final class BoardTransitionTests: XCTestCase {
         let starts = ["vector": now]
         XCTAssertEqual(MGBoardTransition.appear(starts, at: now, reduceMotion: false)["vector"], 0)
         XCTAssertTrue(MGBoardTransition.appear(starts, at: now, reduceMotion: true).isEmpty)
+    }
+
+    @MainActor func testReducedMotionCaptionUsesOpacityWithoutAnimation() {
+        let policy = MGSceneHost.captionMotion(modern: true, reduceMotion: true)
+        XCTAssertTrue(policy.opacityOnly)
+        XCTAssertNil(policy.animation)
     }
 
     func testOnlyABoundedBoardRunsTheLoopForAReduceMotionDissolve() {
@@ -326,6 +332,13 @@ final class BoardTransitionHostTests: XCTestCase {
             } else {
                 XCTAssertNotNil(frame.appear["arrow"])
                 XCTAssertNil(frame.focus)
+                XCTAssertEqual(MGSceneHost.liveItems(for: frame), Set(frame.items.map(\.id)))
+                rig.advance(8.0 / 30)
+                let focused = try rig.frame(size)
+                XCTAssertEqual(focused.focus, "arrow")
+                XCTAssertEqual(MGSceneHost.liveItems(for: focused), Set(focused.items.map(\.id)))
+                let dot = try XCTUnwrap(focused.items.first { $0.id == "dot" })
+                XCTAssertLessThan(MGCanvasRenderer.focusOpacity(dot, focusID: focused.focus, theme: focused.theme), 1)
             }
             guard let path else { continue }
             let folder = URL(fileURLWithPath: path, isDirectory: true)

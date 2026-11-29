@@ -11,6 +11,7 @@ public struct MGRenderInput {
     var textFitSize: CGSize? = nil
     var drawsBackground = true
     var allowsFocus = true
+    var labelBounds: CGRect?
     public var theme: MGTheme = .studio
     /// Draw-on progress per item id, 0...1. Missing means fully drawn.
     public var appear: [String: Double] = [:]
@@ -165,8 +166,10 @@ public enum MGCanvasRenderer {
                 guard let text, !text.isEmpty, alpha * fade > 0.01 else { return }
                 let s = ctx.resolve(Text(text).font(boardFont(theme, size: 13, weight: .semibold, label: true))).measure(in: CGSize(width: 400, height: 60))
                 // Whole-point sizes: with the placer's whole-point origins every label edge sits on the pixel grid.
+                let size = CGSize(width: (s.width + 14).rounded(.up), height: (s.height + 8).rounded(.up))
+                let clearance: CGFloat = theme.v2 != nil && item.kind == .vector ? 12 * unit : 0
                 labels.append(.init(id: item.id + "#" + String(labels.count), anchor: anchor, direction: dir,
-                                    size: CGSize(width: (s.width + 14).rounded(.up), height: (s.height + 8).rounded(.up))))
+                                    size: size, clearance: clearance))
                 labelStyle[labels.last!.id] = (text, labelColor, alpha * fade)
             }
             switch item.kind {
@@ -240,7 +243,8 @@ public enum MGCanvasRenderer {
         guard selection.drawsOverlays else { return }
 
         drawOverlayMarks(ctx, input, vp, theme, unit, byID, focusID, &obstacles)
-        drawLabels(ctx, theme, rect, labels, labelStyle, obstacles)
+        drawLabels(ctx, theme, input.labelBounds ?? rect, labels, labelStyle, obstacles,
+                   keepInside: input.labelBounds != nil)
     }
 
     static func drawExportScopeChip(_ ctx: GraphicsContext, input: MGRenderInput, scope: String, safe: CGRect) {
@@ -400,7 +404,7 @@ public enum MGCanvasRenderer {
         let arrowColor = focused ? (theme.v2?.highlight ?? color) : color
         let casing: Color? = theme.v2 == nil ? nil : theme.backgroundTop
         arrow(ctx, from: start, to: tip, color: arrowColor, dashed: dashed, width: width,
-              glow: theme.v2 == nil, casing: casing, casingWidth: 3 * unit)
+              glow: theme.v2 == nil, casing: casing, casingWidth: 3 * unit, knockout: theme.transparentCasing)
         label(item.label, tip, CGVector(dx: dx, dy: dy), p > 0.6 ? (p - 0.6) / 0.4 : 0)
     }
 
@@ -613,9 +617,11 @@ public enum MGCanvasRenderer {
 
     private static func drawLabels(_ ctx: GraphicsContext, _ theme: MGTheme, _ rect: CGRect,
                                    _ labels: [MGLayout.LabelRequest], _ labelStyle: [String: (String, Color, Double)],
-                                   _ obstacles: [CGRect]) {
+                                   _ obstacles: [CGRect], keepInside: Bool) {
         // Collision-free placement; a label pushed away from its anchor gets a leader back to it (`MGLabelLayout`).
-        let placed = MGLabelLayout.place(labels, obstacles: obstacles.filter { !$0.isNull }, bounds: rect.insetBy(dx: 4, dy: 4))
+        var options = MGLabelLayout.Options()
+        options.keepInsideBounds = keepInside
+        let placed = MGLabelLayout.place(labels, obstacles: obstacles, bounds: rect.insetBy(dx: 4, dy: 4), options: options)
         for r in labels {
             guard let placement = placed[r.id], let (text, color, alpha) = labelStyle[r.id] else { continue }
             var c = ctx; c.opacity = alpha
@@ -653,7 +659,7 @@ public enum MGCanvasRenderer {
     }
 
     static func labelPointSize(_ theme: MGTheme) -> CGFloat {
-        max(theme.labelFloor, (theme.labelSize * theme.textScale).rounded())
+        max(1, theme.labelFloor, (theme.labelSize * theme.labelScale).rounded())
     }
 
     static func focusOpacity(_ item: MGItem, focusID: String?, theme: MGTheme) -> Double {
@@ -713,16 +719,26 @@ public enum MGCanvasRenderer {
     /// An arrow with `MGArrowGeometry`: the head scales with the line and never outgrows a short arrow (draw-on starts
     /// at length 0), the shaft ends under the head, and a dashed shaft ends on a whole dash.
     static func arrow(_ ctx: GraphicsContext, from a: CGPoint, to b: CGPoint, color: Color, dashed: Bool,
-                      width: CGFloat, glow: Bool = true, casing: Color? = nil, casingWidth: CGFloat = 0) {
+                      width: CGFloat, glow: Bool = true, casing: Color? = nil, casingWidth: CGFloat = 0, knockout: Bool = false) {
         guard let g = MGArrowGeometry.make(from: a, to: b, width: width) else { return }
         var shaft = Path(); shaft.move(to: g.tail); shaft.addLine(to: g.shaftEnd)
         var tip = Path()
         tip.move(to: g.tip); tip.addLine(to: g.left); tip.addLine(to: g.right)
         tip.closeSubpath()
         let phase = dashed ? MGArrowGeometry.dashPhase(length: g.shaftLength, dash: 7, gap: 5) : 0
+        if knockout, casing != nil {
+            var clear = ctx
+            clear.blendMode = .destinationOut
+            if g.drawsShaft {
+                let outline = StrokeStyle(lineWidth: width + 2 * casingWidth, lineCap: .round,
+                                          dash: dashed ? [7, 5] : [], dashPhase: phase)
+                clear.stroke(shaft, with: .color(.white), style: outline)
+            }
+            clear.stroke(tip, with: .color(.white), style: StrokeStyle(lineWidth: 2 * casingWidth, lineJoin: .round))
+        }
         ctx.drawLayer { l in
             if glow { l.addFilter(.shadow(color: color.opacity(0.75), radius: 6)) }
-            if let casing {
+            if let casing, !knockout {
                 if g.drawsShaft {
                     let outline = StrokeStyle(lineWidth: width + 2 * casingWidth, lineCap: .round,
                                               dash: dashed ? [7, 5] : [], dashPhase: phase)
@@ -784,7 +800,14 @@ public enum MGCanvasRenderer {
 
     private static func drawFocusRing(_ ctx: GraphicsContext, _ path: Path, _ theme: MGTheme,
                                       _ style: MGTheme.V2, unit: CGFloat) {
-        ctx.stroke(path, with: .color(theme.backgroundTop), lineWidth: (MGTheme.V2.heavy + 6) * unit)
+        let casing = (MGTheme.V2.heavy + 6) * unit
+        if theme.transparentCasing {
+            var clear = ctx
+            clear.blendMode = .destinationOut
+            clear.stroke(path, with: .color(.white), lineWidth: casing)
+        } else {
+            ctx.stroke(path, with: .color(theme.backgroundTop), lineWidth: casing)
+        }
         ctx.stroke(path, with: .color(style.highlightRing), lineWidth: MGTheme.V2.heavy * unit)
     }
 

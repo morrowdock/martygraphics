@@ -431,8 +431,17 @@ extension MLBoard {
                 let tint = modern != nil ? subtle : color(.warn)
                 arrow([down, topOfTarget], tint: tint)
                 let label = modern == nil ? "Reject" : "✕ Reject"
-                text(label, x: to.midX + 10 / 1.5, y: to.minY - 29, size: 28 / 1.5,
-                     maxWidth: 80, color: tint, face: .heading, alignment: .left)
+                if modern == nil {
+                    text(label, x: to.midX + 10 / 1.5, y: to.minY - 29, size: 28 / 1.5,
+                         maxWidth: 80, color: tint, face: .heading, alignment: .left)
+                } else {
+                    let size = smallText
+                    let width = ceil(textWidth(label, size: size, face: .heading)) + 2 * unit
+                    let preferred = to.midX + 10 * unit
+                    let x = min(preferred, Double(panel.maxX) - width - 16 * unit)
+                    let y = Double(to.minY) - 29 * unit
+                    text(label, x: x, y: y, size: size, maxWidth: width, face: .heading, alignment: .left)
+                }
             case (.revise, .plan):
                 let x = panel.minX + 6
                 arrow([CGPoint(x: from.minX - 4, y: from.midY), CGPoint(x: x, y: from.midY),
