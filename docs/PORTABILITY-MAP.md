@@ -70,8 +70,8 @@ and rollback path.
 1. **JSON decode.** `MGJSON` from UTF-8 bytes. Keep the UTF-8-only check, the depth-64
    pre-scan, the raw-byte bound, bool/number separation and the 2^53 exactness rule. Keep the
    repeated-key scan (`MGJSON.duplicateKeyPath`, `scene.key.duplicate.<path>`) before the decoder,
-   so no decoder's choice of value is seen. Decide the BOM policy first (see the open fixture).
-   Today that policy is whatever `JSONSerialization` does.
+   so no decoder's choice of value is seen. Preserve the fixture outcomes for a single leading
+   UTF-8 BOM, two leading BOMs, and a BOM between JSON tokens.
 2. **Canonical encode.** `canonicalData` and `canonicalByteCount` (sorted keys, unescaped
    slashes, number spelling). The 8 KiB scene and 4 KiB patch limits are measured on this output,
    so a second encoder must give the same bytes or a documented, reviewed bound.
@@ -102,8 +102,10 @@ and rollback path.
 
 The [scene parse fixtures](fixtures/scene-parse-parity/expectations.json) pin the raw UTF-8 entry-point
 outcomes in Swift and Python. At depth 64 an extra scene field reaches ordinary envelope validation.
-At depth 65 the depth guard takes precedence. The BOM file uses a `.utf8` suffix to preserve the
-byte-level case separately from the repository's BOM-free JSON files.
+At depth 65 the depth guard takes precedence. The checker strips one leading UTF-8 BOM and
+rejects any remaining raw BOM bytes. Swift is expected to reject the double leading BOM and
+interior BOM between tokens with `json`. These two outcomes await macOS verification. The BOM
+fixtures use a `.utf8` suffix for their byte-level cases.
 
 <!-- BEGIN GENERATED: tools/portability_map.py -->
 

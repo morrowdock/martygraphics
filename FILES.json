@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "240973372fae7ab7659fd45cb88a1bd6a947199b41af4fbea8c26368b8d4ff84"
+      "sha256": "7b165425f4e1b7e6b53dc3f505505b228cda7341d339efed9c29be4be242e11c"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -2619,7 +2619,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "15baa5279b9317fcdc3609a37c06e35efd5d0c2c0ec3eaf8800f4aa9888d4c25"
+      "sha256": "403b163c05179e965dd99afadad5515dbd4b42aba5fb26ccac477bf692cb15fa"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -3070,12 +3070,20 @@
       "sha256": "45873f30c656c3f57b08176d994e39cf8c0f165d7738f504e4f2ffb216cde4e5"
     },
     {
+      "path": "docs/fixtures/scene-parse-parity/double-bom.scene.json.utf8",
+      "sha256": "27fb67fb61bd942f99502f7879fa9f656da0e6f54480de1aca2a7a363441b9c3"
+    },
+    {
       "path": "docs/fixtures/scene-parse-parity/duplicate-title.scene.json",
       "sha256": "b7ad582030da79090aa925828a29600b897777f30205da5757d869e5d324ed43"
     },
     {
       "path": "docs/fixtures/scene-parse-parity/expectations.json",
-      "sha256": "9c7ff8ff67c70a1b1a7cd69c5b1773750b5a473460d7d688cbffacc8f6c78263"
+      "sha256": "27992173807a9459efdf0379a068dd1050a8a1431acbeb9247747ed4d8a27e07"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/interior-bom.scene.json.utf8",
+      "sha256": "1f392a1a45491e193436136b92edb81b34febbf8c6a0389288cae58cc928c205"
     },
     {
       "path": "docs/fixtures/semantics/README.md",
@@ -3179,7 +3187,7 @@
     },
     {
       "path": "docs/fixtures/semantics/parser/open-byte-order-mark.expected.json",
-      "sha256": "d6bcfab5be90db24fd07b3797a7a17639772de1096f338aa288b59d6c767a345"
+      "sha256": "031559ee0ec1ef816199e5d6f34192d8d0de39ec7164bef4a2f4830787efb41e"
     },
     {
       "path": "docs/fixtures/semantics/parser/reject-camera-x.expected.json",
@@ -4055,7 +4063,7 @@
     },
     {
       "path": "tools/scene_v1_check.py",
-      "sha256": "196bf8d147171a337ab508453bff2520bc343c4f48ca343206faa07a344c184d"
+      "sha256": "7f8525de208e3641e4dcfaf091cfe89ef4cd527c3f3b6088d2f1481f7aa581a9"
     },
     {
       "path": "tools/semantic_fixtures.py",
