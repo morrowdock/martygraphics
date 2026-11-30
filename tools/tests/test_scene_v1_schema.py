@@ -25,6 +25,18 @@ class SceneV1Tests(unittest.TestCase):
             checker.check(data, **options)
         self.assertEqual(str(failure.exception), reason)
 
+    def test_shared_scene_parse_parity(self):
+        fixtures = checker.ROOT / "docs/fixtures/scene-parse-parity"
+        cases = json.loads((fixtures / "expectations.json").read_bytes())
+        for case in cases:
+            with self.subTest(file=case["file"]):
+                data = (fixtures / case["file"]).read_bytes()
+                reason = case["reason"]
+                if reason is None:
+                    checker.check(data)
+                else:
+                    self.assert_invalid(data, reason)
+
     def test_valid_protocol_and_showcase_scenes(self):
         scenes = [
             FIXTURES / "scene.json",

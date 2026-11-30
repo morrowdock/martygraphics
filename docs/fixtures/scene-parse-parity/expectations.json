@@ -1,0 +1,22 @@
+[
+  {
+    "file": "bom.scene.json.utf8",
+    "reason": "json",
+    "expectedDifference": {
+      "swiftReason": null,
+      "why": "Foundation JSONSerialization accepts the UTF-8 BOM, while Python json.loads rejects it on a decoded string."
+    }
+  },
+  {
+    "file": "duplicate-title.scene.json",
+    "reason": "scene.key.duplicate.title"
+  },
+  {
+    "file": "depth-64.scene.json",
+    "reason": "scene.unknown.note"
+  },
+  {
+    "file": "depth-65.scene.json",
+    "reason": "scene.depth"
+  }
+]

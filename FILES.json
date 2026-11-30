@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "78e7360ae4b9fef7e3dc6183e29cf2d0d0f34c811e6f74d5efc1627ab8488d96"
+      "sha256": "240973372fae7ab7659fd45cb88a1bd6a947199b41af4fbea8c26368b8d4ff84"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1750,6 +1750,10 @@
       "sha256": "d046c89c2e042484af7cd609518ee0e138b3ccfc5cb37e17c4299d474f73f73b"
     },
     {
+      "path": "Tests/MartyGraphicsTests/SceneParseParityTests.swift",
+      "sha256": "79f1e6df1735b6fe0ff0db2479e28f6d61475d0937daf05ad36deccefb4ed9f9"
+    },
+    {
       "path": "Tests/MartyGraphicsTests/SceneRobustnessTests.swift",
       "sha256": "eae600fb66599513abc84a4216f37cc7fe209fc6d41adbe1df2a3a28d106aa7e"
     },
@@ -2615,7 +2619,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "66ba1a6af9732fa519417b018cb2e51a46513fa97f59c7a4907b364c0315d85c"
+      "sha256": "15baa5279b9317fcdc3609a37c06e35efd5d0c2c0ec3eaf8800f4aa9888d4c25"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -3052,6 +3056,26 @@
     {
       "path": "docs/fixtures/repair-hints/corpus.json",
       "sha256": "1d6b3d3c3d80692283c1ca9876dbd635989b1c68c6f7f1a408a3185409b52e7c"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/bom.scene.json.utf8",
+      "sha256": "c678e75e39358c6571738e2920fde6b32e3ac0ff10e4b325361011cdf0a50730"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/depth-64.scene.json",
+      "sha256": "9ee81dff719ad218bf90870b615a81752feb591d852c8ba59f935140861a7cd4"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/depth-65.scene.json",
+      "sha256": "45873f30c656c3f57b08176d994e39cf8c0f165d7738f504e4f2ffb216cde4e5"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/duplicate-title.scene.json",
+      "sha256": "b7ad582030da79090aa925828a29600b897777f30205da5757d869e5d324ed43"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/expectations.json",
+      "sha256": "9c7ff8ff67c70a1b1a7cd69c5b1773750b5a473460d7d688cbffacc8f6c78263"
     },
     {
       "path": "docs/fixtures/semantics/README.md",
@@ -4095,7 +4119,7 @@
     },
     {
       "path": "tools/tests/test_scene_v1_schema.py",
-      "sha256": "623d5f8136eafd6cb4427293cc692d5ee3454f46134ed45de9a117c2dd85782a"
+      "sha256": "1980cdb90b03e7163c2867a945c81dfddabdc57508894b081e5a7ab2232aa439"
     },
     {
       "path": "tools/tests/test_typecheck_guard.py",
