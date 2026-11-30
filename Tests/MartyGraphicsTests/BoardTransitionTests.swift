@@ -496,28 +496,41 @@ final class BoardTransitionHostTests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(shaftRows.count, 2, "the regular stroke has at least two visible pixels")
 
-        var chip = MGExplainerBoard.input(scene, view: MGExplainerBeatView(), size: narrow, theme: .studio)
-        chip.items = []
-        chip.scope = "Demo scope"
-        let chipPixels = try renderedBoard(chip)
-        var pillBounds = CGRect.null
-        var inkBounds = CGRect.null
-        for y in 0..<height {
-            for x in 0..<width {
-                let index = (y * width + x) * 4
-                let red = chipPixels[index]
-                let pixel = CGRect(x: x, y: y, width: 1, height: 1)
-                if red > 190 {
-                    inkBounds = inkBounds.union(pixel)
-                } else if (18...120).contains(red) {
-                    // Studio's surface and rule are both brighter than the stage and darker than the text.
-                    pillBounds = pillBounds.union(pixel)
+        // A short scope, and a long one that fills the band (`MGScopeChipFit`): the pill's painted bounds, outline and
+        // antialiasing included, stay inside the board's safe area, and the text stays inside the pill.
+        for scope in ["Demo scope", "Sampled · supplied points from the lab notes"] {
+            var chip = MGExplainerBoard.input(scene, view: MGExplainerBeatView(), size: narrow, theme: .studio)
+            chip.items = []
+            chip.scope = scope
+            let chipPixels = try renderedBoard(chip)
+            var pillBounds = CGRect.null
+            var inkBounds = CGRect.null
+            for y in 0..<height {
+                for x in 0..<width {
+                    let index = (y * width + x) * 4
+                    let red = chipPixels[index]
+                    let pixel = CGRect(x: x, y: y, width: 1, height: 1)
+                    if red > 190 {
+                        inkBounds = inkBounds.union(pixel)
+                    } else if (18...120).contains(red) {
+                        // Studio's surface and rule are both brighter than the stage and darker than the text.
+                        pillBounds = pillBounds.union(pixel)
+                    }
                 }
             }
+            XCTAssertFalse(pillBounds.isNull, scope)
+            XCTAssertFalse(inkBounds.isNull, scope)
+            XCTAssertTrue(pillBounds.insetBy(dx: 2, dy: 2).contains(inkBounds), "\(scope): scope text stays inside the pill with padding")
+            let unit: CGFloat = MGTheme.boardUnit(fit: chip.textFitSize ?? narrow)
+            let safe: CGRect = MGTheme.boardSafeArea(size: narrow, unit: unit)
+            let place = "\(scope): painted pill \(pillBounds), safe area \(safe)"
+            XCTAssertGreaterThanOrEqual(pillBounds.minX, safe.minX, place)
+            XCTAssertLessThanOrEqual(pillBounds.maxX, safe.maxX, place)
+            XCTAssertGreaterThanOrEqual(pillBounds.minY, safe.minY, place)
+            // This 9:16 pane's safe area is 0 tall (220 u top + 420 u bottom > 278 px), so the chip hangs below it by
+            // design; on any board with room the whole pill is inside.
+            if safe.height >= pillBounds.height { XCTAssertTrue(safe.contains(pillBounds), place) }
         }
-        XCTAssertFalse(pillBounds.isNull)
-        XCTAssertFalse(inkBounds.isNull)
-        XCTAssertTrue(pillBounds.insetBy(dx: 2, dy: 2).contains(inkBounds), "scope text stays inside the pill with padding")
     }
 
     @MainActor private func renderedBoard(_ input: MGRenderInput) throws -> [UInt8] {

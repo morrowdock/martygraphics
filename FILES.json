@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "c995efb966c45d9fdbd41d4955b58249146d93f03711e430df06f7f432e81931"
+      "sha256": "78e7360ae4b9fef7e3dc6183e29cf2d0d0f34c811e6f74d5efc1627ab8488d96"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -971,7 +971,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "00e84a83e41edd079da2f4bda479b39e6e6978caff0ef97842dc30ab516bcf8a"
+      "sha256": "13a7d50d7c51457fdafddd92f1307acd0ee9289b99780fea06d340648a8ec8c0"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -1491,7 +1491,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardTransitionTests.swift",
-      "sha256": "438b3ea2fc3c36ec9f83bb2f4cf5d45d2eed23adf78a84e3460a7fae9926beaf"
+      "sha256": "3519347534f0ea2b057cb3c0ca5a21bea7998c49a87b700cb4d54f4f8c7fcc99"
     },
     {
       "path": "Tests/MartyGraphicsTests/CaptionExportTests.swift",
