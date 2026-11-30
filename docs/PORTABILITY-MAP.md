@@ -103,9 +103,9 @@ and rollback path.
 The [scene parse fixtures](fixtures/scene-parse-parity/expectations.json) pin the raw UTF-8 entry-point
 outcomes in Swift and Python. At depth 64 an extra scene field reaches ordinary envelope validation.
 At depth 65 the depth guard takes precedence. The checker strips one leading UTF-8 BOM and
-rejects any remaining raw BOM bytes. Swift is expected to reject the double leading BOM and
-interior BOM between tokens with `json`. These two outcomes await macOS verification. The BOM
-fixtures use a `.utf8` suffix for their byte-level cases.
+lets the JSON decoder reject a second leading BOM or a BOM between tokens. A literal U+FEFF
+inside a quoted title reaches scene validation and is refused with `title`. Swift is expected to
+match these three outcomes, which await macOS verification. The BOM fixtures use a `.utf8` suffix for their byte-level cases.
 
 <!-- BEGIN GENERATED: tools/portability_map.py -->
 

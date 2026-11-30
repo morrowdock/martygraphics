@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Changed
-- The Python scene checker accepts one leading UTF-8 BOM. Repeated and interior BOM bytes are rejected.
+- The Python scene checker accepts one leading UTF-8 BOM. The JSON decoder rejects a second BOM or a BOM between tokens and passes quoted U+FEFF to scene validation.
 - **Visible default change:** design v2 follow-up. The focus exit follows the renderer: a highlight's target counts as
   the focus before the step's `focus`, and the old ring and its wash fade out over 6 frames (`leavingFocus`). A focused
   plot's point ring goes through the same motion. A focused vector is `heavy` in `highlightRing` over its 3 u casing,

@@ -725,8 +725,6 @@ def check(data, *, packs=()):
         source = data.decode("utf-8-sig")
     except UnicodeError as error:
         raise Invalid("json") from error
-    if "\ufeff" in source:
-        raise Invalid("json")
     check_depth(source)
     duplicate = duplicate_key_path(source)
     if duplicate is not None:

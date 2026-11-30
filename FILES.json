@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "7b165425f4e1b7e6b53dc3f505505b228cda7341d339efed9c29be4be242e11c"
+      "sha256": "0491176e6864ae818755f5254c0b0bb13ceca75552e51e988e3fe29b3d037bce"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -2619,7 +2619,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "403b163c05179e965dd99afadad5515dbd4b42aba5fb26ccac477bf692cb15fa"
+      "sha256": "411ddbcc05cab1dc073ecdb4669beef08ed8b9e70399d0db98d896facadfe100"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -3079,11 +3079,15 @@
     },
     {
       "path": "docs/fixtures/scene-parse-parity/expectations.json",
-      "sha256": "27992173807a9459efdf0379a068dd1050a8a1431acbeb9247747ed4d8a27e07"
+      "sha256": "d8741ea8f402e18a41e9d8985a01cce82e9b834ee05ee8ca9f3412159c4ac85d"
     },
     {
       "path": "docs/fixtures/scene-parse-parity/interior-bom.scene.json.utf8",
       "sha256": "1f392a1a45491e193436136b92edb81b34febbf8c6a0389288cae58cc928c205"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/title-feff.scene.json.utf8",
+      "sha256": "03b305b1baf204eaa334413d5cf1498b1e6324ab494e37d883483d984bb0dcab"
     },
     {
       "path": "docs/fixtures/semantics/README.md",
@@ -4063,7 +4067,7 @@
     },
     {
       "path": "tools/scene_v1_check.py",
-      "sha256": "7f8525de208e3641e4dcfaf091cfe89ef4cd527c3f3b6088d2f1481f7aa581a9"
+      "sha256": "eba9f2e2d3bd232e55c1bdd4208a342b1291b3c6fb71bcb924d299cd36998c1f"
     },
     {
       "path": "tools/semantic_fixtures.py",

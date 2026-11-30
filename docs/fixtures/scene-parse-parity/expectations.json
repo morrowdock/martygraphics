@@ -12,6 +12,10 @@
     "reason": "json"
   },
   {
+    "file": "title-feff.scene.json.utf8",
+    "reason": "title"
+  },
+  {
     "file": "duplicate-title.scene.json",
     "reason": "scene.key.duplicate.title"
   },
