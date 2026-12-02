@@ -82,13 +82,13 @@ and rollback path.
 2. **Canonical encode.** `canonicalData` and `canonicalByteCount` (sorted keys, unescaped
    slashes, number spelling). The 8 KiB scene and 4 KiB patch limits are measured on this output,
    so a second encoder must give the same bytes or a documented, reviewed bound.
-   **Encoder added, not switched** in [step 2 (canonical encode)](PORTABILITY-STEP2-ENCODE.md): `MGJSONEncode`,
-   standard library only. `JSONSerialization` on macOS 27.2.1 writes numbers as `%.17g` and sorts keys with
-   CoreFoundation's numeric, case-insensitive, forced-order ICU comparison. The encoder gives the same bytes for every
-   value whose keys are ASCII (at most 64 characters, no run of more than 19 digits) and the same size for every value.
-   Outside that domain only the member order can differ; with 20-digit runs Foundation's own order is not
-   deterministic. On macOS 27.2.1, 1,342,741 seeded values with only such keys gave 0 differences, and with
-   `canonicalData` switched (held) the full suite passed. Switching awaits a decision on that bound.
+   **Done** in [step 2 (canonical encode)](PORTABILITY-STEP2-ENCODE.md): `MGJSONEncode`, standard library only.
+   `JSONSerialization` on macOS 27.2.1 writes numbers as `%.17g` and sorts keys with CoreFoundation's numeric,
+   case-insensitive, forced-order ICU comparison. The encoder gives the same bytes for every value whose keys are ASCII
+   (at most 64 characters, no run of more than 19 digits) and the same size for every value, so no limit changes.
+   Outside that domain only the member order differs, and it is now deterministic (Foundation's was not for 20-digit
+   runs); decided 2026-12-02 to switch with it. On macOS 27.2.1, 1,342,741 seeded values with only such keys gave 0
+   differences, and the full suite passed with the switch.
 3. **Text classification.** `CharacterSet.controlCharacters`, `whitespacesAndNewlines`,
    `letters` and `alphanumerics`. Use explicit tables with fixtures. Plain text also refuses
    U+2028 and U+2029 (`reject-line-separator`), which `controlCharacters` does not hold.

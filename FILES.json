@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "5bc4aa6089f93af9ac44ce81b50fc1dee69d9b9987cce2f0379bc5df5d51d2e6"
+      "sha256": "f844cb1e8035c9eb71f414f56fb6751d316fe41af90fea1407ad02c2b7f30d32"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1671,7 +1671,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/JSONEncodeTests.swift",
-      "sha256": "e9a35dd6ab8457fefa9ac01eaa695d5a3df8fd9df3abe5ef32ecd7dfa65f4b10"
+      "sha256": "deb952624da18af81447b5fdf38cec7eee96a40ac061770443a448a7f5557d11"
     },
     {
       "path": "Tests/MartyGraphicsTests/KeyAndSeparatorConsistencyTests.swift",
@@ -2671,7 +2671,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "9d87b05b5c7860149f2cf7ff44839c29ffdd08aa3179869ff8b145b7ad18a821"
+      "sha256": "bb9ec205584d23736e918b3ada6b326dbd2cc8f671e4457ac3c21a50eedeac0b"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -2679,11 +2679,11 @@
     },
     {
       "path": "docs/PORTABILITY-STEP2-ENCODE.md",
-      "sha256": "5babb89854a9a5c5fc837f1b7c6e6803a74ffb7b0e127464c2c087ff20845b4d"
+      "sha256": "1369c8a71bef93fd89f1920215a18885c0386c35321758b75772b0dc86d8ada0"
     },
     {
       "path": "docs/PORTABILITY-STEP2-JSON.md",
-      "sha256": "0044f0f1091e6fd2ecb99310c4bff050610a30cf79a5acb1dfdd180c52f03547"
+      "sha256": "1590bc138dcf6d16c1cedc2a1797de5ee9000a254c60057ba9250d5dc80c3e49"
     },
     {
       "path": "docs/PORTABILITY-STEP2-NUMBERS.md",
@@ -4071,7 +4071,7 @@
     },
     {
       "path": "tools/json-encode/check/main.swift",
-      "sha256": "8a30a49b31bc95c98e1c8c1634348ff9a664a8157af4a3231845ed755affc4e2"
+      "sha256": "28a6a11f89ec7474ff7d0aadee2bd9a8984cf4f7ccdc70e2634de78f39e082ad"
     },
     {
       "path": "tools/json_decode.py",

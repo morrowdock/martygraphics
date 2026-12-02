@@ -8,7 +8,7 @@
 // The first argument is the repository root; `count` (default 1,000,000) is the number of seeded values. Every shared
 // fixture (docs/fixtures/semantics/json-encode/cases.json) must match, and `count(value)` must equal the size of
 // `bytes(value)`. On Apple platforms each fixture and each sweep value is also written by `JSONSerialization` from a copy
-// of `MGJSON.any`, as `MGJSON.canonicalData` does: with Foundation's key comparator the bytes must be equal for every
+// of `MGJSON.any`, as `MGJSON.canonicalData` did before step 2: with Foundation's key comparator the bytes must be equal for every
 // value; with `MGJSONKeyOrder` they must be equal when every key is in the exact domain, and the size always. The sweep
 // also compares `MGJSONKeyOrder.compare` with Foundation's comparator on `2 × count` ASCII key pairs. Elsewhere the
 // sweep checks that the key order is antisymmetric and transitive. It exits 1 on any failure. The XCTest

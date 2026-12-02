@@ -3,19 +3,19 @@
 ## [Unreleased]
 
 ### Changed
-- Portability step 2 (canonical encode): new `MGJSONEncode`, written with the Swift standard library only, writes the
-  canonical JSON of `MGJSON.canonicalData` without `JSONSerialization`. Not switched: `canonicalData` and
-  `canonicalByteCount` still use `JSONSerialization`. Probes on macOS 27.2.1 showed what that encoder writes: numbers
-  as C `%.17g` (`0.1` is `0.10000000000000001`), only `"`, `\` and controls escaped (`/`, DEL, U+2028 raw), and keys
-  sorted by CoreFoundation's numeric, case-insensitive, forced-order ICU comparison, which `MGJSONKeyOrder` copies for
-  ASCII keys of at most 64 characters with no run of more than 19 digits. The encoder gives the same bytes in that
-  domain and the same size for every value; outside it only the member order can differ (recorded, not decided). With
-  a 20-digit run Foundation's own comparator is not transitive and its output order changed between processes. New
-  fixtures in `docs/fixtures/semantics/json-encode/` (106 values) are written by `tools/json_encode.py`;
-  `JSONEncodeTests` and `tools/json-encode/check` compare the encoder with `JSONSerialization` on them and on a seeded
-  sweep. On macOS 27.2.1: 0 differences in 1,342,741 seeded values with only ASCII keys in the domain, and with
-  `canonicalData` switched on a held branch the full suite ran 1,363 tests (1,359 passed, 4 skipped, 0 failures). See
-  `docs/PORTABILITY-STEP2-ENCODE.md`.
+- Portability step 2 (canonical encode): `MGJSON.canonicalData` and `canonicalByteCount` come from `MGJSONEncode`,
+  written with the Swift standard library only, instead of `JSONSerialization`. Probes on macOS 27.2.1 showed what that
+  encoder writes, and `MGJSONEncode` copies it: numbers as C `%.17g` (`0.1` is `0.10000000000000001`), only `"`, `\`
+  and controls escaped (`/`, DEL, U+2028 raw), and keys sorted by CoreFoundation's numeric, case-insensitive,
+  forced-order ICU comparison, which `MGJSONKeyOrder` copies for ASCII keys of at most 64 characters with no run of more
+  than 19 digits. The bytes are the same in that domain and the size is the same for every value, so no limit changes.
+  Outside the domain (non-ASCII keys, longer keys, 20-digit runs) only the member order changes, and it is now the same
+  in every process: with a 20-digit run Foundation's comparator is not transitive and its output order changed between
+  processes. No stored digest depends on that order. New fixtures in `docs/fixtures/semantics/json-encode/` (106
+  values) are written by `tools/json_encode.py`; `JSONEncodeTests` and `tools/json-encode/check` compare the encoder
+  with `JSONSerialization` on them and on a seeded sweep. On macOS 27.2.1: 0 differences in 1,342,741 seeded values with
+  only keys in the domain, and the full suite ran 1,363 tests with the switch (1,359 passed, 4 skipped, 0 failures).
+  See `docs/PORTABILITY-STEP2-ENCODE.md`.
 - Portability step 2 (JSON decode): every JSON `Data` entry point (scenes, patches, stream previews, lessons and their
   statements, explainers, explainer snapshots, Solid documents, patches and components) decodes with `MGJSONDecode`,
   written with the Swift standard library only, instead of `JSONSerialization` followed by `MGJSON(any:)`. The checks

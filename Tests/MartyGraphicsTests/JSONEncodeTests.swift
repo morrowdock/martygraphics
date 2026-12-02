@@ -4,7 +4,7 @@ import XCTest
 @testable import MartyGraphics
 
 /// Portability step 2, seam 2: `MGJSONEncode` against the shared fixtures and (Apple only) the `JSONSerialization`
-/// encode that `MGJSON.canonicalData` uses. See docs/PORTABILITY-STEP2-ENCODE.md.
+/// encode that `MGJSON.canonicalData` used before step 2. See docs/PORTABILITY-STEP2-ENCODE.md.
 final class JSONEncodeTests: XCTestCase {
     private struct Case {
         let name: String
