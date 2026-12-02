@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "7567248ff9f95048c2a31471f1c2daa27dce309d0b0b91e5b82c44397a500c47"
+      "sha256": "32446c7c0444ecb7dd78e7a23deaf0b31c51a1678514981a073fc612c8e66aa6"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1070,6 +1070,10 @@
       "sha256": "fb1a88c8a4e04a2556b6340f915c283f9e484064afd7c9d91ad3a75809fe30cc"
     },
     {
+      "path": "Sources/MartyGraphics/MGNumberFormat.swift",
+      "sha256": "5cfd6f2cd9c963b853ca2f331117f5428b52ac596bdb2e070a2f120da8c950ea"
+    },
+    {
       "path": "Sources/MartyGraphics/MGPack.swift",
       "sha256": "c6fe15a720b8d3f504e1f1ad84167297208ebf003a4713a073ce449cd2b73abd"
     },
@@ -1083,7 +1087,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGPhysics.swift",
-      "sha256": "aa34cc3c370af27112759a5dc1cd439ce7afb3ed2d4997fa2b68c367816316b7"
+      "sha256": "7f96cdba88a1be0cb1afda18e79ea10c6a57036f31412d1d696565c54ab8d81a"
     },
     {
       "path": "Sources/MartyGraphics/MGPlanarCurve.swift",
@@ -1155,7 +1159,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGVideoDrawing.swift",
-      "sha256": "9640bdecef19b94318dec09a4725ec9cae1f1a9cbfddb5fc37f0f386184983bd"
+      "sha256": "6c1716494a9f7d48b8124251768a45d5e8ad1d01a0dfb1c3389567ebeb2778dd"
     },
     {
       "path": "Sources/MartyGraphics/MGVideoExport.swift",
@@ -1712,6 +1716,10 @@
     {
       "path": "Tests/MartyGraphicsTests/NativeWebParityFrameTests.swift",
       "sha256": "3421dd2a9fb34018e258d0e30e0059574f9d9b0bd6247ca52dae82e6f00c8612"
+    },
+    {
+      "path": "Tests/MartyGraphicsTests/NumberFormatTests.swift",
+      "sha256": "e20d931318196344664bb898ac510928c5f001e3dce27f8849bd5df074c091b9"
     },
     {
       "path": "Tests/MartyGraphicsTests/ParserRegressionTests.swift",
@@ -2643,11 +2651,15 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "7b3d751408b90da73922acbf720a9a5d253875dd7a06b00ef57d5ea6b06a29ed"
+      "sha256": "25759da92b61a3333e0dcd64b21f53a0fa0daecf1fab6d81c436288c25194a4b"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
       "sha256": "3a780ed7613afae785c483bf786d3022386e2939fc79b4f9185d995de92b9e85"
+    },
+    {
+      "path": "docs/PORTABILITY-STEP2-NUMBERS.md",
+      "sha256": "42f9e152b4524cb5261a16209ccbdcfb9bf6f89c11856738028180f0a8d3aa44"
     },
     {
       "path": "docs/PORTABILITY-STEP2-TEXT.md",
@@ -3119,7 +3131,11 @@
     },
     {
       "path": "docs/fixtures/semantics/README.md",
-      "sha256": "5d3fd4016569fa576a25c74494fa3c31055c439235950666693717378ffb12bd"
+      "sha256": "c87bf66228c493eaa3049cbd35805d02a9cb41bc78464db6ea4f83dc351bed5a"
+    },
+    {
+      "path": "docs/fixtures/semantics/number-format/cases.json",
+      "sha256": "f13d1de1065809c9cc767c178f684d711bc5616bf8e7b2601738a14b6c2d7a17"
     },
     {
       "path": "docs/fixtures/semantics/numeric/array-cells.expected.json",
@@ -4022,6 +4038,14 @@
       "sha256": "671d2a206782997310f24e60278ba616fda0e2fe4c384aa7dc7862bf5d868da4"
     },
     {
+      "path": "tools/number-format/check/main.swift",
+      "sha256": "5ea97c1c3d428007613cc517b2c0a053fa8a8aa92bd6597c91581f4d233edcaf"
+    },
+    {
+      "path": "tools/number_format.py",
+      "sha256": "0b8f460f48257ab32fe0930147cd8b11a46c59701c9f85d9ed6a89b093b0b36d"
+    },
+    {
       "path": "tools/parity/.gitignore",
       "sha256": "a888b9df89402a815bdb15d30c5280b090be11655ab4cc2299ce748d44cd6ed4"
     },
@@ -4167,7 +4191,7 @@
     },
     {
       "path": "tools/semantic_fixtures.py",
-      "sha256": "1818bac721d150ee20291015c429e6e974f106f1ac63ef02ccb1be4fbaef0264"
+      "sha256": "02f121eec720cf96a9b6953dd96430c122bcb04129c90e879e3f0f7ce3a16c6c"
     },
     {
       "path": "tools/showcase.sh",
@@ -4208,6 +4232,10 @@
     {
       "path": "tools/tests/test_mg_math.py",
       "sha256": "1279c2bb2163f5a3dd5af9895a25fce8b40dd760f18c11899170b62c15bfd2de"
+    },
+    {
+      "path": "tools/tests/test_number_format.py",
+      "sha256": "85925007d81d2379b637ab4720ab2c13dbaa1be78d668e59939053da82a173f9"
     },
     {
       "path": "tools/tests/test_portability_tools.py",
