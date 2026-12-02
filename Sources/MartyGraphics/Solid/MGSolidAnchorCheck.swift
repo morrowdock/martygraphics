@@ -175,40 +175,70 @@ public struct MGAnnotationAnchorIssue: Equatable, Sendable {
     /// One line a tool can pass straight to a model, built from the fields above: what is wrong, where, and the anchor to
     /// use (or why there is none and what to do instead). At most `repairScalars` Unicode scalars; deterministic.
     public var repair: String {
-        let who = (kind == "pointer" ? "Pointer " : "Label ") + id
-        let at = beat.map { " (beat \($0 + 1))" } ?? step.map { " (step \($0 + 1))" } ?? ""
-        let p = part ?? "the world point"
-        func mm(_ x: Double?) -> String { x.map { String(format: "%.1f", $0) } ?? "?" }
-        let problem: String
+        let lead: String = kind == "pointer" ? "Pointer " : "Label "
+        let who: String = lead + id
+        let at: String = repairWhen
+        let p: String = part ?? "the world point"
+        let problem: String = repairProblem(p)
+        let action: String = repairAction(p)
+        let line: String = "\(who)\(at) \(problem). \(action)"
+        return MGAnnotationAnchorIssue.bounded(line, MGAnnotationAnchorIssue.repairScalars)
+    }
+
+    // The parts of `repair`, in steps (the type checker times a getter as one body).
+
+    /// `" (beat n)"`, else `" (step n)"` (1-based), else empty.
+    private var repairWhen: String {
+        if let b = beat { return " (beat \(b + 1))" }
+        if let s = step { return " (step \(s + 1))" }
+        return ""
+    }
+
+    /// A distance as `repair` writes it: one decimal, `?` when absent.
+    private static func repairMillimetres(_ x: Double?) -> String { x.map { String(format: "%.1f", $0) } ?? "?" }
+
+    /// What is wrong, after "Label <id>" (`p`: the part, or "the world point").
+    private func repairProblem(_ p: String) -> String {
         switch cause {
         case .offPart:
-            if let c = closer { problem = "lands on \(c), which is nearer than \(p)" }
-            else { problem = "is \(mm(distance)) mm off \(p) (at most \(mm(tolerance)) mm)" }
-        case .occluded: problem = "is hidden behind \(by ?? "another part")"
-        case .hidden: problem = "is on \(p), which this view hides"
-        case .ghosted: problem = "is on \(p), which this view ghosts"
-        case .offScreen: problem = "is outside the view"
-        case .untested: problem = budget == "nearerPart" ? "was not tested: the nearer-part budget ran out" : "was not tested: the view's triangle budget ran out"
+            if let c = closer { return "lands on \(c), which is nearer than \(p)" }
+            let off: String = Self.repairMillimetres(distance), most: String = Self.repairMillimetres(tolerance)
+            return "is \(off) mm off \(p) (at most \(most) mm)"
+        case .occluded: return "is hidden behind \(by ?? "another part")"
+        case .hidden: return "is on \(p), which this view hides"
+        case .ghosted: return "is on \(p), which this view ghosts"
+        case .offScreen: return "is outside the view"
+        case .untested:
+            if budget == "nearerPart" { return "was not tested: the nearer-part budget ran out" }
+            return "was not tested: the view's triangle budget ran out"
         }
-        var action: String
-        if let s = suggestion, cause != .untested {
-            if let a = s.anchorJSON {
-                action = (kind == "pointer" ? "Use tip (`to`) " : "Use anchor ") + MGAnnotationAnchorIssue.compact(a) + "."
-            } else {
-                action = "No visible point: \(s.causeText ?? ""). " + MGAnnotationAnchorIssue.orList(s.alternatives(id: id))
-            }
-        } else {
-            switch cause {
-            case .untested: action = budget == "nearerPart" ? "Use simpler parts near the anchors, or fewer labels." : "Hide or ghost parts this view does not need, or show fewer labels in it."
-            case .offPart: action = "Move `\(key)` onto a visible face of \(p), or use a {\"world\": [x, y, z]} anchor for free text."
-            case .occluded: action = "Move `\(key)` to a face of \(p) that faces the camera, ghost \(by ?? "the part in the way"), or change the camera."
-            case .hidden: action = "Show \(p) in this view, or leave \(id) out of its annotate list."
-            case .ghosted: action = "Do not ghost \(p) in this view, or leave \(id) out of its annotate list."
-            case .offScreen: action = "Change the camera, or move `\(key)` onto a framed part."
-            }
+    }
+
+    /// The anchor to use, or why there is none and what to do instead.
+    private func repairAction(_ p: String) -> String {
+        if let s = suggestion, cause != .untested { return repairSuggested(s) }
+        switch cause {
+        case .untested:
+            if budget == "nearerPart" { return "Use simpler parts near the anchors, or fewer labels." }
+            return "Hide or ghost parts this view does not need, or show fewer labels in it."
+        case .offPart: return "Move `\(key)` onto a visible face of \(p), or use a {\"world\": [x, y, z]} anchor for free text."
+        case .occluded: return "Move `\(key)` to a face of \(p) that faces the camera, ghost \(by ?? "the part in the way"), or change the camera."
+        case .hidden: return "Show \(p) in this view, or leave \(id) out of its annotate list."
+        case .ghosted: return "Do not ghost \(p) in this view, or leave \(id) out of its annotate list."
+        case .offScreen: return "Change the camera, or move `\(key)` onto a framed part."
         }
-        let line = "\(who)\(at) \(problem). \(action)"
-        return MGAnnotationAnchorIssue.bounded(line, MGAnnotationAnchorIssue.repairScalars)
+    }
+
+    /// The suggested anchor as `repair` gives it, or why there is none and the alternatives.
+    private func repairSuggested(_ s: MGAnnotationAnchorSuggestion) -> String {
+        if let a = s.anchorJSON {
+            let verb: String = kind == "pointer" ? "Use tip (`to`) " : "Use anchor "
+            let anchor: String = MGAnnotationAnchorIssue.compact(a)
+            return verb + anchor + "."
+        }
+        let why: String = s.causeText ?? ""
+        let options: String = MGAnnotationAnchorIssue.orList(s.alternatives(id: id))
+        return "No visible point: \(why). " + options
     }
 
     /// `"a, b or c"` from sentences ending in a period: the first kept, the rest lower-cased after "or".

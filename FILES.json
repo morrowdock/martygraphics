@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "7c8cb81efedb4c3816799fb9edaf592367a8183761f07f19bdab6da64da4f7b9"
+      "sha256": "79f972dc8ffec397cf337af58fb52d1ff6e7e84bcf7181ed259ea52123160225"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1219,11 +1219,11 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidAnchorCheck.swift",
-      "sha256": "73a9104483e77ac76a0bc972cf3709e1268102118ba6efb860164f45f4496d0d"
+      "sha256": "f00100b2a434b4cc7d76d8e67789cefe9498a23fd5500f4fdceac94f7c91b27b"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidAnchorSuggest.swift",
-      "sha256": "bda7fa07400645e3afaf2a58af2b6ae3a31e19f88fde85a0cc7141be0f5a8851"
+      "sha256": "340cda29c3f81587c41b6b98e2677716889782b61b7fd7ce75ba09dc35fa2cc5"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidAnnotationMotion.swift",
@@ -1291,11 +1291,11 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidOverlayView.swift",
-      "sha256": "60e29c09907303dbe0178aa47e8472e4453e5a93e580950eed14edd294b61183"
+      "sha256": "b2380497237d255860e3983997221f7df659428678b18d2e338bda65ddd376cb"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidParser.swift",
-      "sha256": "7d3ffc34d33c88dff1e16c3f1b6ca02ee91f40f9622b806026828cfce5bd2561"
+      "sha256": "b7a8891082b9aed60378b5203c90c2a0ba640d5e4d5a435d7ca6437a56726c41"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPlate.swift",
@@ -1335,7 +1335,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidStillChecks.swift",
-      "sha256": "5b1e7f7e9c1a00957bb9c03e9ad0eb659ced2af30423ffb9da36712d0b0057ca"
+      "sha256": "9fb9660982cc30e73d78a8a2427028540bcf44906d8ca772f4756acd860a6943"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidTiers.swift",
@@ -2643,7 +2643,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "7b3d751408b90da73922acbf720a9a5d253875dd7a06b00ef57d5ea6b06a29ed"
+      "sha256": "622c572f2c8e85f16195caab096ad248c5333ac0ac91a70d1130e55a78e0de02"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",

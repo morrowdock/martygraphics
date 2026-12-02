@@ -216,106 +216,155 @@ public struct MGSolidOverlayView: View {
     }
 
     public var body: some View {
-        Canvas { ctx, size in
-            let w = Double(size.width), h = Double(size.height)
-            guard w > 0, h > 0 else { return }
-            let f = MGAnnotationLayout.fontSize(height: h)
-            let ink = look.ink, fill = look.plate, m = MGSolidOverlay.Metrics(f)
-            func color(_ c: [Double], _ a: Double = 1) -> Color { Color(.sRGB, red: c[0], green: c[1], blue: c[2], opacity: a) }
-            /// Draws text inside a box: starts from the CoreText fit, then shrinks until the resolved text fits.
-            func text(_ s: String, in box: CGRect, size: Double, alignRight: Bool = false) {
-                let room = Double(box.width) - 12
-                var fs = MGSolidOverlay.fit(s, width: room, fontSize: size).size
-                var resolved = ctx.resolve(Text(s).font(.system(size: CGFloat(fs))).foregroundColor(color(ink, 0.96)))
-                var measured = Double(resolved.measure(in: CGSize(width: 10_000, height: 1_000)).width)
-                while measured > room, fs > MGSolidOverlay.minimumFont {
-                    fs = max(MGSolidOverlay.minimumFont, fs * 0.95)
-                    resolved = ctx.resolve(Text(s).font(.system(size: CGFloat(fs))).foregroundColor(color(ink, 0.96)))
-                    measured = Double(resolved.measure(in: CGSize(width: 10_000, height: 1_000)).width)
-                }
-                let x = alignRight ? box.maxX - 6 : box.minX + 6
-                ctx.draw(resolved, at: CGPoint(x: x, y: box.midY), anchor: alignRight ? .trailing : .leading)
-            }
-            /// A placement's text on its lines (`MGAnnotationLayout.lines`), one row each, at the size that fits them.
-            func block(_ s: String, in box: CGRect, size: Double) {
-                let ls = MGAnnotationLayout.lines(s)
-                guard ls.count > 1 else { return text(s, in: box, size: size) }
-                let fs = ls.map { MGSolidOverlay.fit($0, width: Double(box.width) - 12, fontSize: size).size }.min() ?? size
-                let row = max(0, box.height - 8) / CGFloat(ls.count)
-                for (i, l) in ls.enumerated() {
-                    text(l, in: CGRect(x: box.minX, y: box.minY + 4 + CGFloat(i) * row, width: box.width, height: row), size: fs)
-                }
-            }
-            for p in frame.placement {
-                guard let s = MGSolidOverlay.Shape(p, w, h) else { continue }
-                let tierColor = MGSolidOverlay.chip(MGSolidOverlay.tier(document, p.id))
-                if look.modernOverlay {
-                    let casing = color(look.casing, look.casing.count > 3 ? look.casing[3] : 0.55)
-                    let cf = CGFloat(f), leader = CGFloat(m.leader), casingWidth = CGFloat(m.casing)
-                    if s.callout == nil, let a = s.anchor, let e = s.leaderEnd {
-                        var line = Path(); line.move(to: a); line.addLine(to: e)
-                        let dash: [CGFloat] = s.occluded == true ? [0.35 * cf, 0.25 * cf] : []
-                        ctx.stroke(line, with: .color(casing), style: StrokeStyle(lineWidth: casingWidth, lineCap: .round))
-                        ctx.stroke(line, with: .color(color(ink, 0.95)), style: StrokeStyle(lineWidth: leader, lineCap: .round, dash: dash))
-                        if s.kind == "label" {
-                            let d = CGFloat(m.dot), ring = (casingWidth - leader) / 2
-                            let outer = CGRect(x: a.x - d - ring, y: a.y - d - ring, width: 2 * (d + ring), height: 2 * (d + ring))
-                            ctx.fill(Path(ellipseIn: outer), with: .color(casing))
-                            let dot = CGRect(x: a.x - d, y: a.y - d, width: 2 * d, height: 2 * d)
-                            if s.occluded == true { ctx.stroke(Path(ellipseIn: dot.insetBy(dx: 1, dy: 1)), with: .color(color(ink)), lineWidth: leader * 1.3) }
-                            else { ctx.fill(Path(ellipseIn: dot), with: .color(color(ink))) }
-                        }
-                    }
-                    if let n = s.callout, let a = s.anchor {
-                        let d = CGFloat(m.disc)
-                        let r = CGRect(x: a.x - d, y: a.y - d, width: 2 * d, height: 2 * d)
-                        ctx.fill(Path(ellipseIn: r), with: .color(color(fill, min(1, fill[3] + 0.08))))
-                        ctx.stroke(Path(ellipseIn: r), with: .color(color(tierColor)), lineWidth: max(1.5, 0.1 * cf))
-                        text("\(n + 1)", in: r.insetBy(dx: -6, dy: 0), size: 0.7 * f)
-                    }
-                    let radius = min(CGFloat(m.radius), s.box.height / 2, s.box.width / 2)
-                    let box = Path(roundedRect: s.box, cornerRadius: radius)
-                    ctx.fill(box, with: .color(color(fill, fill[3])))
-                    ctx.stroke(box, with: .color(color(ink, 0.16)), lineWidth: CGFloat(m.hairline))
-                    let bar = CGRect(x: s.box.minX + CGFloat(m.barInset), y: s.box.minY + 0.22 * cf, width: CGFloat(m.barWidth),
-                                     height: max(0, s.box.height - 0.44 * cf))
-                    ctx.fill(Path(roundedRect: bar, cornerRadius: min(bar.width, bar.height) / 2), with: .color(color(tierColor)))
-                    block(s.text, in: s.box, size: f)
-                    continue
-                }
-                if s.callout == nil, let a = s.anchor, let e = s.leaderEnd {
-                    var line = Path(); line.move(to: a); line.addLine(to: e)
-                    ctx.stroke(line, with: .color(color(ink, 0.8)),
-                               style: StrokeStyle(lineWidth: 1.2, dash: s.occluded == true ? [4, 3] : []))
-                    if s.kind == "label" {
-                        let dot = Path(ellipseIn: CGRect(x: a.x - 4, y: a.y - 4, width: 8, height: 8))
-                        if s.occluded == true { ctx.stroke(dot, with: .color(color(ink)), lineWidth: 1.5) }
-                        else { ctx.fill(dot, with: .color(color(ink))) }
-                    }
-                }
-                if let n = s.callout, let a = s.anchor {
-                    let r = CGRect(x: a.x - 9, y: a.y - 9, width: 18, height: 18)
-                    ctx.fill(Path(ellipseIn: r), with: .color(color(fill, fill[3])))
-                    ctx.stroke(Path(ellipseIn: r), with: .color(color(tierColor)), lineWidth: 1.5)
-                    text("\(n + 1)", in: r.insetBy(dx: -6, dy: 0), size: 0.7 * f)
-                }
-                let box = Path(roundedRect: s.box, cornerRadius: 4)
-                ctx.fill(box, with: .color(color(fill, fill[3])))
-                ctx.stroke(box, with: .color(color(tierColor, 0.9)), lineWidth: 1)
-                ctx.fill(Path(CGRect(x: s.box.minX + 1, y: s.box.minY + 3, width: 3, height: max(0, s.box.height - 6))), with: .color(color(tierColor)))
-                block(s.text, in: s.box, size: f)
-            }
-            if legend {
-                let l = document.legend
-                let lines = [l.text] + l.notes
-                let rect = MGAnnotationLayout.legendRect(width: w, height: h)
-                let rowH = rect.height / Double(max(lines.count, 2))
-                for (i, s) in lines.enumerated() {
-                    let r = CGRect(x: rect.x, y: rect.y + 6 + Double(i) * rowH, width: rect.width - 6, height: rowH)
-                    text(s, in: r, size: min(0.8 * f, rowH * 0.75), alignRight: true)
-                }
+        Canvas { ctx, size in paint(&ctx, size) }
+            .allowsHitTesting(false)
+    }
+
+    // The drawing of `body`, in steps (the type checker times a view body with its closures as one body). The steps run
+    // in the order the single closure ran them and draw the same commands.
+
+    /// The font size `f`, the ink and plate colours and the modern metrics of one canvas.
+    private struct Paint { let f: Double; let ink: [Double]; let fill: [Double]; let m: MGSolidOverlay.Metrics }
+
+    private func paint(_ ctx: inout GraphicsContext, _ size: CGSize) {
+        let w: Double = Double(size.width), h: Double = Double(size.height)
+        guard w > 0, h > 0 else { return }
+        let f: Double = MGAnnotationLayout.fontSize(height: h)
+        let k = Paint(f: f, ink: look.ink, fill: look.plate, m: MGSolidOverlay.Metrics(f))
+        for p in frame.placement {
+            guard let s = MGSolidOverlay.Shape(p, w, h) else { continue }
+            let tierColor: [Double] = MGSolidOverlay.chip(MGSolidOverlay.tier(document, p.id))
+            if look.modernOverlay {
+                paintModern(&ctx, s, tierColor, k)
+            } else {
+                paintClassic(&ctx, s, tierColor, k)
             }
         }
-        .allowsHitTesting(false)
+        if legend { paintLegend(&ctx, w, h, k) }
+    }
+
+    private func color(_ c: [Double], _ a: Double = 1) -> Color { Color(.sRGB, red: c[0], green: c[1], blue: c[2], opacity: a) }
+
+    /// Draws text inside a box: starts from the CoreText fit, then shrinks until the resolved text fits.
+    private func text(_ ctx: inout GraphicsContext, _ k: Paint, _ s: String, in box: CGRect, size: Double, alignRight: Bool = false) {
+        let room: Double = Double(box.width) - 12
+        var fs: Double = MGSolidOverlay.fit(s, width: room, fontSize: size).size
+        var resolved: GraphicsContext.ResolvedText = resolve(&ctx, k, s, fs)
+        var measured: Double = Double(resolved.measure(in: CGSize(width: 10_000, height: 1_000)).width)
+        while measured > room, fs > MGSolidOverlay.minimumFont {
+            fs = max(MGSolidOverlay.minimumFont, fs * 0.95)
+            resolved = resolve(&ctx, k, s, fs)
+            measured = Double(resolved.measure(in: CGSize(width: 10_000, height: 1_000)).width)
+        }
+        let x: CGFloat = alignRight ? box.maxX - 6 : box.minX + 6
+        let anchor: UnitPoint = alignRight ? .trailing : .leading
+        ctx.draw(resolved, at: CGPoint(x: x, y: box.midY), anchor: anchor)
+    }
+
+    /// `s` at font size `fs` in the ink colour, resolved in the canvas's environment.
+    private func resolve(_ ctx: inout GraphicsContext, _ k: Paint, _ s: String, _ fs: Double) -> GraphicsContext.ResolvedText {
+        let styled: Text = Text(s).font(.system(size: CGFloat(fs))).foregroundColor(color(k.ink, 0.96))
+        return ctx.resolve(styled)
+    }
+
+    /// A placement's text on its lines (`MGAnnotationLayout.lines`), one row each, at the size that fits them.
+    private func block(_ ctx: inout GraphicsContext, _ k: Paint, _ s: String, in box: CGRect, size: Double) {
+        let ls: [String] = MGAnnotationLayout.lines(s)
+        guard ls.count > 1 else { return text(&ctx, k, s, in: box, size: size) }
+        let fs: Double = ls.map { (l: String) -> Double in MGSolidOverlay.fit(l, width: Double(box.width) - 12, fontSize: size).size }.min() ?? size
+        let row: CGFloat = max(0, box.height - 8) / CGFloat(ls.count)
+        for (i, l) in ls.enumerated() {
+            let top: CGFloat = box.minY + 4 + CGFloat(i) * row
+            text(&ctx, k, l, in: CGRect(x: box.minX, y: top, width: box.width, height: row), size: fs)
+        }
+    }
+
+    private func paintModern(_ ctx: inout GraphicsContext, _ s: MGSolidOverlay.Shape, _ tierColor: [Double], _ k: Paint) {
+        let alpha: Double = look.casing.count > 3 ? look.casing[3] : 0.55
+        let casing: Color = color(look.casing, alpha)
+        if s.callout == nil, let a = s.anchor, let e = s.leaderEnd { paintModernLeader(&ctx, s, a, e, casing, k) }
+        if let n = s.callout, let a = s.anchor { paintModernCallout(&ctx, n, a, tierColor, k) }
+        paintModernPlate(&ctx, s, tierColor, k)
+    }
+
+    private func paintModernLeader(_ ctx: inout GraphicsContext, _ s: MGSolidOverlay.Shape, _ a: CGPoint, _ e: CGPoint, _ casing: Color, _ k: Paint) {
+        let cf: CGFloat = CGFloat(k.f), leader: CGFloat = CGFloat(k.m.leader), casingWidth: CGFloat = CGFloat(k.m.casing)
+        var line = Path(); line.move(to: a); line.addLine(to: e)
+        let dash: [CGFloat] = s.occluded == true ? [0.35 * cf, 0.25 * cf] : []
+        ctx.stroke(line, with: .color(casing), style: StrokeStyle(lineWidth: casingWidth, lineCap: .round))
+        ctx.stroke(line, with: .color(color(k.ink, 0.95)), style: StrokeStyle(lineWidth: leader, lineCap: .round, dash: dash))
+        guard s.kind == "label" else { return }
+        let d: CGFloat = CGFloat(k.m.dot), ring: CGFloat = (casingWidth - leader) / 2
+        let left: CGFloat = a.x - d - ring, top: CGFloat = a.y - d - ring, side: CGFloat = 2 * (d + ring)
+        let outer = CGRect(x: left, y: top, width: side, height: side)
+        ctx.fill(Path(ellipseIn: outer), with: .color(casing))
+        let dot = CGRect(x: a.x - d, y: a.y - d, width: 2 * d, height: 2 * d)
+        if s.occluded == true {
+            ctx.stroke(Path(ellipseIn: dot.insetBy(dx: 1, dy: 1)), with: .color(color(k.ink)), lineWidth: leader * 1.3)
+        } else {
+            ctx.fill(Path(ellipseIn: dot), with: .color(color(k.ink)))
+        }
+    }
+
+    private func paintModernCallout(_ ctx: inout GraphicsContext, _ n: Int, _ a: CGPoint, _ tierColor: [Double], _ k: Paint) {
+        let cf: CGFloat = CGFloat(k.f)
+        let d: CGFloat = CGFloat(k.m.disc)
+        let r = CGRect(x: a.x - d, y: a.y - d, width: 2 * d, height: 2 * d)
+        let discAlpha: Double = min(1, k.fill[3] + 0.08)
+        ctx.fill(Path(ellipseIn: r), with: .color(color(k.fill, discAlpha)))
+        ctx.stroke(Path(ellipseIn: r), with: .color(color(tierColor)), lineWidth: max(1.5, 0.1 * cf))
+        text(&ctx, k, "\(n + 1)", in: r.insetBy(dx: -6, dy: 0), size: 0.7 * k.f)
+    }
+
+    private func paintModernPlate(_ ctx: inout GraphicsContext, _ s: MGSolidOverlay.Shape, _ tierColor: [Double], _ k: Paint) {
+        let cf: CGFloat = CGFloat(k.f)
+        let radius: CGFloat = min(CGFloat(k.m.radius), s.box.height / 2, s.box.width / 2)
+        let box = Path(roundedRect: s.box, cornerRadius: radius)
+        ctx.fill(box, with: .color(color(k.fill, k.fill[3])))
+        ctx.stroke(box, with: .color(color(k.ink, 0.16)), lineWidth: CGFloat(k.m.hairline))
+        let barTop: CGFloat = s.box.minY + 0.22 * cf
+        let barHeight: CGFloat = max(0, s.box.height - 0.44 * cf)
+        let bar = CGRect(x: s.box.minX + CGFloat(k.m.barInset), y: barTop, width: CGFloat(k.m.barWidth), height: barHeight)
+        let barRadius: CGFloat = min(bar.width, bar.height) / 2
+        ctx.fill(Path(roundedRect: bar, cornerRadius: barRadius), with: .color(color(tierColor)))
+        block(&ctx, k, s.text, in: s.box, size: k.f)
+    }
+
+    private func paintClassic(_ ctx: inout GraphicsContext, _ s: MGSolidOverlay.Shape, _ tierColor: [Double], _ k: Paint) {
+        if s.callout == nil, let a = s.anchor, let e = s.leaderEnd {
+            var line = Path(); line.move(to: a); line.addLine(to: e)
+            let dash: [CGFloat] = s.occluded == true ? [4, 3] : []
+            ctx.stroke(line, with: .color(color(k.ink, 0.8)), style: StrokeStyle(lineWidth: 1.2, dash: dash))
+            if s.kind == "label" {
+                let dot = Path(ellipseIn: CGRect(x: a.x - 4, y: a.y - 4, width: 8, height: 8))
+                if s.occluded == true { ctx.stroke(dot, with: .color(color(k.ink)), lineWidth: 1.5) }
+                else { ctx.fill(dot, with: .color(color(k.ink))) }
+            }
+        }
+        if let n = s.callout, let a = s.anchor {
+            let r = CGRect(x: a.x - 9, y: a.y - 9, width: 18, height: 18)
+            ctx.fill(Path(ellipseIn: r), with: .color(color(k.fill, k.fill[3])))
+            ctx.stroke(Path(ellipseIn: r), with: .color(color(tierColor)), lineWidth: 1.5)
+            text(&ctx, k, "\(n + 1)", in: r.insetBy(dx: -6, dy: 0), size: 0.7 * k.f)
+        }
+        let box = Path(roundedRect: s.box, cornerRadius: 4)
+        ctx.fill(box, with: .color(color(k.fill, k.fill[3])))
+        ctx.stroke(box, with: .color(color(tierColor, 0.9)), lineWidth: 1)
+        let chipHeight: CGFloat = max(0, s.box.height - 6)
+        ctx.fill(Path(CGRect(x: s.box.minX + 1, y: s.box.minY + 3, width: 3, height: chipHeight)), with: .color(color(tierColor)))
+        block(&ctx, k, s.text, in: s.box, size: k.f)
+    }
+
+    private func paintLegend(_ ctx: inout GraphicsContext, _ w: Double, _ h: Double, _ k: Paint) {
+        let l = document.legend
+        let lines: [String] = [l.text] + l.notes
+        let rect = MGAnnotationLayout.legendRect(width: w, height: h)
+        let rowH: Double = rect.height / Double(max(lines.count, 2))
+        for (i, s) in lines.enumerated() {
+            let top: Double = rect.y + 6 + Double(i) * rowH
+            let r = CGRect(x: rect.x, y: top, width: rect.width - 6, height: rowH)
+            let size: Double = min(0.8 * k.f, rowH * 0.75)
+            text(&ctx, k, s, in: r, size: size, alignRight: true)
+        }
     }
 }

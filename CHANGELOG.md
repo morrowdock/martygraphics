@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Changed
+- Faster type-checking in the Solid engine; no behaviour change. The hosted guard had reported five functions at
+  204–229 ms: the anchor suggestion search (`suggestion`), the overlay view's `body` (`MGSolidOverlayView`), the part
+  shape check (`MGSolidParser.shape`) and the `repair` lines of anchor issues and small units. Each is now split into
+  short typed steps that run the same checks in the same order, with the same arithmetic, reason codes and drawing.
 - Faster type-checking; no behaviour change. The board card's `body` (`MGSceneHost`) is split into typed steps (stack,
   frame, lifecycle, change hooks, loop task) that apply the same modifiers in the same order. The hosted guard had
   reported it at 207–284 ms, close to the 300 ms failure limit.

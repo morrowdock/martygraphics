@@ -398,14 +398,13 @@ extension MGSolidDocument {
             guard let c = chunks(key, mesh) else { return (nil, false) }
             return c.firstHit(a, b, after: 1e-9, before: before, budget: &budget)
         }
-        func rounded(_ v: MGVec3) -> MGVec3 { MGVec3((v.x * 1000).rounded() / 1000, (v.y * 1000).rounded() / 1000, (v.z * 1000).rounded() / 1000) }
         // Only a point the anchor syntax can write is a candidate: every offset coordinate within ±4000 mm.
         var far: [MGVec3] = []
         // Anchors that gave another annotation an issue, and the points near them, are not used again.
         let keepOff = max(1, 0.1 * part.mesh.bounds.size.length)
         func excluded(_ v: MGVec3) -> Bool { excluding.contains { ($0 - v).length < keepOff } }
         func add(_ v: MGVec3, onCut: Bool) {
-            let r = rounded(v)
+            let r: MGVec3 = Self.anchorRounded(v)
             guard [r.x, r.y, r.z].allSatisfy(\.isFinite), !excluded(r) else { return }
             guard [r.x, r.y, r.z].allSatisfy({ MGSolidLimits.coordinate.contains($0) }) else { if far.count < 64 { far.append(r) }; return }
             guard seen.insert([r.x, r.y, r.z]).inserted else { return }
@@ -416,35 +415,10 @@ extension MGSolidDocument {
         // The sample points of one mesh (in the part's frame): nearest points of the `near` triangles nearest to the
         // authored anchor, `spread` centroids spread evenly over the triangles, `caps` cap centroids, the box centre.
         func samples(_ mesh: MGMesh, cut: MGSectionCut?, near nearCount: Int, spread spreadCount: Int, caps capCount: Int) -> [(point: MGVec3, cap: Bool)]? {
-            let n = mesh.triangleCount, pos = mesh.positions
+            let n: Int = mesh.triangleCount
             guard n > 0 else { return [] }
             guard spend(n) else { return nil }
-            var near: [(d: Double, i: Int, q: MGVec3)] = []
-            near.reserveCapacity(n)
-            for i in 0..<n {
-                let (i0, i1, i2) = mesh.triangle(i)
-                guard i0 < pos.count, i1 < pos.count, i2 < pos.count else { continue }
-                let q = mgClosestOnTriangle(authored, pos[i0], pos[i1], pos[i2])
-                let d = (q - authored).length
-                guard d.isFinite else { continue }
-                near.append((d, i, q))
-            }
-            near.sort { $0.d != $1.d ? $0.d < $1.d : $0.i < $1.i }
-            var out: [(MGVec3, Bool)] = near.prefix(nearCount).map { ($0.q, false) }
-            func centroid(_ i: Int) -> MGVec3? {
-                let (i0, i1, i2) = mesh.triangle(i)
-                guard i0 < pos.count, i1 < pos.count, i2 < pos.count else { return nil }
-                return (pos[i0] + pos[i1] + pos[i2]) * (1.0 / 3)
-            }
-            let spread = min(n, spreadCount)
-            for k in 0..<spread { if let c = centroid(k * n / spread) { out.append((c, false)) } }
-            if let cut, cut.capTriangleCount > 0 {
-                let first = max(0, min(cut.capFirstTriangle, n)), count = max(0, min(cut.capTriangleCount, n - first))
-                let m = min(count, capCount)
-                for k in 0..<m { if let c = centroid(first + k * count / m) { out.append((c, true)) } }
-            }
-            out.append((mesh.bounds.center, false))
-            return out
+            return Self.anchorSamples(mesh, cut: cut, around: authored, near: nearCount, spread: spreadCount, caps: capCount)
         }
         /// Adds the candidates of every view that shows the annotation; false when the budget ran out.
         func generate(near: Int, spread: Int, caps: Int, grid g: Int) -> Bool {
@@ -452,10 +426,7 @@ extension MGSolidDocument {
                 // An annotation no view shows: only the off-part rule applies; take points of its own mesh, moved inward.
                 guard let s = samples(part.mesh, cut: nil, near: near, spread: spread, caps: 0) else { return false }
                 let c = part.mesh.bounds.center
-                for q in s {
-                    let d = c - q.point, l = d.length
-                    add(l > R.inset ? q.point + d * (R.inset / l) : q.point, onCut: false)
-                }
+                for q in s { add(Self.anchorInward(q.point, toward: c), onCut: false) }
                 return true
             }
             for k in mine {
@@ -466,51 +437,37 @@ extension MGSolidDocument {
                 let t = rule.pose.world[partID] ?? .identity
                 let eyeL = t.inverse.apply(rule.eye)
                 func cast(_ far: MGVec3) -> Bool {
-                    let r = hit("\(k)", mesh, eyeL, far, before: 1)
+                    let r: (t: Double?, ok: Bool) = hit("\(k)", mesh, eyeL, far, before: 1)
                     guard r.ok else { return false }
                     guard let t = r.t else { return true }
-                    let h = eyeL + (far - eyeL) * t + (far - eyeL).normalized * R.inset
-                    add(h, onCut: pv.cut.map { abs($0.plane.distance(h)) <= R.inset + 0.01 } ?? false)
+                    let h: MGVec3 = Self.anchorHitPoint(eyeL, far, t)
+                    let onCut: Bool = pv.cut.map { (cut: MGSectionCut) -> Bool in Self.anchorNearCut(cut, h) } ?? false
+                    add(h, onCut: onCut)
                     return true
                 }
                 // A grid of rays across the part as the camera sees it: it finds slivers that object-space samples miss.
-                let c = mesh.bounds.center, toC = c - eyeL, dl = toC.length
-                if g > 0, dl > 1e-9, dl.isFinite {
-                    let fwd = toC * (1 / dl)
-                    var right = fwd.cross(t.inverse.applyVector(MGVec3(0, 0, 1)))
-                    if right.length < 1e-6 { right = fwd.cross(t.inverse.applyVector(MGVec3(1, 0, 0))) }
-                    right = right.normalized
-                    let up = right.cross(fwd), ext = mesh.bounds.size.length / 2
-                    for i in 0..<g {
-                        for j in 0..<g {
-                            let u = -1 + (2 * Double(i) + 1) / Double(g), w = -1 + (2 * Double(j) + 1) / Double(g)
-                            let dir = c + right * (u * ext) + up * (w * ext) - eyeL, along = dir.dot(fwd)
-                            guard along > 1e-9 else { continue }
-                            guard cast(eyeL + dir * ((dl + ext + 1) / along)) else { return false }
-                        }
-                    }
+                for target in Self.anchorGridTargets(mesh, eye: eyeL, placement: t, grid: g) {
+                    guard cast(target) else { return false }
                 }
                 guard let s = samples(mesh, cut: pv.cut, near: near, spread: spread, caps: caps) else { return false }
                 for q in s {
-                    let dir = q.point - eyeL
-                    let len = dir.length
+                    let dir: MGVec3 = q.point - eyeL
+                    let len: Double = dir.length
                     guard len > 1e-9, len.isFinite else { continue }
-                    guard cast(eyeL + dir * (1 + 1e-5) + dir * (1e-3 / len)) else { return false }
-                    if q.cap, let cut = pv.cut {
-                        let nrm = cut.plane.normal, l = nrm.length
-                        add(l > 0 ? q.point - nrm * (R.inset / l) : q.point, onCut: true)
-                    }
+                    guard cast(Self.anchorPastSample(eyeL, dir, len)) else { return false }
+                    if q.cap, let cut = pv.cut { add(Self.anchorUnderCut(q.point, cut), onCut: true) }
                 }
             }
             return true
         }
         let cutPreferred = mine.contains { rules[$0].v.view.part(partID).cut != nil }
         func ordered(_ list: ArraySlice<Candidate>) -> [Int] {
-            return list.indices.sorted { ia, ib in
-                let a = cands[ia], b = cands[ib]
+            return list.indices.sorted { (ia: Int, ib: Int) -> Bool in
+                let a: Candidate = cands[ia], b: Candidate = cands[ib]
                 if cutPreferred, a.onCut != b.onCut { return a.onCut }
-                let da = (a.local - authored).length, db = (b.local - authored).length
-                return da != db ? da < db : a.order < b.order
+                let da: Double = (a.local - authored).length, db: Double = (b.local - authored).length
+                if da != db { return da < db }
+                return a.order < b.order
             }
         }
         func point(_ c: Candidate) -> MGAnnotationPoint {
@@ -526,39 +483,24 @@ extension MGSolidDocument {
         // Per view, once: each blocking part's world box and inverse placement, and the parts the cut exception would
         // exempt (the containment test does not depend on the anchor; only the condition that the anchor lies in its cut
         // part's box on the kept side does).
-        struct Screen { let boxes: [MGBounds]; let inverses: [MGTransform]; let exempt: Set<String> }
-        var screens: [Int: Screen] = [:]
-        func screen(_ k: Int) -> Screen {
+        var screens: [Int: MGAnchorScreen] = [:]
+        func screen(_ k: Int) -> MGAnchorScreen {
             if let s = screens[k] { return s }
-            let rule = rules[k]
-            var exempt = Set<String>()
-            if rule.v.view.part(partID).cut != nil, let box = assembly.part(partID)?.mesh.bounds {
-                let ownInv = (rule.pose.world[partID] ?? .identity).inverse, g = rule.grow
-                for q in assembly.parts where q.id != partID && !q.mesh.bounds.isEmpty {
-                    let tq = rule.pose.world[q.id] ?? .identity
-                    if q.mesh.bounds.corners.allSatisfy({ c in
-                        let l = ownInv.apply(tq.apply(c))
-                        return l.x >= box.min.x - g && l.x <= box.max.x + g && l.y >= box.min.y - g && l.y <= box.max.y + g
-                            && l.z >= box.min.z - g && l.z <= box.max.z + g
-                    }) { exempt.insert(q.id) }
-                }
-            }
-            let s = Screen(boxes: rule.solids.map { MGSolidFrames.worldBounds($0.mesh.bounds, $0.world) }, inverses: rule.solids.map { $0.world.inverse },
-                           exempt: exempt)
+            let s: MGAnchorScreen = anchorScreen(rules[k], partID: partID)
             screens[k] = s
             return s
         }
         func screened(_ ci: Int, _ k: Int) -> String? {
             let rule = rules[k]
             guard let ownPart = assembly.part(partID) else { return nil }
-            let q = point(cands[ci]), x = q.world(rule.pose)
+            let q: MGAnnotationPoint = point(cands[ci]), x: MGVec3 = q.world(rule.pose)
             // Only an occlusion is screened: a hidden, ghosted or off-screen candidate goes to the full rule.
             let pv = rule.v.view.part(partID)
             guard !pv.hidden, pv.opacity >= MGSolidView.clamp(opacity: ownPart.opacity) - 1e-9,
-                  let sp = rule.proj.project(rule.v.stage.apply(x)), sp.x >= 0, sp.x <= rule.v.width, sp.y >= 0, sp.y <= rule.v.height else { return nil }
-            let eye = rule.eye, d = x - eye, len = d.length
+                  Self.anchorOnScreen(rule, x) else { return nil }
+            let eye: MGVec3 = rule.eye, d: MGVec3 = x - eye, len: Double = d.length
             guard len > 1e-6, len.isFinite else { return nil }
-            let before = 1 - mgPrecision(.zero) / len
+            let before: Double = 1 - mgPrecision(.zero) / len
             let sc = screen(k)
             var exempt = Set<String>()
             if let cut = pv.cut {
@@ -606,7 +548,11 @@ extension MGSolidDocument {
                 tested += 1
                 let c = cands[ci], q = point(c)
                 var ok = true
-                for k in mine.sorted(by: { (fails[$0] ?? 0, -$0) > (fails[$1] ?? 0, -$1) }) {
+                let hardestFirst: [Int] = mine.sorted { (a: Int, b: Int) -> Bool in
+                    let fa: Int = fails[a] ?? 0, fb: Int = fails[b] ?? 0
+                    return (fa, -a) > (fb, -b)
+                }
+                for k in hardestFirst {
                     if let r = viewTest(ci, k) {
                         ok = false
                         fails[k, default: 0] += 1
@@ -674,6 +620,163 @@ extension MGSolidDocument {
         return none(cands.isEmpty ? .occluded : .noCommonPoint, cands.isEmpty ? mine.first : nil)
     }
 
+    // The steps of `suggestion` that use no search state, kept apart so each has short, typed expressions (the type
+    // checker times the search as one body). Each computes exactly what the search computed in place.
+
+    /// `v` rounded to 0.001 on each axis: the form the anchor syntax writes.
+    static func anchorRounded(_ v: MGVec3) -> MGVec3 {
+        let x: Double = (v.x * 1000).rounded() / 1000
+        let y: Double = (v.y * 1000).rounded() / 1000
+        let z: Double = (v.z * 1000).rounded() / 1000
+        return MGVec3(x, y, z)
+    }
+
+    /// A sample point of an annotation no view shows, moved `inset` toward its part's centre `c` (when farther than that).
+    static func anchorInward(_ q: MGVec3, toward c: MGVec3) -> MGVec3 {
+        let d: MGVec3 = c - q, l: Double = d.length
+        let inset: Double = MGAnnotationAnchorRules.inset
+        guard l > inset else { return q }
+        let step: MGVec3 = d * (inset / l)
+        return q + step
+    }
+
+    /// The first hit at `t` along `eye → far`, pushed `inset` further along the ray.
+    static func anchorHitPoint(_ eye: MGVec3, _ far: MGVec3, _ t: Double) -> MGVec3 {
+        let along: MGVec3 = (far - eye) * t
+        let push: MGVec3 = (far - eye).normalized * MGAnnotationAnchorRules.inset
+        let reached: MGVec3 = eye + along
+        return reached + push
+    }
+
+    /// Whether `h` lies on the cut face (within `inset` + 0.01 of the cut plane).
+    static func anchorNearCut(_ cut: MGSectionCut, _ h: MGVec3) -> Bool {
+        let gap: Double = abs(cut.plane.distance(h))
+        let limit: Double = MGAnnotationAnchorRules.inset + 0.01
+        return gap <= limit
+    }
+
+    /// The far end of the ray from the eye through a sample: just past it (`dir` from the eye, `len` its length).
+    static func anchorPastSample(_ eye: MGVec3, _ dir: MGVec3, _ len: Double) -> MGVec3 {
+        let grow: Double = 1 + 1e-5
+        let scaled: MGVec3 = dir * grow
+        let nudge: MGVec3 = dir * (1e-3 / len)
+        let past: MGVec3 = eye + scaled
+        return past + nudge
+    }
+
+    /// A cap sample moved `inset` under the cut face, against the plane normal (unchanged for a zero normal).
+    static func anchorUnderCut(_ q: MGVec3, _ cut: MGSectionCut) -> MGVec3 {
+        let nrm: MGVec3 = cut.plane.normal, l: Double = nrm.length
+        guard l > 0 else { return q }
+        let step: MGVec3 = nrm * (MGAnnotationAnchorRules.inset / l)
+        return q - step
+    }
+
+    /// The far ends of a `g` × `g` grid of rays across the part (mesh in the part's frame, `eye` in that frame, `t` the
+    /// part's placement), row by row, leaving out rays that do not point away from the eye. Empty for `g` ≤ 0 or an eye
+    /// at the mesh's centre.
+    static func anchorGridTargets(_ mesh: MGMesh, eye eyeL: MGVec3, placement t: MGTransform, grid g: Int) -> [MGVec3] {
+        let c: MGVec3 = mesh.bounds.center, toC: MGVec3 = c - eyeL, dl: Double = toC.length
+        guard g > 0, dl > 1e-9, dl.isFinite else { return [] }
+        let fwd: MGVec3 = toC * (1 / dl)
+        var right: MGVec3 = fwd.cross(t.inverse.applyVector(MGVec3(0, 0, 1)))
+        if right.length < 1e-6 { right = fwd.cross(t.inverse.applyVector(MGVec3(1, 0, 0))) }
+        right = right.normalized
+        let up: MGVec3 = right.cross(fwd), ext: Double = mesh.bounds.size.length / 2
+        let reach: Double = dl + ext + 1
+        var out: [MGVec3] = []
+        for i in 0..<g {
+            for j in 0..<g {
+                let u: Double = anchorGridCoordinate(i, g), w: Double = anchorGridCoordinate(j, g)
+                let across: MGVec3 = c + right * (u * ext)
+                let point: MGVec3 = across + up * (w * ext)
+                let dir: MGVec3 = point - eyeL, along: Double = dir.dot(fwd)
+                guard along > 1e-9 else { continue }
+                let end: MGVec3 = dir * (reach / along)
+                out.append(eyeL + end)
+            }
+        }
+        return out
+    }
+
+    /// Cell `i` of `g` across [-1, 1], at the cell's centre.
+    static func anchorGridCoordinate(_ i: Int, _ g: Int) -> Double {
+        let numerator: Double = 2 * Double(i) + 1
+        return -1 + numerator / Double(g)
+    }
+
+    /// The sample points of one mesh (in the part's frame): nearest points of the `near` triangles nearest to
+    /// `authored`, `spread` centroids spread evenly over the triangles, `caps` cap centroids, the box centre.
+    static func anchorSamples(_ mesh: MGMesh, cut: MGSectionCut?, around authored: MGVec3, near nearCount: Int, spread spreadCount: Int,
+                              caps capCount: Int) -> [(point: MGVec3, cap: Bool)] {
+        let n: Int = mesh.triangleCount, pos: [MGVec3] = mesh.positions
+        var near: [(d: Double, i: Int, q: MGVec3)] = []
+        near.reserveCapacity(n)
+        for i in 0..<n {
+            let (i0, i1, i2) = mesh.triangle(i)
+            guard i0 < pos.count, i1 < pos.count, i2 < pos.count else { continue }
+            let q: MGVec3 = mgClosestOnTriangle(authored, pos[i0], pos[i1], pos[i2])
+            let d: Double = (q - authored).length
+            guard d.isFinite else { continue }
+            near.append((d, i, q))
+        }
+        near.sort { (a: (d: Double, i: Int, q: MGVec3), b: (d: Double, i: Int, q: MGVec3)) -> Bool in
+            if a.d != b.d { return a.d < b.d }
+            return a.i < b.i
+        }
+        var out: [(MGVec3, Bool)] = near.prefix(nearCount).map { (e: (d: Double, i: Int, q: MGVec3)) -> (MGVec3, Bool) in (e.q, false) }
+        let spread: Int = min(n, spreadCount)
+        for k in 0..<spread { if let c = anchorCentroid(mesh, pos, k * n / spread) { out.append((c, false)) } }
+        if let cut, cut.capTriangleCount > 0 {
+            let first: Int = max(0, min(cut.capFirstTriangle, n)), count: Int = max(0, min(cut.capTriangleCount, n - first))
+            let m: Int = min(count, capCount)
+            for k in 0..<m { if let c = anchorCentroid(mesh, pos, first + k * count / m) { out.append((c, true)) } }
+        }
+        out.append((mesh.bounds.center, false))
+        return out
+    }
+
+    /// The centroid of triangle `i`, nil when an index is out of range.
+    static func anchorCentroid(_ mesh: MGMesh, _ pos: [MGVec3], _ i: Int) -> MGVec3? {
+        let (i0, i1, i2) = mesh.triangle(i)
+        guard i0 < pos.count, i1 < pos.count, i2 < pos.count else { return nil }
+        let sum: MGVec3 = pos[i0] + pos[i1] + pos[i2]
+        return sum * (1.0 / 3)
+    }
+
+    /// Whether world point `x` projects inside the view's frame.
+    static func anchorOnScreen(_ rule: MGAnchorViewRule, _ x: MGVec3) -> Bool {
+        guard let sp = rule.proj.project(rule.v.stage.apply(x)) else { return false }
+        return sp.x >= 0 && sp.x <= rule.v.width && sp.y >= 0 && sp.y <= rule.v.height
+    }
+
+    /// The screen of one view for the search: each blocking part's world box and inverse placement, and the parts the
+    /// cut exception would exempt (computed once per view; see `suggestion`).
+    func anchorScreen(_ rule: MGAnchorViewRule, partID: String) -> MGAnchorScreen {
+        var exempt = Set<String>()
+        if rule.v.view.part(partID).cut != nil, let box = assembly.part(partID)?.mesh.bounds {
+            let ownInv: MGTransform = (rule.pose.world[partID] ?? .identity).inverse, g: Double = rule.grow
+            for q in assembly.parts where q.id != partID && !q.mesh.bounds.isEmpty {
+                let tq: MGTransform = rule.pose.world[q.id] ?? .identity
+                let inside: Bool = q.mesh.bounds.corners.allSatisfy { (c: MGVec3) -> Bool in
+                    Self.anchorBoxHolds(box, ownInv.apply(tq.apply(c)), grow: g)
+                }
+                if inside { exempt.insert(q.id) }
+            }
+        }
+        let boxes: [MGBounds] = rule.solids.map { (s: MGAnchorViewRule.Solid) -> MGBounds in MGSolidFrames.worldBounds(s.mesh.bounds, s.world) }
+        let inverses: [MGTransform] = rule.solids.map { (s: MGAnchorViewRule.Solid) -> MGTransform in s.world.inverse }
+        return MGAnchorScreen(boxes: boxes, inverses: inverses, exempt: exempt)
+    }
+
+    /// Whether `l` lies in `box` grown by `g` on every side.
+    static func anchorBoxHolds(_ box: MGBounds, _ l: MGVec3, grow g: Double) -> Bool {
+        let inX: Bool = l.x >= box.min.x - g && l.x <= box.max.x + g
+        let inY: Bool = l.y >= box.min.y - g && l.y <= box.max.y + g
+        let inZ: Bool = l.z >= box.min.z - g && l.z <= box.max.z + g
+        return inX && inY && inZ
+    }
+
     /// The anchor source of `id` with `anchor` in place: the label's `at` or the pointer's `to`, in a copy of
     /// `source` (an assembly, or an explainer's solid object). Unchanged when `source` has no such annotation.
     static func replacingAnchors(_ source: MGJSON, _ anchors: [String: MGJSON]) -> MGJSON {
@@ -690,6 +793,10 @@ extension MGSolidDocument {
         return .object(o)
     }
 }
+
+/// The search's screen of one view (`MGSolidDocument.anchorScreen`): each blocking part's world box and inverse
+/// placement, and the parts the cut exception would exempt.
+struct MGAnchorScreen { let boxes: [MGBounds]; let inverses: [MGTransform]; let exempt: Set<String> }
 
 /// One full re-check of a document with suggested anchors applied (`MGSolidReport`, `MGExplainerReport`): the copy's
 /// anchor issues (off part and every framed view, with the copy's own framing), the annotations each framed view shows,

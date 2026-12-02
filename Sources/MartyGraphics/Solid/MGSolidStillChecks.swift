@@ -188,13 +188,32 @@ public struct MGSmallUnit: Equatable, Sendable {
 
     /// One exact line: the measure, the minimum and three repairs (a focused view, a larger size, a closer camera).
     public var repair: String {
-        let best = beat.map { "beat \($0 + 1)" } ?? step.map { "step \($0 + 1)" } ?? "the plain view"
-        let share = MGSmallUnitRules.minimumShare * 100
-        let prose = "Unit \(unit) covers at most \(pixels) px (\(best)) in the \(stills) still\(stills == 1 ? "" : "s") that show it, under "
-            + "the \(minimum) px minimum (\(MGSmallUnitRules.format(share)) % of a \(width) × \(height) frame). "
-        let focus = beat != nil ? "a beat whose \"view\" has \"focus\": \(MGExactRepair.list([unit]))" : "a step with \"focus\": \(MGExactRepair.list([unit]))"
-        let fragment = "Show it in \(focus), make it larger (its shape size, or its component's size in \"with\"), or bring the camera closer to it."
+        let best: String = smallBest
+        let share: Double = MGSmallUnitRules.minimumShare * 100
+        let plural: String = stills == 1 ? "" : "s"
+        let head: String = "Unit \(unit) covers at most \(pixels) px (\(best)) in the \(stills) still\(plural) that show it, under "
+        let shareText: String = MGSmallUnitRules.format(share)
+        let tail: String = "the \(minimum) px minimum (\(shareText) % of a \(width) × \(height) frame). "
+        let prose: String = head + tail
+        let focus: String = smallFocus
+        let fragment: String = "Show it in \(focus), make it larger (its shape size, or its component's size in \"with\"), or bring the camera closer to it."
         return MGExactRepair.line(prose: prose, fragment: fragment, fallback: "Show it in a step whose \"focus\" is the report's `unit`.")
+    }
+
+    // The parts of `repair`, in steps (the type checker times a getter as one body).
+
+    /// The best still: `beat n`, else `step n` (1-based), else `the plain view`.
+    private var smallBest: String {
+        if let b = beat { return "beat \(b + 1)" }
+        if let s = step { return "step \(s + 1)" }
+        return "the plain view"
+    }
+
+    /// The focused view the repair proposes: a beat's `view` or a step, focused on the unit.
+    private var smallFocus: String {
+        let list: String = MGExactRepair.list([unit])
+        if beat != nil { return "a beat whose \"view\" has \"focus\": \(list)" }
+        return "a step with \"focus\": \(list)"
     }
 
     /// `{"unit", "pixels", "minimum", "stills", "step", "beat", "repair"}` (1-based step and beat, null when absent).

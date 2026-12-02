@@ -325,7 +325,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphics/Solid/MGSolidMath.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/Solid/MGSolidModels.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/Solid/MGSolidNumericScalars.swift` | Foundation-only | Foundation | — | — |
-| `Sources/MartyGraphics/Solid/MGSolidOverlayView.swift` | SwiftUI | CoreGraphics, CoreText, Foundation, SwiftUI | — | CoreGraphics: `CGAffineTransform`, `CGColor`, `CGContext` +5; SwiftUI: `Canvas`, `Color`, `StrokeStyle` +1; CoreText: `CTFont`, `CTFontCreateUIFontForLanguage`, `CTFontCreateWithName` +7 |
+| `Sources/MartyGraphics/Solid/MGSolidOverlayView.swift` | SwiftUI | CoreGraphics, CoreText, Foundation, SwiftUI | — | CoreGraphics: `CGAffineTransform`, `CGColor`, `CGContext` +5; SwiftUI: `Canvas`, `Color`, `GraphicsContext` +2; CoreText: `CTFont`, `CTFontCreateUIFontForLanguage`, `CTFontCreateWithName` +7 |
 | `Sources/MartyGraphics/Solid/MGSolidParser.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/Solid/MGSolidPlate.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/Solid/MGSolidPoses.swift` | Foundation-only | Foundation | — | — |

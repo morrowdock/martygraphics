@@ -1352,150 +1352,238 @@ public enum MGSolidParser {
         guard let keys = shapeKeys[kind] else { throw MGSolidIssue("part.shape.unknown.\(token(kind))") }
         guard case .object(var f) = body else { throw MGSolidIssue("part.\(kind)") }
         let w = "part.\(kind)"
-        try closed(f, keys.required, keys.optional.union(["at", "rot"]), w)
-        let offset = try transform(f["at"], f["rot"], w)
+        let allowed: Set<String> = keys.optional.union(["at", "rot"])
+        try closed(f, keys.required, allowed, w)
+        let offset: MGTransform = try transform(f["at"], f["rot"], w)
         f.removeValue(forKey: "at"); f.removeValue(forKey: "rot")
-        let L = MGSolidLimits.length
+        var s = ShapeFields(f: f, w: w)
+        _ = try s.opt("z0", MGSolidLimits.coordinate)
+        _ = try s.opt("chamfer", 0...50)
+        try shapeFields(kind, &s)
+        return MGShapeSpec(kind: kind, fields: s.f, offset: offset)
+    }
+
+    // The per-kind checks of `shape`, one function each (the type checker times a function with its nested functions as
+    // one body). Each runs the same checks in the same order and throws the same issues as the single switch did.
+
+    /// One shape entry's fields (without `at` and `rot`) and its issue prefix `w` (`part.<kind>`), with the number reads
+    /// of `shape`: each issue is `<w>.<key>`.
+    struct ShapeFields {
+        var f: [String: MGJSON]
+        let w: String
+
         func n(_ k: String, _ range: ClosedRange<Double> = MGSolidLimits.length) throws -> Double {
-            try num(f[k], range, "\(w).\(k)")
+            try MGSolidParser.num(f[k], range, "\(w).\(k)")
         }
+
         func opt(_ k: String, _ range: ClosedRange<Double>) throws -> Double? { f[k] == nil ? nil : try n(k, range) }
+
         func integer(_ k: String, _ range: ClosedRange<Double>) throws -> Int {
-            let v = try n(k, range)
+            let v: Double = try n(k, range)
             guard v.rounded() == v else { throw MGSolidIssue("\(w).\(k)") }
             return Int(v)
         }
-        _ = try opt("z0", MGSolidLimits.coordinate)
-        _ = try opt("chamfer", 0...50)
+    }
+
+    static func shapeFields(_ kind: String, _ s: inout ShapeFields) throws {
         switch kind {
-        case "gear":
-            let z = try integer("teeth", MGSolidLimits.teeth)
-            let m = try n("module", MGSolidLimits.module)
-            let width = try n("width")
-            let pa = try opt("pressureAngle", 14.5...25) ?? 20, backlash = try opt("backlash", 0...0.3) ?? 0.06
-            let g = MGSpurGear(teeth: z, module: m, pressureAngle: pa * .pi / 180, backlash: backlash)
-            // The tooth needs a real tip land, and the sampled outline must stay star-shaped (no crossing flanks).
-            guard g.halfThicknessAngle(at: g.tipRadius) > 0.01 / Double(z) else { throw MGSolidIssue("\(w).tip") }
-            guard MGProfile.isPolarMonotonic(g.outline()) else { throw MGSolidIssue("\(w).profile") }
-            let bore = try opt("bore", 0...4000) ?? 0
-            guard bore < g.rootRadius - 0.5 * m else { throw MGSolidIssue("\(w).bore") }
-            var key: (width: Double, depth: Double)?
-            if let k = f["keyway"] {
-                guard case .array(let a) = k, a.count == 2 else { throw MGSolidIssue("\(w).keyway") }
-                let kw = try num(a[0], 0.1...1000, "\(w).keyway"), kd = try num(a[1], 0.1...1000, "\(w).keyway")
-                guard bore > 0, kw < bore, bore + kd < g.rootRadius - 0.3 * m else { throw MGSolidIssue("\(w).keyway") }
-                key = (kw, kd)
-            }
-            let profile = g.profile(bore: bore, keyway: key)
-            // The bore (with its keyway corners) must stay inside the root circle.
-            guard profileCapsSeparate(profile, inset: 0) else { throw MGSolidIssue(key == nil ? "\(w).bore" : "\(w).keyway") }
-            f["chamfer"] = .number(try capChamfer(profile, width: width, explicit: opt("chamfer", 0...50), fallback: 0.28 * m, w))
-        case "ringGear":
-            let z = try integer("teeth", MGSolidLimits.ringTeeth)
-            let m = try n("module", MGSolidLimits.module)
-            let width = try n("width")
-            let pa = try opt("pressureAngle", 14.5...25) ?? 20, backlash = try opt("backlash", 0...0.3) ?? 0.06
-            let outer = try n("outer")
-            let g = MGRingGear(teeth: z, module: m, outerRadius: outer, pressureAngle: pa * .pi / 180, backlash: backlash)
-            guard outer >= g.rootRadius + m else { throw MGSolidIssue("\(w).outer") }
-            guard g.tipRadius > g.baseRadius else { throw MGSolidIssue("\(w).teeth") }
-            // Ring teeth need a tip land at the bore, and tooth spaces must stay open at the root.
-            guard Double.pi / Double(z) - g.halfSpaceAngle(at: g.tipRadius) > 0.01 / Double(z) else { throw MGSolidIssue("\(w).tip") }
-            guard g.halfSpaceAngle(at: g.rootRadius) > 0.01 / Double(z), MGProfile.isPolarMonotonic(g.outline()) else { throw MGSolidIssue("\(w).profile") }
-            f["chamfer"] = .number(try capChamfer(g.profile(outerSegments: 240), width: width, explicit: opt("chamfer", 0...50),
-                                                 fallback: 0.28 * m, w))
-        case "shaft":
-            let r = try n("radius"), len = try n("length")
-            if let c = try opt("chamfer", 0...50) { guard c < min(r, len / 2) else { throw MGSolidIssue("\(w).chamfer") } }
-        case "tube":
-            let i = try n("inner"), o = try n("outer"), len = try n("length")
-            guard o > i else { throw MGSolidIssue("\(w).outer") }
-            if let c = try opt("chamfer", 0...50) { guard c < min((o - i) / 3, len / 2) else { throw MGSolidIssue("\(w).chamfer") } }
-        case "box":
-            let s = try vector(f["size"] ?? .null, "\(w).size")
-            guard [s.x, s.y, s.z].allSatisfy({ L.contains($0) }) else { throw MGSolidIssue("\(w).size") }
-            if let c = try opt("chamfer", 0...50) { guard c < min(s.x, s.y, s.z) / 2 else { throw MGSolidIssue("\(w).chamfer") } }
-        case "hex":
-            let a = try n("acrossFlats"), len = try n("length")
-            if let c = try opt("chamfer", 0...50) { guard c < min(a / 4, len / 2) else { throw MGSolidIssue("\(w).chamfer") } }
-        case "plate":
-            let r = try n("radius"), t = try n("thickness")
-            let ch = try opt("chamfer", 0...50) ?? 0
-            guard ch < min(r / 4, t / 2) else { throw MGSolidIssue("\(w).chamfer") }
-            if let h = f["holes"] {
-                guard case .array(let list) = h else { throw MGSolidIssue("\(w).holes") }
-                if let l = countDetail("plate.holes", list.count, 0...MGSolidLimits.plateHoles, unit: "holes") { throw MGSolidIssue("\(w).holes", limit: l) }
-                var circles: [(MGVec2, Double)] = []
-                for e in list {
-                    guard case .array(let v) = e, v.count == 3 else { throw MGSolidIssue("\(w).holes") }
-                    let x = try num(v[0], MGSolidLimits.coordinate, "\(w).holes"), y = try num(v[1], MGSolidLimits.coordinate, "\(w).holes")
-                    let hr = try num(v[2], L, "\(w).holes")
-                    let c = MGVec2(x, y)
-                    // Chamfers grow holes and shrink the rim, so keep a wall of at least 0.5 mm after both.
-                    guard c.length + hr + 2 * ch + 0.5 < r else { throw MGSolidIssue("\(w).holes.outside") }
-                    guard !circles.contains(where: { ($0.0 - c).length < $0.1 + hr + 2 * ch + 0.5 }) else { throw MGSolidIssue("\(w).holes.overlap") }
-                    circles.append((c, hr))
-                }
-            }
-        case "carrier":
-            _ = try integer("arms", 1...8)
-            let r = try n("radius"), hub = try n("hub"), boss = try n("boss"), aw = try n("armWidth"), t = try n("thickness")
-            _ = try opt("blend", 0.1...1000)
-            guard aw / 2 < boss, hub < r + boss else { throw MGSolidIssue("\(w).armWidth") }
-            if let c = try opt("chamfer", 0...50) { guard c < min(t / 2, aw / 4) else { throw MGSolidIssue("\(w).chamfer") } }
-        case "extrudedProfile":
-            let outer = try pointList(f["points"], 3, "\(w).points")
-            let depth = try n("depth")
-            var holes: [[MGVec2]] = []
-            if let h = f["holes"] {
-                guard case .array(let list) = h else { throw MGSolidIssue("\(w).holes") }
-                if let l = countDetail("extrudedProfile.holes", list.count, 0...MGSolidLimits.profileHoles, unit: "holes") {
-                    throw MGSolidIssue("\(w).holes", limit: l)
-                }
-                holes = try list.map { try pointList($0, 3, "\(w).holes") }
-            }
-            guard abs(MGProfile.signedArea(outer)) > 1e-6, !selfIntersects(outer) else { throw MGSolidIssue("\(w).points") }
-            for h in holes {
-                guard abs(MGProfile.signedArea(h)) > 1e-6, !selfIntersects(h), h.allSatisfy({ inside($0, outer) }),
-                      !loopsCross(h, outer) else { throw MGSolidIssue("\(w).holes") }
-            }
-            for i in holes.indices { for j in holes.indices where j > i {
-                guard !loopsCross(holes[i], holes[j]), !inside(holes[i][0], holes[j]), !inside(holes[j][0], holes[i]) else { throw MGSolidIssue("\(w).holes.overlap") }
-            } }
-            if let c = try opt("chamfer", 0...50), c > 0 {
-                guard c < depth / 2 else { throw MGSolidIssue("\(w).chamfer") }
-                // The chamfered caps use inset loops; they must stay simple and separate too.
-                let p = MGProfile(outer: outer, holes: holes)
-                let io = MGProfile.inset(p.outer, by: c), ih = p.holes.map { MGProfile.inset($0, by: c) }
-                guard !selfIntersects(io), MGProfile.signedArea(io) > 0 else { throw MGSolidIssue("\(w).chamfer") }
-                for h in ih { guard !selfIntersects(h), !loopsCross(h, io), inside(h[0], io) else { throw MGSolidIssue("\(w).chamfer") } }
-            }
-        case "revolvedProfile":
-            let pts = try pointList(f["points"], 2, "\(w).points")
-            guard pts.allSatisfy({ $0.x >= 0 }) else { throw MGSolidIssue("\(w).points.radius") }
-            var closedLoop = false
-            if let c = f["closed"] { guard case .bool(let b) = c else { throw MGSolidIssue("\(w).closed") }; closedLoop = b }
-            try MGSolidTurbo.validateSweep(f)
-            if closedLoop {
-                guard pts.count >= 3, pts.allSatisfy({ $0.x > 1e-6 }), abs(MGProfile.signedArea(pts)) > 1e-6, !selfIntersects(pts) else { throw MGSolidIssue("\(w).points") }
-            } else {
-                guard pts.count >= 3, pts.first!.x == 0, pts.last!.x == 0 else { throw MGSolidIssue("\(w).axis") }
-                guard pts.dropFirst().dropLast().allSatisfy({ $0.x > 1e-6 }), abs(MGProfile.signedArea(pts)) > 1e-6, !selfIntersects(pts) else { throw MGSolidIssue("\(w).points") }
-            }
-        case "blade":
-            _ = try n("span"); let chord = try n("chord")
-            _ = try opt("thickness", 0.02...0.4); _ = try opt("root", 0...4000)
-            // Section angle pitch + twist × t, so the tip angle stays below 85 degrees as for blade rows.
-            let twist = try opt("twist", -80...80) ?? 0, pitch = try opt("pitch", -80...80) ?? 0
-            guard abs(pitch + twist) <= 85 else { throw MGSolidIssue("\(w).twist") }
-            _ = try opt("tipChord", 0.05...4000)
-            _ = try opt("camber", 0...0.09); _ = try opt("camberPosition", 0.1...0.9)
-            _ = chord
-        case "bladeRow":
-            try MGSolidTurbo.validateBladeRow(f)
+        case "gear": try shapeGear(&s)
+        case "ringGear": try shapeRingGear(&s)
+        case "shaft": try shapeShaft(s)
+        case "tube": try shapeTube(s)
+        case "box": try shapeBox(s)
+        case "hex": try shapeHex(s)
+        case "plate": try shapePlate(s)
+        case "carrier": try shapeCarrier(s)
+        case "extrudedProfile": try shapeExtrudedProfile(s)
+        case "revolvedProfile": try shapeRevolvedProfile(s)
+        case "blade": try shapeBlade(s)
+        case "bladeRow": try MGSolidTurbo.validateBladeRow(s.f)
         default: break
         }
-        return MGShapeSpec(kind: kind, fields: f, offset: offset)
+    }
+
+    static func shapeGear(_ s: inout ShapeFields) throws {
+        let w: String = s.w
+        let z: Int = try s.integer("teeth", MGSolidLimits.teeth)
+        let m: Double = try s.n("module", MGSolidLimits.module)
+        let width: Double = try s.n("width")
+        let pa: Double = try s.opt("pressureAngle", 14.5...25) ?? 20, backlash: Double = try s.opt("backlash", 0...0.3) ?? 0.06
+        let angle: Double = pa * .pi / 180
+        let g = MGSpurGear(teeth: z, module: m, pressureAngle: angle, backlash: backlash)
+        // The tooth needs a real tip land, and the sampled outline must stay star-shaped (no crossing flanks).
+        guard g.halfThicknessAngle(at: g.tipRadius) > 0.01 / Double(z) else { throw MGSolidIssue("\(w).tip") }
+        guard MGProfile.isPolarMonotonic(g.outline()) else { throw MGSolidIssue("\(w).profile") }
+        let bore: Double = try s.opt("bore", 0...4000) ?? 0
+        let boreLimit: Double = g.rootRadius - 0.5 * m
+        guard bore < boreLimit else { throw MGSolidIssue("\(w).bore") }
+        var key: (width: Double, depth: Double)?
+        if let k = s.f["keyway"] {
+            guard case .array(let a) = k, a.count == 2 else { throw MGSolidIssue("\(w).keyway") }
+            let kw: Double = try num(a[0], 0.1...1000, "\(w).keyway"), kd: Double = try num(a[1], 0.1...1000, "\(w).keyway")
+            guard bore > 0, kw < bore, bore + kd < g.rootRadius - 0.3 * m else { throw MGSolidIssue("\(w).keyway") }
+            key = (kw, kd)
+        }
+        let profile: MGProfile = g.profile(bore: bore, keyway: key)
+        // The bore (with its keyway corners) must stay inside the root circle.
+        guard profileCapsSeparate(profile, inset: 0) else { throw MGSolidIssue(key == nil ? "\(w).bore" : "\(w).keyway") }
+        let chamfer: Double = try capChamfer(profile, width: width, explicit: s.opt("chamfer", 0...50), fallback: 0.28 * m, w)
+        s.f["chamfer"] = .number(chamfer)
+    }
+
+    static func shapeRingGear(_ s: inout ShapeFields) throws {
+        let w: String = s.w
+        let z: Int = try s.integer("teeth", MGSolidLimits.ringTeeth)
+        let m: Double = try s.n("module", MGSolidLimits.module)
+        let width: Double = try s.n("width")
+        let pa: Double = try s.opt("pressureAngle", 14.5...25) ?? 20, backlash: Double = try s.opt("backlash", 0...0.3) ?? 0.06
+        let outer: Double = try s.n("outer")
+        let angle: Double = pa * .pi / 180
+        let g = MGRingGear(teeth: z, module: m, outerRadius: outer, pressureAngle: angle, backlash: backlash)
+        let outerLimit: Double = g.rootRadius + m
+        guard outer >= outerLimit else { throw MGSolidIssue("\(w).outer") }
+        guard g.tipRadius > g.baseRadius else { throw MGSolidIssue("\(w).teeth") }
+        // Ring teeth need a tip land at the bore, and tooth spaces must stay open at the root.
+        let tipLand: Double = Double.pi / Double(z) - g.halfSpaceAngle(at: g.tipRadius)
+        guard tipLand > 0.01 / Double(z) else { throw MGSolidIssue("\(w).tip") }
+        guard g.halfSpaceAngle(at: g.rootRadius) > 0.01 / Double(z), MGProfile.isPolarMonotonic(g.outline()) else { throw MGSolidIssue("\(w).profile") }
+        let profile: MGProfile = g.profile(outerSegments: 240)
+        let chamfer: Double = try capChamfer(profile, width: width, explicit: s.opt("chamfer", 0...50), fallback: 0.28 * m, w)
+        s.f["chamfer"] = .number(chamfer)
+    }
+
+    static func shapeShaft(_ s: ShapeFields) throws {
+        let r: Double = try s.n("radius"), len: Double = try s.n("length")
+        if let c = try s.opt("chamfer", 0...50) {
+            let limit: Double = min(r, len / 2)
+            guard c < limit else { throw MGSolidIssue("\(s.w).chamfer") }
+        }
+    }
+
+    static func shapeTube(_ s: ShapeFields) throws {
+        let i: Double = try s.n("inner"), o: Double = try s.n("outer"), len: Double = try s.n("length")
+        guard o > i else { throw MGSolidIssue("\(s.w).outer") }
+        if let c = try s.opt("chamfer", 0...50) {
+            let limit: Double = min((o - i) / 3, len / 2)
+            guard c < limit else { throw MGSolidIssue("\(s.w).chamfer") }
+        }
+    }
+
+    static func shapeBox(_ s: ShapeFields) throws {
+        let w: String = s.w
+        let size: MGVec3 = try vector(s.f["size"] ?? .null, "\(w).size")
+        let L: ClosedRange<Double> = MGSolidLimits.length
+        guard [size.x, size.y, size.z].allSatisfy({ (v: Double) -> Bool in L.contains(v) }) else { throw MGSolidIssue("\(w).size") }
+        if let c = try s.opt("chamfer", 0...50) {
+            let limit: Double = min(size.x, size.y, size.z) / 2
+            guard c < limit else { throw MGSolidIssue("\(w).chamfer") }
+        }
+    }
+
+    static func shapeHex(_ s: ShapeFields) throws {
+        let a: Double = try s.n("acrossFlats"), len: Double = try s.n("length")
+        if let c = try s.opt("chamfer", 0...50) {
+            let limit: Double = min(a / 4, len / 2)
+            guard c < limit else { throw MGSolidIssue("\(s.w).chamfer") }
+        }
+    }
+
+    static func shapePlate(_ s: ShapeFields) throws {
+        let w: String = s.w
+        let r: Double = try s.n("radius"), t: Double = try s.n("thickness")
+        let ch: Double = try s.opt("chamfer", 0...50) ?? 0
+        let limit: Double = min(r / 4, t / 2)
+        guard ch < limit else { throw MGSolidIssue("\(w).chamfer") }
+        guard let h = s.f["holes"] else { return }
+        guard case .array(let list) = h else { throw MGSolidIssue("\(w).holes") }
+        if let l = countDetail("plate.holes", list.count, 0...MGSolidLimits.plateHoles, unit: "holes") { throw MGSolidIssue("\(w).holes", limit: l) }
+        var circles: [(MGVec2, Double)] = []
+        for e in list {
+            guard case .array(let v) = e, v.count == 3 else { throw MGSolidIssue("\(w).holes") }
+            let x: Double = try num(v[0], MGSolidLimits.coordinate, "\(w).holes"), y: Double = try num(v[1], MGSolidLimits.coordinate, "\(w).holes")
+            let hr: Double = try num(v[2], MGSolidLimits.length, "\(w).holes")
+            let c = MGVec2(x, y)
+            // Chamfers grow holes and shrink the rim, so keep a wall of at least 0.5 mm after both.
+            let reach: Double = c.length + hr + 2 * ch + 0.5
+            guard reach < r else { throw MGSolidIssue("\(w).holes.outside") }
+            let overlaps: Bool = circles.contains { (o: (MGVec2, Double)) -> Bool in
+                let gap: Double = (o.0 - c).length
+                let wall: Double = o.1 + hr + 2 * ch + 0.5
+                return gap < wall
+            }
+            guard !overlaps else { throw MGSolidIssue("\(w).holes.overlap") }
+            circles.append((c, hr))
+        }
+    }
+
+    static func shapeCarrier(_ s: ShapeFields) throws {
+        _ = try s.integer("arms", 1...8)
+        let r: Double = try s.n("radius"), hub: Double = try s.n("hub"), boss: Double = try s.n("boss")
+        let aw: Double = try s.n("armWidth"), t: Double = try s.n("thickness")
+        _ = try s.opt("blend", 0.1...1000)
+        guard aw / 2 < boss, hub < r + boss else { throw MGSolidIssue("\(s.w).armWidth") }
+        if let c = try s.opt("chamfer", 0...50) {
+            let limit: Double = min(t / 2, aw / 4)
+            guard c < limit else { throw MGSolidIssue("\(s.w).chamfer") }
+        }
+    }
+
+    static func shapeExtrudedProfile(_ s: ShapeFields) throws {
+        let w: String = s.w
+        let outer: [MGVec2] = try pointList(s.f["points"], 3, "\(w).points")
+        let depth: Double = try s.n("depth")
+        var holes: [[MGVec2]] = []
+        if let h = s.f["holes"] {
+            guard case .array(let list) = h else { throw MGSolidIssue("\(w).holes") }
+            if let l = countDetail("extrudedProfile.holes", list.count, 0...MGSolidLimits.profileHoles, unit: "holes") {
+                throw MGSolidIssue("\(w).holes", limit: l)
+            }
+            holes = try list.map { (e: MGJSON) -> [MGVec2] in try pointList(e, 3, "\(w).holes") }
+        }
+        guard abs(MGProfile.signedArea(outer)) > 1e-6, !selfIntersects(outer) else { throw MGSolidIssue("\(w).points") }
+        for h in holes {
+            guard abs(MGProfile.signedArea(h)) > 1e-6, !selfIntersects(h), h.allSatisfy({ (p: MGVec2) -> Bool in inside(p, outer) }),
+                  !loopsCross(h, outer) else { throw MGSolidIssue("\(w).holes") }
+        }
+        for i in holes.indices { for j in holes.indices where j > i {
+            guard !loopsCross(holes[i], holes[j]), !inside(holes[i][0], holes[j]), !inside(holes[j][0], holes[i]) else { throw MGSolidIssue("\(w).holes.overlap") }
+        } }
+        if let c = try s.opt("chamfer", 0...50), c > 0 {
+            guard c < depth / 2 else { throw MGSolidIssue("\(w).chamfer") }
+            // The chamfered caps use inset loops; they must stay simple and separate too.
+            let p = MGProfile(outer: outer, holes: holes)
+            let io: [MGVec2] = MGProfile.inset(p.outer, by: c)
+            let ih: [[MGVec2]] = p.holes.map { (h: [MGVec2]) -> [MGVec2] in MGProfile.inset(h, by: c) }
+            guard !selfIntersects(io), MGProfile.signedArea(io) > 0 else { throw MGSolidIssue("\(w).chamfer") }
+            for h in ih { guard !selfIntersects(h), !loopsCross(h, io), inside(h[0], io) else { throw MGSolidIssue("\(w).chamfer") } }
+        }
+    }
+
+    static func shapeRevolvedProfile(_ s: ShapeFields) throws {
+        let w: String = s.w
+        let pts: [MGVec2] = try pointList(s.f["points"], 2, "\(w).points")
+        guard pts.allSatisfy({ (p: MGVec2) -> Bool in p.x >= 0 }) else { throw MGSolidIssue("\(w).points.radius") }
+        var closedLoop = false
+        if let c = s.f["closed"] { guard case .bool(let b) = c else { throw MGSolidIssue("\(w).closed") }; closedLoop = b }
+        try MGSolidTurbo.validateSweep(s.f)
+        if closedLoop {
+            guard pts.count >= 3, pts.allSatisfy({ (p: MGVec2) -> Bool in p.x > 1e-6 }), abs(MGProfile.signedArea(pts)) > 1e-6, !selfIntersects(pts) else { throw MGSolidIssue("\(w).points") }
+        } else {
+            guard pts.count >= 3, pts.first!.x == 0, pts.last!.x == 0 else { throw MGSolidIssue("\(w).axis") }
+            let innerOffAxis: Bool = pts.dropFirst().dropLast().allSatisfy { (p: MGVec2) -> Bool in p.x > 1e-6 }
+            guard innerOffAxis, abs(MGProfile.signedArea(pts)) > 1e-6, !selfIntersects(pts) else { throw MGSolidIssue("\(w).points") }
+        }
+    }
+
+    static func shapeBlade(_ s: ShapeFields) throws {
+        _ = try s.n("span"); let chord: Double = try s.n("chord")
+        _ = try s.opt("thickness", 0.02...0.4); _ = try s.opt("root", 0...4000)
+        // Section angle pitch + twist × t, so the tip angle stays below 85 degrees as for blade rows.
+        let twist: Double = try s.opt("twist", -80...80) ?? 0, pitch: Double = try s.opt("pitch", -80...80) ?? 0
+        guard abs(pitch + twist) <= 85 else { throw MGSolidIssue("\(s.w).twist") }
+        _ = try s.opt("tipChord", 0.05...4000)
+        _ = try s.opt("camber", 0...0.09); _ = try s.opt("camberPosition", 0.1...0.9)
+        _ = chord
     }
 
     static func pointList(_ v: MGJSON?, _ minCount: Int, _ what: String) throws -> [MGVec2] {
