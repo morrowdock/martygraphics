@@ -72,10 +72,11 @@ and rollback path.
    repeated-key scan (`MGJSON.duplicateKeyPath`, `scene.key.duplicate.<path>`) before the decoder,
    so no decoder's choice of value is seen. Preserve the fixture outcomes for a single leading
    UTF-8 BOM, two leading BOMs, and a BOM between JSON tokens.
-   **Implemented for every `Data` entry point** in [step 2 (JSON decode)](PORTABILITY-STEP2-JSON.md): `MGJSONDecode`,
+   **Done for every `Data` entry point** in [step 2 (JSON decode)](PORTABILITY-STEP2-JSON.md): `MGJSONDecode`,
    standard library only, with the rules `JSONSerialization` follows on macOS 27.2.1 (trailing commas, first value of a
    repeated key, a leading U+FEFF dropped from strings, a 17-digit switch to a truncating `Decimal`, a four-character
-   exponent limit). Mac mini verification is pending; see that page's status.
+   exponent limit). On macOS 27.2.1, 1,834,762 seeded decodes gave 0 differences from the old path, and the full
+   suite passes. One recorded difference: keys that are canonically equivalent but spelled differently keep the first.
 2. **Canonical encode.** `canonicalData` and `canonicalByteCount` (sorted keys, unescaped
    slashes, number spelling). The 8 KiB scene and 4 KiB patch limits are measured on this output,
    so a second encoder must give the same bytes or a documented, reviewed bound.
@@ -113,8 +114,9 @@ The [scene parse fixtures](fixtures/scene-parse-parity/expectations.json) pin th
 outcomes in Swift and Python. At depth 64 an extra scene field reaches ordinary envelope validation.
 At depth 65 the depth guard takes precedence. The checker strips one leading UTF-8 BOM and
 lets the JSON decoder reject a second leading BOM or a BOM between tokens. A literal U+FEFF
-inside a quoted title reaches scene validation and is refused with `title`. Swift is expected to
-match these three outcomes, which await macOS verification. The BOM fixtures use a `.utf8` suffix for their byte-level cases.
+inside a quoted title reaches scene validation and is refused with `title`. Swift matches these
+outcomes on macOS 27.2.1 (`SceneParseParityTests`, and `JSONDecodeTests.testSceneCorpusMatchesFoundation` through the
+old and the new decode path; [step 2 (JSON decode)](PORTABILITY-STEP2-JSON.md)). The BOM fixtures use a `.utf8` suffix for their byte-level cases.
 
 <!-- BEGIN GENERATED: tools/portability_map.py -->
 

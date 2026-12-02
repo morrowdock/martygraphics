@@ -13,7 +13,8 @@
   with a `doubleValue` that is not correctly rounded), then the 2^53 rule. Keys that are canonically equivalent but
   spelled differently now keep the first value in document order (before: Foundation's hash order). New fixtures in
   `docs/fixtures/semantics/json-decode/` (272 inputs, 7 scenes) are written by `tools/json_decode.py`; `JSONDecodeTests`
-  and `tools/json-decode/check` compare the decoder with `JSONSerialization` on them and on a seeded sweep. See
+  and `tools/json-decode/check` compare the decoder with `JSONSerialization` on them and on a seeded sweep. On macOS
+  27.2.1: 0 differences in 1,834,762 seeded decodes and 226,909 scene parses, and the full suite passes. See
   `docs/PORTABILITY-STEP2-JSON.md`.
 - Faster type-checking in the Solid engine; no behaviour change. The hosted guard had reported five functions at
   204–229 ms: the anchor suggestion search (`suggestion`), the overlay view's `body` (`MGSolidOverlayView`), the part

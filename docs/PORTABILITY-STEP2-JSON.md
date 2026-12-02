@@ -2,11 +2,12 @@
 
 [Proposal](PORTABILITY-PROPOSAL.md) · [Portability map](PORTABILITY-MAP.md#suggested-seams) · [Fixtures](fixtures/semantics/json-decode/cases.json) · [Model and generator](../tools/json_decode.py) · [Text classes (seam 3)](PORTABILITY-STEP2-TEXT.md) · [Number formatting (seam 4)](PORTABILITY-STEP2-NUMBERS.md)
 
-Status: **one seam, implemented; Mac mini verification pending** (see [STATUS](#status)). This is seam 1 of the
+Status: **one seam, implemented and tested on macOS 27.2.1** (see [STATUS](#status)). This is seam 1 of the
 [portability map](PORTABILITY-MAP.md#suggested-seams). Every JSON `Data` entry point of the package now decodes with
 `MGJSONDecode`, written with the Swift standard library only, instead of `JSONSerialization.jsonObject(with:)` followed
-by `MGJSON(any:)`. It is meant to give the same value tree, or the same refusal, for every input those entry points
-pass to a decoder. No file moved, no public API changed, and no reason code, limit or check order changed. Canonical
+by `MGJSON(any:)`. It gives the same value tree, or the same refusal, for every input those entry points pass to a
+decoder, apart from one [recorded difference](#recorded-differences): on macOS 27.2.1 the 264 such fixtures and
+1,834,762 seeded decodes gave 0 differences from the old path ([Mac mini evidence](#mac-mini-evidence)). No file moved, no public API changed, and no reason code, limit or check order changed. Canonical
 encode (seam 2) still uses `JSONSerialization`. No Windows, Linux or browser support is claimed.
 
 ## What changes
@@ -152,10 +153,13 @@ the decoded `MGJSON` object. Both read the same key of the same tree.
    Solid documents and snapshots can. The old choice cannot be reproduced without Foundation's hash function and
    table size. `testCanonicallyEquivalentKeysKeepTheFirst` pins the new rule and checks that the old path kept one of
    the two values.
-2. **Inputs that no entry point passes to a decoder.** UTF-16 and UTF-32 text with a byte order mark (`FF FE`,
-   `FE FF`), which `JSONSerialization` reads and the decoder refuses; and a repeated key whose dropped value nests
-   deeper than 64, which `JSONSerialization` accepts and the decoder refuses. Every `Data` entry point refuses both
-   first (`dataRefusal`: NUL bytes, nesting). The sweeps count these inputs and do not compare them.
+2. **Inputs that no entry point passes to a decoder.** The decoder refuses them; `JSONSerialization` sometimes
+   reads them: UTF-16 and UTF-32 text with a byte order mark (`FF FE`, `FE FF`); text that is not valid UTF-8, where
+   it can put U+FFFD in a string (the mini sweep printed `"\xA9an"` → `"\u{FFFD}an"`); and a repeated key whose
+   dropped value nests deeper than 64. Every `Data` entry point refuses all of these first (`dataRefusal`: UTF-8, NUL
+   bytes, nesting), and the stream previews read text that is already a Swift `String`. The XCTest sweep skips these
+   inputs; the standalone check counts them (on the mini: 82,619 of 1,000,000 inputs, 187 of their decodes differ)
+   and does not fail on them.
 
 ## Found, not changed
 
@@ -228,8 +232,8 @@ On Linux it checks the fixtures and that the decoder is total and deterministic 
 swift-corelibs-foundation, whose `JSONSerialization` follows other rules (a character count with `-` and `.` for the
 Decimal switch, an exponent range check, and it drops U+FEFF from inside strings too).
 
-StarkPC (WSL2, Ubuntu 22.04.5, Swift 6.4.3), 2026-12-02: 272 fixtures, 1,000,000 inputs (2,000,000 decodes), 0
-failures, 11 s; no type-check warning at 200 ms.
+StarkPC (WSL2, Ubuntu 22.04.5, Swift 6.4.3), 2026-12-02, at `44f979a`: 272 fixtures, 1,000,000 inputs (2,000,000
+decodes, 959,427 accepted), 0 failures, 11 s; no type-check warning at 200 ms.
 
 ## Other Apple OS versions
 
@@ -250,16 +254,47 @@ Revert the step-2 commit. Nothing else depends on it:
 
 ## Mac mini evidence
 
-Pending.
+All runs were on the Mac mini (macOS 27.2.1, build 26B131, Apple Swift 6.4.2) on 2026-12-02, 09:19–10:31 ET. They
+used a scratch APFS clone, a `mini-mem.sh` GREEN check before every heavy step, and the heavy-job gate. Nothing was
+installed; no xcodebuild and no simulator. Tests ran with `--no-parallel`.
+
+| Run | Source | Result |
+| --- | --- | --- |
+| Probes 1–5 | `JSONSerialization` and the `MGJSON(any:)` rule, `swiftc -O` | 3,435 inputs, with and without fragments: the rules [above](#what-the-system-parser-does-on-macos-2721). |
+| r1 build | `41a9758`, `swift build --build-tests --jobs 1`, type-check warnings at 200 ms | Complete (88.0 s), 0 errors, 0 type-check warnings, no warning in a new file. |
+| r1 check | `tools/json-decode/check`, `swiftc -O`, 1,000,000 inputs | 272 fixtures; 264 of them in the domain, each = `JSONSerialization`. 1,834,762 decodes in the domain: **0 differences** (29 s). |
+| r1 `JSONDecodeTests`, `MG_JSON_SWEEP=1000000` | `41a9758` | **Stopped by the memory guard** at pressure level 2 (test process 1,083 MiB, 37 % free): the old path's autoreleased objects stayed alive for the whole test method. The run stopped there, fail closed. |
+| r2 build | `998f60e` (an `autoreleasepool` per input), incremental | Complete (4.6 s), 0 errors, 0 type-check warnings. |
+| r2 check | the same check | The same result: 0 differences in 1,834,762 decodes. |
+| r2 targeted | `JSONDecodeTests` with `MG_JSON_SWEEP=1000000`, then 27 classes that reach the switched code (parser, parity and text fixtures, deep-JSON guards, protocol and round-trip fixtures, streams, lessons, programmatic video, explainers, Solid documents, components and annotations), 6 shards | 293 tests; 1 failure, `testSceneFixtures`: a fixture error (below). The sweep: **1,000,000 inputs, 1,834,762 decodes compared, 0 mismatches; 226,909 scene parses through both scene paths, 0 mismatches** (59 s, 167 MiB). |
+| r2 full suite | 47 shards (145 classes), default sweep (20,000) | **1,366 run (= `--list-tests`), 1,361 passed, 1 failure (the same fixture), 4 skipped.** |
+| r3 `JSONDecodeTests` | `44f979a` (the fixture fix; no Swift source changed, `--skip-build`) | 9 tests, 0 failures. |
+
+The fixture error: the scene `exponent-five-characters` used `4e+000`, which has four characters after the `e`, so
+Swift reads it, as Python does. Commit `44f979a` uses `4e+0000` (five characters: Swift `json`) and adds a Python test
+that checks every fixture scene against the decoder model; that test fails on the old fixture.
+
+The 4 skips are not related to this change: a host accessibility check (`BoardTransitionHostTests`) and three writers
+that need an environment variable (`GraphKindTests.testRenderReviewStills`,
+`NativeWebParityFrameTests.testWriteNativeParityFrames`, `ChipRasterDeterminismTests.testChipRasterHashes`).
+
+Memory: GREEN at every sample after the r1 stop (lowest free 37 %, swap 1,103 MB, pressure level 1, largest process
+tree 615.5 MiB). Logs: 139 files copied back and checked with `sha256sum -c` (tarball sha256 `ffb4afd6…6ebf`). Cleanup:
+no coordinator, runner or test process and no gate ticket or lock left; the repository clone (1.0 GB), the bundles and
+the binaries were deleted; 2.4 MB of logs stay in the scratch directory.
+
+Not run: iOS (no simulator was used), older macOS versions, and the XCTest cases on Linux.
 
 ## STATUS
 
-As of 2026-12-02:
+As of 2026-12-02, 10:31 ET: **done and verified.**
 
 - **Done:** the decoder and the `Decimal` model; 18 call sites switched; fixtures (272 cases, 7 scenes) and the Python
   model; `JSONDecodeTests`; the standalone check; the Python test; this page; map, CHANGELOG and FILES.json.
 - **Verified:** the decoder and the Python model agree with every result of the five mini probes (3,435 inputs, 6,870
-  decodes) except the 30 recorded ones (20 canonically equivalent keys, 6 nesting over 64, 4 UTF-16 with BOM). The
-  Linux standalone check passes (above). The Python tests pass.
-- **Left:** the gated Mac mini run: build, the standalone check against `JSONSerialization`, the targeted classes with
-  `MG_JSON_SWEEP=1000000`, and the full suite once.
+  decodes) except the 30 recorded ones (20 canonically equivalent keys, 6 nesting over 64, 4 UTF-16 with BOM). On the
+  mini: 0 differences from the old path in 1,834,762 seeded decodes (XCTest and standalone check) and 226,909 scene
+  parses; the full suite passes apart from the fixture error fixed in `44f979a`, whose class then passed. Linux
+  standalone check and Python tests pass.
+- **Open for review:** recorded difference 1 (canonically equivalent keys keep the first) and the two items under
+  [Found, not changed](#found-not-changed).
