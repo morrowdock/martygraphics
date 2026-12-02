@@ -263,6 +263,10 @@ xcodebuild and no simulator.
 | e2 full suite | 47 shards (145 classes in 3 test targets), `--no-parallel`, `canonicalData` switched | **1,363 run (= `--list-tests`), 1,359 passed, 0 failures, 4 skipped.** |
 | r3 build | `cf98ba0`: the switch, merged with origin/main `90b97df` (#136, JSON decode), fresh APFS clone | Complete (88.3 s), 0 errors, 0 type-check warnings. |
 | r3 check | the standalone check, 1,000,000 values | **PASS.** 671,650 values with only exact keys: 0 differences; 1,986,838 key pairs: 0 differences. Outside the domain 46,945 values in another order (46,928 in e1: Foundation's order for 20-digit runs is not the same in every process), sizes equal. |
+| Check (R1 pre-commit) | the total order, `tools/json-encode/check`, 200,000 values | 108 fixtures: 3 new texts outside the domain measured and recorded. 133,695 values in the domain (33,383 objects with 2+ members): 0 differences. |
+| r4 build | `488b6ee`: the total order, the per-object domain, fresh APFS clone | Complete (87.8 s), 0 errors, 0 type-check warnings. |
+| r4 check | the standalone check, 1,000,000 values | **PASS.** 108 fixtures (7 recorded Foundation texts, 1 unstable). **667,255 values with every object in the domain (166,105 objects with 2+ members): 0 differences** from `JSONSerialization`. 326,164 with an object outside: 80,890 in another order, sizes equal; the same bytes with Foundation's comparator except 59 where it may not be transitive. 1,986,838 key triples transitive; 1,569,988 pairs in the domain = Foundation's comparator (95 s). |
+| r4 targeted | `JSONEncodeTests` (`MG_ENCODE_SWEEP=200000`) and `JSONDecodeTests`, then the 18 parser and model classes of r3, 4 shards | **180 tests, 0 failures, 0 skipped.** The sweep: 133,569 values in the domain, 0 differences; `canonicalData` = encoder and `canonicalByteCount` = size on every value; 316,162 in-domain key pairs = Foundation's comparator. |
 | r3 targeted | `JSONEncodeTests`, `JSONDecodeTests`; `SceneParseParityTests`, `TextClassTests`, `DeepJSONGuardTests`, `EngineBoundsTests`, `ParserRegressionTests`, `StreamRegressionTests`, `RepeatedKeyTests`, `PatchAtomicityTests`, `UnicodeNumbersTests`, `ProtocolFixtureTests`, `RoundtripFixTests`, `SceneRobustnessTests`, `NumberFormatTests`, `LessonCoreTests`, `LessonStreamTests`, `ProgrammaticVideoTests`, `PublicEngineTests`, `SceneTextParityTests`; 4 shards | **179 tests, 0 failures, 0 skipped.** |
 
 The test error: `testSharedFixtures` required a recorded Foundation text for every fixture with a key outside the
@@ -286,6 +290,10 @@ decodes.
 r3 (2026-12-02, 12:47-12:53 ET): GREEN at all 114 samples (lowest free 50 %). Logs: 21 files, `sha256sum -c` OK
 (tarball sha256 `2cc885bf…ce15`); the clone, bundle and binary were deleted.
 
+r4 (2026-12-02, 13:08-13:16 ET): GREEN at all 190 samples (lowest free 52 %). Logs: 22 files, `sha256sum -c` OK
+(tarball sha256 `464a9c37…098d`); the clone, bundle and binaries were deleted. Linux at `488b6ee`: the check, 108
+fixtures, 1,000,000 values, PASS; 327 Python tool tests pass.
+
 Not run: iOS (no simulator was used), older macOS versions, and the XCTest cases on Linux.
 
 ## STATUS
@@ -294,12 +302,13 @@ As of 2026-12-02: **switched (decision (a)); after review R1 the key order is a 
 per object; re-verification below; push held for confirmation** of decision (a) with the host finding (marty stores
 digests of `canonicalData` in render manifests that a new engine revision never reads back).
 
-- **Done:** `MGJSONEncode` and `MGJSONKeyOrder`; the switch of `canonicalData` and `canonicalByteCount`; fixtures (106
-  values) and the Python model; `JSONEncodeTests`; the standalone check; the Python test; the consumer audit; this
-  page; map, CHANGELOG and FILES.json.
-- **Verified on macOS 27.2.1 (before the merge):** byte-identical output for every value with only exact keys (0
-  differences in 1,342,741 such values across the XCTest and standalone sweeps, and on 102 of 106 fixtures); the same
-  size for every encodable value of both sweeps; the same bytes with Foundation's comparator for every value whose
-  comparator is transitive; `MGJSONKeyOrder` = Foundation's comparator on 3,767,536 ASCII key pairs. With the switch,
-  the full suite passed: 1,363 run, 0 failures, 4 skipped.
-- **Decided:** recorded difference 1, option (a) (2026-12-02).
+- **Done:** `MGJSONEncode` and the total `MGJSONKeyOrder`; the switch of `canonicalData` and `canonicalByteCount`;
+  fixtures (108 values) and the Python model; `JSONEncodeTests`; the standalone check; the Python test; the corrected
+  consumer audit and the host audit; this page; map, CHANGELOG and FILES.json.
+- **Verified on macOS 27.2.1 (r4, `488b6ee`):** byte-identical output for every value whose objects are in the domain
+  (0 differences in 800,824 such values across the XCTest and standalone sweeps, 199,590 of their objects with two or
+  more members, and on every in-domain fixture); the same size for every encodable value; the order is transitive on
+  all 1,986,838 generated triples; it equals Foundation's comparator on 1,886,150 in-domain ASCII pairs; build,
+  `JSONEncodeTests`, `JSONDecodeTests` and 18 parser and model classes pass. The full suite last ran on the switch
+  before R1 (1,363 run, 0 failures); R1 changed only the order outside the domain, the tests and the docs.
+- **Decided:** recorded difference 1, option (a) (2026-12-02); to be confirmed with the host finding above.
