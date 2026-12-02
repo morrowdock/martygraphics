@@ -13,6 +13,8 @@ final class JSONEncodeTests: XCTestCase {
         let count: Int?
         /// Foundation's bytes where its key order differs (keys outside `MGJSONKeyOrder.isExact`).
         let foundation: [UInt8]?
+        /// Foundation's comparator is not transitive on these keys: its order is not defined, only its size.
+        let unstable: Bool
     }
 
     private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -29,7 +31,8 @@ final class JSONEncodeTests: XCTestCase {
             }
             return Case(name: item["name"] as? String ?? "?", value: node(item["value"]),
                         bytes: hex ?? (item["text"] as? String).map { Array($0.utf8) }, count: item["count"] as? Int,
-                        foundation: (item["foundation"] as? String).map { Array($0.utf8) })
+                        foundation: (item["foundation"] as? String).map { Array($0.utf8) },
+                        unstable: item["foundationUnstable"] as? Bool ?? false)
         }
     }
 
@@ -67,8 +70,21 @@ final class JSONEncodeTests: XCTestCase {
     private static func exactKeys(_ value: MGJSON) -> Bool {
         switch value {
         case .array(let a): return a.allSatisfy(exactKeys)
-        case .object(let o): return o.keys.allSatisfy(MGJSONKeyOrder.isExact) && o.values.allSatisfy(exactKeys)
+        case .object(let o): return MGJSONKeyOrder.isExact(Array(o.keys)) && o.values.allSatisfy(exactKeys)
         default: return true
+        }
+    }
+
+    /// True when some object's keys are where Foundation's comparator can stop being transitive: a run of 20 or more
+    /// digits, or two keys that first differ in the zero padding of a number.
+    private static func unstable(_ value: MGJSON) -> Bool {
+        switch value {
+        case .array(let a): return a.contains(where: unstable)
+        case .object(let o):
+            let keys = Array(o.keys)
+            return keys.contains { $0.unicodeScalars.split { !(48...57).contains($0.value) }.contains { $0.count >= 20 } }
+                || MGJSONKeyOrder.hasPaddingPair(keys) || o.values.contains(where: unstable)
+        default: return false
         }
     }
 
@@ -81,8 +97,8 @@ final class JSONEncodeTests: XCTestCase {
             XCTAssertEqual(MGJSONEncode.count(c.value), c.count, c.name)
             XCTAssertEqual(c.bytes?.count, c.count, c.name)
             // A recorded Foundation text only for keys outside the exact domain, with another order and the same size.
+            if c.foundation != nil || c.unstable { XCTAssertFalse(Self.exactKeys(c.value), c.name) }
             if let foundation = c.foundation {
-                XCTAssertFalse(Self.exactKeys(c.value), c.name)
                 XCTAssertNotEqual(foundation, c.bytes, c.name)
                 XCTAssertEqual(foundation.count, c.count, c.name)
             }
@@ -111,12 +127,12 @@ final class JSONEncodeTests: XCTestCase {
         XCTAssertEqual(MGJSONKeyOrder.sorted(keys), [" ", "_", "a9", "a10", "b", "B", "z", "\u{E9}"])
     }
 
-    /// In the exact domain the order is antisymmetric, transitive and has no ties between different keys.
-    func testKeyOrderIsATotalOrderInTheDomain() {
+    /// The order is total for any keys: antisymmetric, transitive, no ties between different keys. Foundation's own
+    /// comparator is not (`0A` < `00a` < `0a` DEL < `0A`, and with runs of 20 or more digits).
+    func testKeyOrderIsTotal() {
         var sweep = EncodeSweep(state: 0x4B45_594F_5244_4552)
         for n in 0..<20_000 {
-            let a = sweep.asciiKey(), b = sweep.variant(a), c = sweep.below(2) == 0 ? sweep.variant(b) : sweep.asciiKey()
-            guard [a, b, c].allSatisfy(MGJSONKeyOrder.isExact) else { continue }
+            let a = sweep.asciiKey(), b = sweep.variant(a), c = sweep.below(2) == 0 ? sweep.variant(b) : sweep.key(near: [a])
             let s: [[UInt32]] = [a, b, c].map { $0.unicodeScalars.map(\.value) }
             let ab = MGJSONKeyOrder.compare(s[0], s[1]), bc = MGJSONKeyOrder.compare(s[1], s[2])
             let ac = MGJSONKeyOrder.compare(s[0], s[2])
@@ -125,6 +141,26 @@ final class JSONEncodeTests: XCTestCase {
             if ab < 0 && bc < 0 { XCTAssertLessThan(ac, 0, "\(n)") }
             if ab > 0 && bc > 0 { XCTAssertGreaterThan(ac, 0, "\(n)") }
         }
+    }
+
+    /// Key sets where Foundation's comparator is not transitive: the order is the same for every input order.
+    func testNonTransitiveFoundationSetsSortTheSameWay() {
+        let sets: [([String], [String])] = [
+            (["0A", "00a", "0a\u{7F}"], ["00a", "0a\u{7F}", "0A"]),
+            (["81m883876672569352707544632", "81m88387667256935270754463", "81m\u{7F}88387667256935270754463"],
+             ["81m88387667256935270754463", "81m\u{7F}88387667256935270754463", "81m883876672569352707544632"]),
+            (["18446744073709551616", "0", "1", "18446744073709551617"],
+             ["0", "1", "18446744073709551616", "18446744073709551617"]),
+        ]
+        for (keys, want) in sets {
+            XCTAssertFalse(MGJSONKeyOrder.isExact(keys), "\(keys)")
+            for p in [keys, keys.reversed(), Array(keys.dropFirst()) + [keys[0]], [keys[1], keys[0]] + keys.dropFirst(2)] {
+                XCTAssertEqual(MGJSONKeyOrder.sorted(p), want, "\(p)")
+            }
+        }
+        XCTAssertTrue(MGJSONKeyOrder.hasPaddingPair(["a1", "a01"]))
+        XCTAssertFalse(MGJSONKeyOrder.hasPaddingPair(["wheel01", "wheel02", "wheel10"]))
+        XCTAssertTrue(MGJSONKeyOrder.isExact(["wheel01", "wheel02", "wheel10", "x0", "x9", "Title", "title"]))
     }
 
     #if canImport(Darwin)
@@ -147,24 +183,23 @@ final class JSONEncodeTests: XCTestCase {
         for c in try Self.fixtures() {
             autoreleasepool {
                 let old = Self.foundation(c.value)
+                XCTAssertEqual(c.value.canonicalByteCount, c.count ?? Int.max, c.name)
+                guard !c.unstable else { XCTAssertEqual(old?.count, c.count, c.name); return }
                 XCTAssertEqual(old, c.foundation ?? c.bytes, c.name)
                 XCTAssertEqual(MGJSONEncode.bytes(c.value, keyOrder: { $0.sorted(by: Self.foundationLess) }), old, c.name)
-                XCTAssertEqual(c.value.canonicalByteCount, c.count ?? Int.max, c.name)
             }
         }
     }
 
     private struct Tally {
-        var values = 0, refused = 0, exact = 0, outside = 0, orderDiffers = 0, untestable = 0, pairs = 0
+        var values = 0, refused = 0, exact = 0, outside = 0, orderDiffers = 0, untestable = 0, pairs = 0, objects = 0
     }
 
-    private static func longRun(_ value: MGJSON) -> Bool {
+    private static func objectCount(_ value: MGJSON) -> Int {
         switch value {
-        case .array(let a): return a.contains(where: longRun)
-        case .object(let o):
-            return o.keys.contains { $0.unicodeScalars.split { !(48...57).contains($0.value) }.contains { $0.count >= 20 } }
-                || o.values.contains(where: longRun)
-        default: return false
+        case .array(let a): return a.reduce(0) { $0 + objectCount($1) }
+        case .object(let o): return (o.count > 1 ? 1 : 0) + o.values.reduce(0) { $0 + objectCount($1) }
+        default: return 0
         }
     }
 
@@ -181,6 +216,7 @@ final class JSONEncodeTests: XCTestCase {
         XCTAssertEqual(got.count, old.count, "\(n)")
         if exactKeys(value) {
             tally.exact += 1
+            tally.objects += objectCount(value)
             XCTAssertEqual(got, old, "\(n)")
             XCTAssertEqual([UInt8](value.canonicalData), got, "\(n)")
         } else {
@@ -188,11 +224,12 @@ final class JSONEncodeTests: XCTestCase {
             if got != old { tally.orderDiffers += 1 }
         }
         if MGJSONEncode.bytes(value, keyOrder: { $0.sorted(by: foundationLess) }) != old {
-            if longRun(value) { tally.untestable += 1 } else { XCTFail("\(n): bytes with Foundation's order") }
+            if unstable(value) { tally.untestable += 1 } else { XCTFail("\(n): bytes with Foundation's order") }
         }
     }
 
-    /// `MG_ENCODE_SWEEP` seeded values (default 20,000) and twice as many ASCII key pairs against Foundation.
+    /// `MG_ENCODE_SWEEP` seeded values (default 20,000), whole objects against Foundation, and up to twice as many
+    /// ASCII key pairs in the domain against Foundation's comparator.
     func testSeededSweepMatchesFoundation() {
         let count = Int(ProcessInfo.processInfo.environment["MG_ENCODE_SWEEP"] ?? "") ?? 20_000
         var sweep = EncodeSweep(state: 0x4D47_454E_434F_4445)
@@ -202,7 +239,7 @@ final class JSONEncodeTests: XCTestCase {
                 Self.compare(sweep.value(), &tally, n)
                 for _ in 0..<2 {
                     let a = sweep.asciiKey(), b = sweep.below(2) == 0 ? sweep.variant(a) : sweep.asciiKey()
-                    guard a != b else { continue }
+                    guard a != b, MGJSONKeyOrder.isExact([a, b]) else { continue }
                     tally.pairs += 1
                     let ours = MGJSONKeyOrder.compare(a.unicodeScalars.map(\.value), b.unicodeScalars.map(\.value))
                     XCTAssertEqual(ours < 0, Self.foundationLess(a, b), "\(n): \(a.debugDescription) \(b.debugDescription)")
@@ -210,8 +247,9 @@ final class JSONEncodeTests: XCTestCase {
             }
         }
         print("JSONEncodeTests sweep: \(tally.values) values, \(tally.refused) refused, \(tally.exact) with every key exact, "
-              + "\(tally.outside) with a key outside (order differs in \(tally.orderDiffers), sizes equal), "
-              + "\(tally.untestable) with a 20-digit key; \(tally.pairs) key pairs")
+              + "\(tally.objects) objects with 2+ members in them, \(tally.outside) with a key outside (order differs in "
+              + "\(tally.orderDiffers), sizes equal), \(tally.untestable) where Foundation's comparator may not be transitive; "
+              + "\(tally.pairs) key pairs in the domain")
         XCTAssertEqual(tally.values, count)
     }
     #endif

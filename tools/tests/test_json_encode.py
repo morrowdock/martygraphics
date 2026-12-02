@@ -26,16 +26,20 @@ def case_text(case):
     return case["text"]
 
 
-def keys_of(value):
-    """Every object key in an expanded value."""
+def objects_of(value):
+    """The key list of every object in an expanded value."""
     kind, payload = value
     if kind == "a":
         for v in payload:
-            yield from keys_of(v)
+            yield from objects_of(v)
     elif kind == "o":
-        for k, v in payload:
-            yield k
-            yield from keys_of(v)
+        yield [k for k, _ in payload]
+        for _, v in payload:
+            yield from objects_of(v)
+
+
+def exact(value):
+    return all(je.is_exact_keys(keys) for keys in objects_of(value))
 
 
 class JSONEncodeFixtureTests(unittest.TestCase):
@@ -55,7 +59,7 @@ class JSONEncodeFixtureTests(unittest.TestCase):
         self.assertEqual(len(self.by_name), len(self.doc["cases"]))
         self.assertGreaterEqual(len(self.doc["cases"]), 100)
         for case in self.doc["cases"]:
-            keys = set(case) - {"foundation"}
+            keys = set(case) - {"foundation", "foundationUnstable"}
             self.assertIn(keys, ({"name", "why", "value", "text", "count"}, {"name", "why", "value", "hex", "count"}))
             self.assertTrue(case["why"])
             text = case_text(case)
@@ -70,20 +74,21 @@ class JSONEncodeFixtureTests(unittest.TestCase):
 
     def test_foundation_text_only_outside_the_domain(self):
         for case in self.doc["cases"]:
-            keys = list(keys_of(je.expand(case["value"])))
-            exact = all(je.is_exact(k) for k in keys)
+            inside = exact(je.expand(case["value"]))
+            if case.get("foundationUnstable"):
+                self.assertIs(case["foundationUnstable"], True)
+                self.assertIn(case["name"], je.UNSTABLE)
+                self.assertFalse(inside, case["name"])
+                self.assertNotIn("foundation", case)
             if "foundation" not in case:
                 continue
             # A recorded difference: a key outside the domain, the same members and size, another order.
-            self.assertFalse(exact, case["name"])
+            self.assertFalse(inside, case["name"])
             self.assertIn(case["name"], je.FOUNDATION)
             text = case_text(case)
             self.assertNotEqual(case["foundation"], text)
             self.assertEqual(len(case["foundation"].encode("utf-8")), case["count"])
             self.assertEqual(json.loads(case["foundation"]), json.loads(text))
-        for case in self.doc["cases"]:
-            if all(je.is_exact(k) for k in keys_of(je.expand(case["value"]))):
-                self.assertNotIn("foundation", case, case["name"])
 
     def test_fixtures_cover_the_contract(self):
         text = {name: case_text(case) for name, case in self.by_name.items()}
@@ -106,7 +111,8 @@ class JSONEncodeFixtureTests(unittest.TestCase):
         self.assertEqual(text["string 2028.2029"], '"' + chr(0x2028) + chr(0x2029) + '"')
         self.assertEqual(text["string feff.61"], '"' + BOM + 'a"')
         self.assertEqual(text["keys case"], '{"a":null,"A":null,"b":null,"B":null,"z":null,"Z":null}')
-        self.assertTrue(text["keys numeric"].startswith('{"a":null,"a0":null,"a00":null,"a1":null,"a01":null,'))
+        self.assertTrue(text["keys numeric"].startswith('{"a":null,"a0":null,"a1":null,"a2":null,"a9b":null,'))
+        self.assertEqual(text["outside cycle"], '{"00a":null,"0a' + chr(127) + '":null,"0A":null}')
         self.assertIsNotNone(text["depth 64 arrays"])
         self.assertIsNone(text["depth 65 arrays"])
         self.assertIsNotNone(text["depth 64 objects"])
@@ -118,27 +124,50 @@ class JSONEncodeFixtureTests(unittest.TestCase):
 
 class KeyOrderTests(unittest.TestCase):
     def test_rules(self):
-        order = ["", " ", "_", "-", "~a", "$a", "0", "00", "1", "01", "9", "10", "a", "A", "a01b", "a9", "a10", "b"]
+        order = ["", " ", "_", "-", "~a", "$a", "0", "00", "01", "1", "9", "10", "a", "A", "a01b", "a9", "a10", "b"]
         for i, a in enumerate(order):
             for b in order[i + 1:]:
                 self.assertEqual(je.key_compare(a, b), -1, (a, b))
                 self.assertEqual(je.key_compare(b, a), 1, (a, b))
-        # UInt64 wrap in the scan: 2^64 reads as 0.
-        self.assertEqual(je.key_compare("18446744073709551616", "1"), -1)
+        # Numbers by value; Foundation's comparator reads 2^64 as 0 (a UInt64 that wraps).
+        self.assertEqual(je.key_compare("18446744073709551616", "1"), 1)
+        self.assertEqual(je.apple_compare("18446744073709551616", "1"), -1)
         self.assertTrue(je.is_exact("a" * 64) and not je.is_exact("a" * 65))
         self.assertTrue(je.is_exact("x" + "9" * 19) and not je.is_exact("x" + "9" * 20))
         self.assertFalse(je.is_exact("caf" + chr(0xE9)))
+        self.assertFalse(je.is_exact_keys(["a1", "a01"]))
+        self.assertTrue(je.is_exact_keys(["wheel01", "wheel02", "wheel10", "Title", "title"]))
 
-    def test_total_order_in_the_domain(self):
+    def test_foundation_comparator_is_not_transitive(self):
+        cycle = ["0A", "00a", "0a" + chr(127)]
+        self.assertEqual([je.apple_compare(cycle[i], cycle[(i + 1) % 3]) for i in range(3)], [-1, -1, -1])
+        self.assertFalse(je.is_exact_keys(cycle))
+        self.assertEqual(je.sorted_keys(cycle), ["00a", "0a" + chr(127), "0A"])
+        self.assertEqual(je.sorted_keys(list(reversed(cycle))), ["00a", "0a" + chr(127), "0A"])
+
+    def test_total_order(self):
         rng = random.Random(0x4B4559)
-        alphabet = "aAbBzZ09_-. !~$" + chr(1) + chr(9) + chr(127)
+        alphabet = "aAbBzZ0019_-. !~$" + chr(1) + chr(9) + chr(127) + chr(0xE9) + chr(0x4E2D)
         for _ in range(20000):
-            a, b, c = ("".join(rng.choice(alphabet) for _ in range(rng.randrange(6))) for _ in range(3))
+            a, b, c = ("".join(rng.choice(alphabet) for _ in range(rng.randrange(7))) for _ in range(3))
             ab, bc, ac = je.key_compare(a, b), je.key_compare(b, c), je.key_compare(a, c)
             self.assertEqual(ab, -je.key_compare(b, a), (a, b))
             self.assertEqual(ab == 0, a == b, (a, b))
             if ab < 0 and bc < 0:
                 self.assertLess(ac, 0, (a, b, c))
+
+    def test_equals_foundation_in_the_domain(self):
+        # In the domain Foundation's comparator never records a zero-padding tie, so it is the total order.
+        rng = random.Random(0x444F4D)
+        alphabet = "aAbBzZ0019_-.,!~$ " + chr(1) + chr(9) + chr(127)
+        compared = 0
+        for _ in range(50000):
+            a, b = ("".join(rng.choice(alphabet) for _ in range(rng.randrange(8))) for _ in range(2))
+            if a == b or not je.is_exact_keys([a, b]):
+                continue
+            compared += 1
+            self.assertEqual(je.apple_compare(a, b), je.key_compare(a, b), (a, b))
+        self.assertGreater(compared, 30000)
 
 
 class JSONEncodeSourceTests(unittest.TestCase):

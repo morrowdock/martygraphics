@@ -6,12 +6,13 @@ Status: **switched** (decision (a), 2026-12-02; see [STATUS](#status)). This is 
 [portability map](PORTABILITY-MAP.md#suggested-seams). `MGJSON.canonicalData` and `canonicalByteCount` now come from
 `MGJSONEncode`, written with the Swift standard library only, instead of `JSONSerialization.data(withJSONObject:options:)`
 with `[.sortedKeys, .withoutEscapingSlashes, .fragmentsAllowed]`. On macOS 27.2.1 it gives the same bytes for every value
-whose object keys are in the [exact domain](#key-order) (ASCII keys of at most 64 characters with no run of more than
-19 digits), and the same size for every value, so no limit changes. Outside the domain only the member order can
-differ, and it is now the same in every process: the [recorded difference](#recorded-differences), accepted. On the Mac
-mini, 1,342,741 seeded values with only exact keys gave 0 differences, and the full suite passed with the switch
-([Mac mini evidence](#mac-mini-evidence)). No file moved, and no public API, limit or reason code changed. No Windows,
-Linux or browser support is claimed.
+in the [exact domain](#key-order): every object's keys are ASCII, at most 64 UTF-16 units, without a run of more than
+19 digits, and no two keys of one object first differ in the zero padding of a number (`x1` and `x01`). It gives the
+same size for every value, so no limit changes. Outside the domain only the member order can differ, and it is now the
+same in every process, where Foundation's was not always: the [recorded difference](#recorded-differences), accepted.
+Hosts that hash `canonicalData` see a new digest only for values outside the domain
+([host compatibility](#host-compatibility)). No file moved, and no public API, limit or reason code changed. No
+Windows, Linux or browser support is claimed.
 
 ## What changes
 
@@ -62,36 +63,51 @@ against the measured pairs, not assumed):
    then numbers by value (leading zeros ignored); then letters, lower case before upper case.
 3. **End.** When one key runs out first it is first; else the recorded result.
 
-`MGJSONKeyOrder` copies these steps for ASCII. A model of them in Python (`tools/json_encode.py` `key_compare`)
-agreed with Foundation on all 416,384 pairs of probe 2: the 128 × 128 single characters, 150,000 random structured
-pairs and 250,000 near pairs (one case flip, inserted zero or control, deletion or replacement).
+A model of these steps in Python (`tools/json_encode.py` `apple_compare`) agreed with Foundation on all 416,384 pairs of
+probe 2: the 128 × 128 single characters, 150,000 random structured pairs and 250,000 near pairs (one case flip,
+inserted zero or control, deletion or replacement).
 
-**The exact domain** (`MGJSONKeyOrder.isExact`): ASCII keys of at most 64 UTF-16 units with no run of more than 19
-digits. Outside it:
+**Foundation's comparator is not transitive**, so `MGJSONKeyOrder` does not copy it:
 
+- **Zero padding.** `0A` < `00a` (equal numbers, the shorter first, then case folds), `00a` < `0a` DEL (the first key
+  runs out), and `0a` DEL < `0A` (no record yet, so ICU decides on case). All three keys are short ASCII.
+- **A run of 20 or more digits.** Step 1 compares the wrapped `UInt64`, step 2 the true value: for
+  `81m883876672569352707544632`, `81m88387667256935270754463` and `81m` DEL `88387667256935270754463` it says a < b,
+  b < c and c < a.
+
+Its sorted output on such keys depends on the order in which the dictionary hands them over, which follows Swift's
+per-process hash seed. Probe 3 ran one binary 20 times: two 20-digit triples came out in three different orders each;
+a control set in the domain came out the same each time. So the old `canonicalData` was not deterministic for these
+keys.
+
+**The order `MGJSONKeyOrder` uses** is the total order of step 2 applied to the whole key: primary weights (numbers by
+value, leading zeros ignored), then case (lower first), then code points. Non-ASCII code points get a weight after the
+letters, in code point order. A total order makes the sort well defined, so no dictionary order reaches the output.
+
+**The exact domain** (`MGJSONKeyOrder.isExact(_:)`, for the keys of one object): every key ASCII, at most 64 UTF-16
+units, no run of more than 19 digits; and no two keys whose first differing token is a pair of digit runs with the
+same value (`MGJSONKeyOrder.hasPaddingPair`). There Foundation never records anything in step 1: the keys agree up to
+the first difference, so ICU on the rest decides as ICU on the whole key, and Foundation's order is this total order.
+Outside it:
+
+- **Zero padding** (`x1` and `x01` in one object, more exactly a first difference in the padding): Foundation puts the
+  shorter first and folds case after it; this order uses case first, then code points (`01` before `1`).
 - **More than 64 UTF-16 units.** CoreFoundation compares in pieces (`_CFCompareStringsWithLocale` with a range that
-  does not fit its 64-unit inline buffer). The sweeps found no difference there, but the piecewise path was not
-  modelled, so these keys are outside the claim.
-- **Non-ASCII.** ICU's full root tables apply (`é` sorts with `e`, fullwidth `ａ` with `a`). `MGJSONKeyOrder` gives
-  every non-ASCII code point its own weight after the letters, in code point order.
-- **A run of 20 or more digits.** Step 1 compares the wrapped `UInt64`, step 2 the true value, so Foundation's
-  comparator is **not transitive** there: for `81m883876672569352707544632`, `81m88387667256935270754463` and
-  `81m` DEL `88387667256935270754463` it says a < b, b < c and c < a. Its sorted output then depends on the order in
-  which the dictionary hands over the keys, which follows Swift's per-process hash seed. Probe 3 ran one binary 20
-  times: two such triples came out in three different orders; a control set in the domain came out the same each
-  time. So the old `canonicalData` was not deterministic for these keys. `MGJSONKeyOrder` keeps the same two-step
-  comparison but first puts the keys in code point order, so its result is the same in every process.
+  does not fit its 64-unit inline buffer); not modelled.
+- **Non-ASCII.** ICU's full root tables apply (`é` sorts with `e`, fullwidth `ａ` with `a`).
+- **A run of 20 or more digits:** Foundation's wrapped values, see above.
 
-`MGJSONKeyOrder.sorted` always sorts the code-point-ordered keys, so no dictionary order reaches the output.
+Ids that are zero padded but distinct as numbers (`wheel01`, `wheel02`, `wheel10`) are in the domain: their first
+differences are numbers of different value.
 
 ## Behaviour contract
 
 `MGJSONEncode.bytes(value)` returns the bytes of `JSONSerialization.data(withJSONObject: value.any, options:
 [.sortedKeys, .withoutEscapingSlashes, .fragmentsAllowed])` on macOS 27.2.1 for every value that `canonicalData`
-encodes (finite numbers, nesting at most 64) and whose object keys are all in the exact domain. For every value it
-encodes, `count(value)` equals that output's size, and `bytes(value, keyOrder: <Foundation's comparator>)` equals
-that output byte for byte, except where Foundation's comparator is not transitive (a 20-digit run), where no order is
-defined. It returns nil where `canonicalData` is empty.
+encodes (finite numbers, nesting at most 64) and whose objects are all in the exact domain. For every value it encodes,
+`count(value)` equals that output's size, and `bytes(value, keyOrder: <Foundation's comparator>)` equals that output
+byte for byte, except where Foundation's comparator is not transitive (zero padding, 20-digit runs), where its order
+is not defined. It returns nil where `canonicalData` is empty.
 
 - **Size.** Member order never changes the size, so `count` writes the value without sorting. The 8 KiB scene, 4 KiB
   patch, snapshot, control and line limits measure `canonicalByteCount`; `count` gives its value for every value, whatever the keys.
@@ -112,17 +128,36 @@ refuse the same values. Every consumer of the two properties, and what a key out
 | Scene, patch, lesson, explainer, snapshot, control and line limits (`checkEntry`, `MGLessonSnapshot`, `MGLesson`, `MGLessonSession`, `MGExplainerState`, Solid parser and components) | `canonicalByteCount` | None: the size is exact for every value. |
 | `MGLesson` and `MGExplainer` `statementStream`, session replay (`trial.feed`) | `canonicalString` | Member order of objects with such keys; replay parses the text again. |
 | Lesson and explainer snapshots (`MGExplainerState` stores the lesson snapshot and views as JSON text) | `canonicalString` | Member order inside the stored text; `restore` parses it, so an old snapshot reads back the same value. |
-| `MGLessonState.canonical` (public; "determinism checks and fingerprints") | `canonicalData` | Member order only for an out-of-domain key in the scene source, the controls or the beat. A parsed scene holds only its closed ASCII keys and template parameter names (1 to 16 lowercase ASCII letters, digits or `_`), all in the domain, so validated content gives the same bytes as before. |
+| `MGLessonState.canonical` (public; "determinism checks and fingerprints") | `canonicalData` | Member order of objects outside the domain in the scene source. Scene keys and declared template parameter names (1 to 16 lowercase ASCII letters, digits or `_`) are ASCII, but a **raw template** takes free-form JSON parameters (`MGTemplate.validate`: only numbers, nesting and bytes are checked), and `MGParser` keeps them in `scene.source`; so any key can reach it. A host that stores a digest of it can see a new digest for such a scene. |
+| LessonDemo `RotationLesson.fingerprint` (FNV-1a over `MGLessonState.canonical`) | `canonicalData` | Shown in the demo and compared within one run (slider against script); not stored. Its scene has only fixed ASCII keys. |
+| Solid CLI `marty-solid components` (`catalog().canonicalString` on standard output) | `canonicalString` | Member order of the printed catalog. Its object keys are fixed names and component parameter names (`MGParser.identifier`: ASCII letters, digits and `_`, at most 24); only two names that first differ in zero padding fall outside the domain. Not compared with stored output in this repository. |
 | Solid `annotationFingerprint` (SHA-256 over the source's `canonicalString` and other fields) | `canonicalString` | Computed when a document compiles and compared only in the same process (`checkedFingerprint`, view and renderer); never stored or exported. |
 | `MG3DView` scene signature | `canonicalString` | Compared only with itself in the same process. |
 | `MGProgrammaticVideo.parse` (`JSONDecoder` reads `canonicalData`) | `canonicalData` | None: a decoder does not see the order. |
 
-**Audit (2026-12-02).** No stored hash, digest, cache key, golden file, export receipt or protocol document depends on
-the member order of an out-of-domain key. Export manifests and reports (`MGSolidRenderPlan`, `MGSolidReport`,
-`MGExplainerReport`) hash the raw source files, not canonical bytes. The documents (`CAPABILITIES`, `CONCEPTS`,
-`LESSONS`, `EXPLAINER`) state sizes of canonical JSON, which do not change. The web renderer
-(`tools/web-renderer/src/json.ts`) and the Python checkers compute their own sizes and text and are not compared with
-Swift's bytes. The full suite passed with the switch, so no test pins an in-domain text that changed.
+**Audit in this repository (2026-12-02, corrected after review).** `canonicalByteCount` and decoders never see the
+order. The documents (`CAPABILITIES`, `CONCEPTS`, `LESSONS`, `EXPLAINER`) state sizes of canonical JSON, which do not
+change. Export manifests and reports written by this package (`MGSolidRenderPlan`, `MGSolidReport`,
+`MGExplainerReport`) hash the source bytes they are given; a host that gives them `canonicalData` gets the digest of
+those bytes. The web renderer (`tools/web-renderer/src/json.ts`) and the Python checkers compute their own sizes and
+text and are not compared with Swift's bytes. No golden file pins a canonical text that changes: the full suite passed
+with the switch. The first audit said that only in-domain keys reach `MGLessonState.canonical`; that was wrong for
+raw templates (above).
+
+### Host compatibility
+
+Two hosts were read (read-only) for uses of `canonical`, `canonicalData`, `canonicalString` and fingerprints:
+
+| Host (checkout read) | Use | Persisted? | Effect |
+| --- | --- | --- | --- |
+| morrowdock/marty, `release/resync` `70d8015` (`Sources/MartyEngine`) | `MartyJSON.ref(json)` = `"sha256:" + sha256(json.canonicalData)`: the document ref given to the model and the in-memory document cache | The cache is in memory; a ref the cache does not hold gets `cache.miss` ("send the full document again") | A ref is only valid in the process that made it. A value outside the domain gets another ref after the update; the client resends the document. |
+| the same, `Render.swift` | Render directory key = sha256 of the engine revision (`MartyPin.engineRevision`), render format, the ref, size and component refs; `manifest.json` in the caches directory stores `ref` and the source sha256 (`MGSolidSource(data: json.canonicalData)`) | **Yes: `manifest.json` on disk holds digests of `canonicalData`.** | A new engine revision changes every render key, so a new build never reuses or compares an old manifest. A stored manifest of a document outside the domain names a ref that the new engine computes differently. |
+| the same, `MartyEngine.swift` (component check) | `"source": {"bytes", "sha256"}` of `canonicalData` in the tool result | Returned to the caller, not stored by the host | Same digest change for a component outside the domain. |
+| CollinCraig/Morrowdock, `slice/hide-unreviewed` `3d09680c` (`native-study/App/MartyLiveLesson.swift`) | Saves `session.snapshot().canonicalData` under a key that hashes the **raw lesson JSON text**, not canonical bytes; restores by parsing | Yes, the snapshot bytes | None: `restore` parses the text, so member order does not matter, and the key does not depend on the encoder. |
+| the same (`MartyLiveLesson.swift`) | `facts.canonicalString` in a prompt | No | Member order in a prompt. |
+
+Other Morrowdock `canonical` and `fingerprint` names (`WordLedger…`, `PhysicsAnchorWire`, `AILab…`) belong to its own
+JSON types, not `MGJSON`.
 
 ### Not in this seam
 
@@ -135,18 +170,21 @@ Swift's bytes. The full suite passed with the switch, so no test pins an in-doma
 ## Recorded differences
 
 1. **Member order for keys outside the exact domain** (non-ASCII, longer than 64 UTF-16 units, or a run of 20 or more
-   digits). For example `{"e","E","é","f","z"}`: Foundation wrote `e`, `E`, `é`, `f`, `z`; the encoder writes `é`
-   last. The size and every member's bytes are the same. The fixtures `outside latin`, `outside sharp s`,
-   `outside width` and `outside scripts` record Foundation's text in `foundation`.
+   digits, or two keys of one object that first differ in the zero padding of a number). For example
+   `{"e","E","é","f","z"}`: Foundation wrote `e`, `E`, `é`, `f`, `z`; the encoder writes `é` last; and
+   `{"a1","a01"}`: Foundation wrote `a1` first, the encoder writes `a01` first. The size and every member's bytes are
+   the same. Seven fixtures record Foundation's text in `foundation`; `outside cycle` is marked `foundationUnstable`.
 
-   For keys with a run of 20 or more digits Foundation had no stable order: its comparator is not transitive there
-   ([Key order](#key-order)), and probe 3 ran one binary 20 times with two such key sets and got three different
-   member orders for each, while a control set in the domain gave one order. The old `canonicalData` of such a value
-   could change from one process to the next. The encoder's order is the same in every process.
+   Where Foundation's comparator is not transitive (zero padding, 20-digit runs) it had no stable order: probe 3 ran one
+   binary 20 times with two such key sets and got three different member orders for each, while a control set in the
+   domain gave one order. The old `canonicalData` of such a value could change from one process to the next. The
+   encoder's order is total and the same in every process.
 
    **Decided 2026-12-02: (a), switch with this order.** Reasons: Foundation's order was already not deterministic for
-   20-digit runs; the size is exact everywhere, so no limit moves; parsed scene ids and keys are ASCII and short; and
-   the [consumer audit](#switched) found no stored digest that depends on the order. Not chosen: (b) keep Foundation's
+   20-digit runs and some zero-padded keys; the size is exact everywhere, so no limit moves; parsed scene ids and keys
+   are ASCII and short. The [host audit](#host-compatibility) found digests of `canonicalData` that marty stores in
+   render manifests; a new engine revision never reads them back (confirmation of (a) with that finding:
+   [STATUS](#status)). Not chosen: (b) keep Foundation's
    comparator on Apple platforms for objects with such a key (keeps a Foundation dependency and the non-determinism),
    and (c) do not switch.
 
@@ -156,21 +194,22 @@ Swift's bytes. The full suite passed with the switch, so no test pins an in-doma
 | --- | --- | --- |
 | `JSONEncodeTests.testSharedFixtures` | any Swift host | Every fixture through `bytes` and `count`. |
 | `JSONEncodeTests.testLimitsAgreeWithThePackage`, `testFailsClosedAndCountsWithoutTheSort` | any Swift host | `maxDepth`; refusals at depth 65 and for NaN and ±∞; `count` = size; a sorted key list. |
-| `JSONEncodeTests.testKeyOrderIsATotalOrderInTheDomain` | any Swift host | 20,000 seeded key triples: antisymmetric, transitive, no ties. |
-| `JSONEncodeTests.testFixturesMatchFoundation` | Apple only | Every fixture against `JSONSerialization` (or its recorded `foundation` text), with Foundation's comparator, and `canonicalByteCount`. |
-| `JSONEncodeTests.testSeededSweepMatchesFoundation` | Apple only | `MG_ENCODE_SWEEP` seeded values (default 20,000): same bytes in the domain, same size everywhere, same bytes with Foundation's comparator; `canonicalData` and `canonicalByteCount`; two ASCII key pairs per value against Foundation's comparator. |
-| `tools/json-encode/check/main.swift` | any Swift host | Compiles only `MGJSONEncode.swift` and `MGNumberFormat.swift`. Fixtures; a seeded sweep (default 1,000,000 values, 2,000,000 key triples); on Apple platforms against `JSONSerialization` and Foundation's comparator, elsewhere antisymmetry and transitivity in the domain. |
-| `tools/tests/test_json_encode.py` | Python | Fixtures current and well formed; the Python model against every fixture; recorded `foundation` texts only outside the domain, with the same members and size; key-order rules and a seeded total-order check; no `import` and no Foundation names in the encoder; the sweep generator is the same text in both Swift files. |
+| `JSONEncodeTests.testKeyOrderIsTotal` | any Swift host | 20,000 seeded key triples, any keys: antisymmetric, transitive, no ties. |
+| `JSONEncodeTests.testNonTransitiveFoundationSetsSortTheSameWay` | any Swift host | The zero-padding cycle and two 20-digit sets: outside the domain, one order for every input order; `hasPaddingPair` and `isExact` on zero-padded ids. |
+| `JSONEncodeTests.testFixturesMatchFoundation` | Apple only | Every fixture against `JSONSerialization` (or its recorded `foundation` text; only the size for `foundationUnstable`), with Foundation's comparator, and `canonicalByteCount`. |
+| `JSONEncodeTests.testSeededSweepMatchesFoundation` | Apple only | `MG_ENCODE_SWEEP` seeded values (default 20,000), whole values against `JSONSerialization`: same bytes when every object is in the domain, same size everywhere, same bytes with Foundation's comparator where it is transitive; `canonicalData` and `canonicalByteCount`; up to two ASCII key pairs per value in the domain against Foundation's comparator. |
+| `tools/json-encode/check/main.swift` | any Swift host | Compiles only `MGJSONEncode.swift` and `MGNumberFormat.swift`. Fixtures; a seeded sweep (default 1,000,000 values and 2,000,000 key triples, any keys: antisymmetric, transitive); on Apple platforms whole values against `JSONSerialization` and in-domain pairs against Foundation's comparator. |
+| `tools/tests/test_json_encode.py` | Python | Fixtures current and well formed; the Python model against every fixture; recorded `foundation` texts only outside the domain, with the same members and size; key-order rules; the zero-padding cycle in `apple_compare`; a seeded total-order check; `apple_compare` = `key_compare` on 30,000+ random pairs in the domain; no `import` and no Foundation names in the encoder; the sweep generator is the same text in both Swift files. |
 
 The fixtures are in [`fixtures/semantics/json-encode/cases.json`](fixtures/semantics/json-encode/cases.json), written
 by `python3 tools/json_encode.py --write`. Each case gives the value as a node (`["n"]`, `["t"]`, `["d", bits]`,
 `["s", text]`, `["a", […]]`, `["o", [[key, node], …]]`, `["nest", kind, depth, node]`), the canonical `text` (`hex` when
 it holds U+FEFF, which JSON readers drop from a string's start), its `count`, and `foundation` for a recorded
-difference. The 106 cases cover literals and containers; 46 numbers (−0, 17-digit spellings, the 1e17 and 1e−4
+difference (`foundationUnstable` where Foundation's order is not defined). The 108 cases cover literals and containers; 46 numbers (−0, 17-digit spellings, the 1e17 and 1e−4
 switches, 18-digit ties both ways, subnormals, the largest double, 2^53, 2^63, 2^64); NaN and ±∞; 20 strings (every
 control, quote, backslash, slash, DEL, C1, U+2028/U+2029, U+FEFF first and last, non-BMP, combining marks); key order
-(all 128 ASCII characters in one object, case, digit runs and leading zeros, punctuation, controls, the 64-unit edge);
-the outside-the-domain keys; and depth 64 and 65.
+(all 128 ASCII characters in one object, case, digit runs, punctuation, controls, the 64-unit edge); the keys outside the
+domain (non-ASCII, longer than 64, 20-digit runs, zero padding, the cycle); and depth 64 and 65.
 
 The sweep generator (SplitMix64, seed `0x4D47454E434F4445`) is the same text in the XCTest and in the standalone check,
 between `BEGIN SWEEP GENERATOR` and `END SWEEP GENERATOR`. It writes random values (nested arrays and objects, chains of
@@ -189,7 +228,7 @@ swiftc -O Sources/MartyGraphics/MGJSONEncode.swift Sources/MartyGraphics/MGNumbe
 ./json-encode-check . 1000000
 ```
 
-On Linux it checks the fixtures, `count`, determinism and the total order in the domain. It does not compare with
+On Linux it checks the fixtures, `count`, determinism and that the order is total. It does not compare with
 swift-corelibs-foundation, whose `JSONSerialization` writes other numbers (the shortest round trip) and sorts keys
 another way.
 
@@ -251,9 +290,9 @@ Not run: iOS (no simulator was used), older macOS versions, and the XCTest cases
 
 ## STATUS
 
-As of 2026-12-02, 12:55 ET: **switched (decision (a)), merged with origin/main (#136, JSON decode) and verified on the
-merged head** (r3 above: build, standalone check, `JSONEncodeTests`, `JSONDecodeTests` and 18 parser and model
-classes; Linux checks; 325 Python tool tests).
+As of 2026-12-02: **switched (decision (a)); after review R1 the key order is a total order and the parity domain is
+per object; re-verification below; push held for confirmation** of decision (a) with the host finding (marty stores
+digests of `canonicalData` in render manifests that a new engine revision never reads back).
 
 - **Done:** `MGJSONEncode` and `MGJSONKeyOrder`; the switch of `canonicalData` and `canonicalByteCount`; fixtures (106
   values) and the Python model; `JSONEncodeTests`; the standalone check; the Python test; the consumer audit; this

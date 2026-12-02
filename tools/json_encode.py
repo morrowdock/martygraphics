@@ -9,16 +9,20 @@
 - numbers: C `printf("%.17g")`; Python's `%` operator rounds the exact binary value once, half to even, as printf
   does, and at 17 digits Apple's `%g` tie quirk cannot occur (an exact tie keeps a 2 or a 7);
 - strings: `"` and `\\` escaped, `\\b \\t \\n \\f \\r`, other controls below U+0020 as `\\u00xx`, everything else as UTF-8;
-- keys: `key_compare`, a model of CoreFoundation's `CFStringCompareWithOptionsAndLocale` with `numeric`,
-  `caseInsensitive`, `forcedOrdering` and a locale, exact for keys of at most 64 ASCII characters (see
-  docs/PORTABILITY-STEP2-ENCODE.md). Other keys get a deterministic stand-in order, as in Swift.
+- keys: `key_compare`, the total order of `MGJSONKeyOrder` (ICU root primary weights, then case, then code points).
+  It equals Foundation's order for the keys of an object in the exact domain (`is_exact_keys`). `apple_compare` is a
+  model of Foundation's own comparator (CoreFoundation's `CFStringCompareWithOptionsAndLocale` with `numeric`,
+  `caseInsensitive`, `forcedOrdering` and a locale), which agreed with 416,384 measured ASCII pairs. It is not
+  transitive (`0A` < `00a` < `0a` DEL < `0A`), so it is only used to check the domain (see
+  docs/PORTABILITY-STEP2-ENCODE.md).
 
 Value nodes: `["n"]`, `["t"]`, `["f"]`, `["d", "<16 hex digits of the bit pattern>"]`, `["s", text]`,
 `["a", [node, ...]]`, `["o", [[key, node], ...]]` and `["nest", "a" or "o", depth, node]` (that many arrays, or
 objects with the key `"k"`, around `node`). A text or key with U+FEFF is written `{"scalars": "feff.61"}`, because JSON
 readers drop a leading U+FEFF from strings. `text` is the canonical text (`hex` when it holds U+FEFF), `null` when
 the value is refused (a non-finite number, nesting over 64). Where Foundation's order differs (keys outside the exact
-domain), `foundation` holds Foundation's text, measured on macOS 27.2.1.
+domain), `foundation` holds Foundation's text, measured on macOS 27.2.1; `foundationUnstable` marks a case where
+Foundation's comparator is not transitive, so its order can change between processes and only the size is compared.
 
     python3 tools/json_encode.py --write   # regenerate the fixtures
     python3 tools/json_encode.py --check   # exit 1 when they are stale
@@ -101,8 +105,8 @@ def _back(s, at):
     return k
 
 
-def key_compare(a, b):
-    """-1, 0 or 1: `MGJSONKeyOrder.compare`."""
+def apple_compare(a, b):
+    """-1, 0 or 1: a model of Foundation's comparator for ASCII keys (not transitive; checks only)."""
     i = j = recorded = 0
     while i < len(a) and j < len(b):
         c1 = a[i] if recorded == 0 else _lower(a[i])
@@ -133,6 +137,42 @@ def key_compare(a, b):
     return recorded
 
 
+def key_compare(a, b):
+    """-1, 0 or 1: `MGJSONKeyOrder.compare`, a total order (primary weights, case, code points)."""
+    return _collate(a, b)
+
+
+def _tokens(s):
+    """Characters and digit runs: (text, value) with the value's leading zeros dropped, None for a character."""
+    out, i = [], 0
+    while i < len(s):
+        if not _digit(s[i]):
+            out.append((s[i], None))
+            i += 1
+            continue
+        j = i
+        while j < len(s) and _digit(s[j]):
+            j += 1
+        out.append((s[i:j], s[i:j].lstrip("0")))
+        i = j
+    return out
+
+
+def padding_first(a, b):
+    """True when the first token that differs is a pair of digit runs with the same value (`x1` and `x01`)."""
+    for x, y in zip(_tokens(a), _tokens(b)):
+        if x[0] != y[0]:
+            return x[1] is not None and y[1] is not None and x[1] == y[1]
+    return False
+
+
+def is_exact_keys(keys):
+    """`MGJSONKeyOrder.isExact(_:)` for the keys of one object."""
+    keys = list(keys)
+    return all(is_exact(k) for k in keys) and not any(
+        padding_first(a, b) for i, a in enumerate(keys) for b in keys[i + 1:])
+
+
 def is_exact(key):
     """`MGJSONKeyOrder.isExact`: ASCII, at most 64 UTF-16 units, no run of more than 19 digits."""
     if len(key.encode("utf-16-le")) // 2 > 64 or any(ord(c) >= 128 for c in key):
@@ -141,8 +181,7 @@ def is_exact(key):
 
 
 def sorted_keys(keys):
-    first = sorted(keys, key=lambda k: [ord(c) for c in k])
-    return sorted(first, key=functools.cmp_to_key(key_compare))
+    return sorted(keys, key=functools.cmp_to_key(key_compare))
 
 
 # ---------------------------------------------------------------- encoder
@@ -297,17 +336,11 @@ KEYS = [
      "punctuation and symbols in ICU root order, digits, letters with lower case first", ASCII),
     ("keys case", "lower case before upper case, letters alphabetic first", ["a", "A", "b", "B", "z", "Z"]),
     ("keys words", "case-insensitive primary order", ["title", "Title", "TITLE", "type", "types", "id", "ID", "Id"]),
-    ("keys numeric", "digit runs by value; equal values: shorter first",
-     ["a1", "a2", "a10", "a01", "a001", "a0", "a00", "a", "A10", "x9y", "x10y"]),
-    ("keys digits", "numbers by value", ["0", "00", "1", "01", "10", "9", "002", "2", "100"]),
-    ("outside uint64 wrap", "CoreFoundation reads digit runs as a UInt64 that wraps: 18446744073709551616 reads as 0",
-     ["18446744073709551616", "18446744073709551617", "0", "1", "2", "18446744073709551615"]),
-    ("outside long digits", "runs past 19 digits: Foundation's comparator is not transitive", ["123456789012345678901234567890", "99999999999999999999",
-                                                 "100000000000000000000", "9"]),
+    ("keys numeric", "digit runs by value", ["a1", "a2", "a10", "a0", "a", "A10", "x9y", "x10y", "a9b", "a10a"]),
+    ("keys digits", "numbers by value", ["0", "1", "10", "9", "2", "100", "1a", "10a"]),
     ("keys leading space and punctuation", "white space and punctuation before digits and letters",
      [" a", "_a", "-a", "a", "$a", "~a", "0a"]),
     ("keys controls", "controls are ignorable in ICU, then code points", ["a\x01b", "ab", "a\x02b", "a\x01", "a", "\x01a"]),
-    ("keys case after numeric", "after an equal digit run of another length, letters fold", ["01aB", "1ab", "1aC"]),
     ("keys punctuation back", "the ICU step starts back over punctuation", ["a.-b", "a.-B", "a!x", "a!X", "a.b", "a,b"]),
     ("keys empty", "the empty key is first", ["", "a", " ", "\x00"]),
     ("keys json names", "scene-like keys", ["version", "title", "items", "kind", "id", "x0", "x1", "x10", "x2",
@@ -323,6 +356,14 @@ OUTSIDE = [
     ("outside sharp s", "\xdf and ss", ["\xdf", "ss", "st", "sr"]),
     ("outside width", "fullwidth letters", ["\uff21", "A", "B", "\uff41"]),
     ("outside scripts", "Greek, Cyrillic, CJK, emoji", ["\u03b1", "\u044f", "\u4e2d", "\U0001f600", "a", "\uff61"]),
+    ("outside uint64 wrap", "CoreFoundation reads digit runs as a UInt64 that wraps: 18446744073709551616 reads as 0",
+     ["18446744073709551616", "18446744073709551617", "0", "1", "2", "18446744073709551615"]),
+    ("outside long digits", "runs past 19 digits: Foundation's comparator is not transitive", ["123456789012345678901234567890", "99999999999999999999",
+                                                 "100000000000000000000", "9"]),
+    ("outside zero padding", "equal numbers written with other zero padding: Foundation puts the shorter first",
+     ["a1", "a01", "a001", "a0", "a00", "a", "0", "00", "01", "002", "2"]),
+    ("outside zero padding case", "after an equal digit run of another length Foundation folds case", ["01aB", "1ab", "1aC"]),
+    ("outside cycle", "Foundation's comparator is not transitive here: 0A < 00a < 0a DEL < 0A", ["0A", "00a", "0a\x7f"]),
     ("outside long", "65 ASCII characters and more: CoreFoundation compares in pieces",
      ["a" * 65, "a" * 64 + "B", "A" * 65, "a" * 70 + "1", "a" * 70 + "01"]),
 ]
@@ -337,6 +378,9 @@ CASE_LIST += [
     ("depth 64 scalar inside", "a scalar at level 64 is fine", ["nest", "a", 63, ["a", [s("x")]]]),
 ]
 
+# Cases where Foundation's comparator is not transitive: its order may change between processes.
+UNSTABLE = {"outside cycle"}
+
 # Foundation's text where it differs from the stand-in order, measured on macOS 27.2.1 (see the step page).
 FOUNDATION = {name: bytes.fromhex(h).decode("utf-8") for name, h in (
     ("outside latin", "7b2265223a6e756c6c2c2245223a6e756c6c2c22c3a9223a6e756c6c2c2266223a6e756c6c2c227a223a6e756c6c7d"),
@@ -344,6 +388,23 @@ FOUNDATION = {name: bytes.fromhex(h).decode("utf-8") for name, h in (
     ("outside width", "7b22efbd81223a6e756c6c2c2241223a6e756c6c2c22efbca1223a6e756c6c2c2242223a6e756c6c7d"),
     ("outside scripts", "7b22efbda1223a6e756c6c2c22f09f9880223a6e756c6c2c2261223a6e756c6c2c22ceb1223a6e756c6c2c22d18f223a"
                         "6e756c6c2c22e4b8ad223a6e756c6c7d"),
+    ("outside uint64 wrap",
+     "7b2230223a6e756c6c2c223138343436373434303733373039353531363136223a6e756c6c2c2231223a6e756c6c2c22"
+     "3138343436373434303733373039353531363137223a6e756c6c2c2232223a6e756c6c2c223138343436373434303733"
+     "373039353531363135223a6e756c6c7d"),
+    ("outside zero padding",
+     "7b2230223a6e756c6c2c223030223a6e756c6c2c223031223a6e756c6c2c2232223a6e756c6c2c22303032223a6e756c"
+     "6c2c2261223a6e756c6c2c226130223a6e756c6c2c22613030223a6e756c6c2c226131223a6e756c6c2c22613031223a"
+     "6e756c6c2c2261303031223a6e756c6c7d"),
+    ("outside long",
+     "7b2261616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+     "61616161616161616161616161616161616161223a6e756c6c2c22414141414141414141414141414141414141414141"
+     "4141414141414141414141414141414141414141414141414141414141414141414141414141414141414141223a6e75"
+     "6c6c2c226161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+     "616161616161616161616161616161616161616161616161616131223a6e756c6c2c2261616161616161616161616161"
+     "616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+     "6161616161616161613031223a6e756c6c2c226161616161616161616161616161616161616161616161616161616161"
+     "616161616161616161616161616161616161616161616161616161616161616161616142223a6e756c6c7d"),
 )}
 
 
@@ -362,12 +423,15 @@ def build():
         case["count"] = None if text is None else len(text.encode("utf-8"))
         if name in FOUNDATION:
             case["foundation"] = FOUNDATION[name]
+        if name in UNSTABLE:
+            case["foundationUnstable"] = True
         cases.append(case)
     return {
         "format": FORMAT,
         "note": "Generated by tools/json_encode.py; see docs/PORTABILITY-STEP2-ENCODE.md. Values: node form in the "
                 "generator's docstring. text/hex: the canonical bytes; null when refused. foundation: "
-                "JSONSerialization's text on macOS 27.2.1 where its key order differs (keys outside the exact domain).",
+                "JSONSerialization's text on macOS 27.2.1 where its key order differs (keys outside the exact domain); "
+                "foundationUnstable: Foundation's order is not defined (its comparator is not transitive).",
         "cases": cases,
     }
 

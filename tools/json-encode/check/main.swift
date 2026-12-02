@@ -85,12 +85,34 @@ func encodable(_ value: MGJSON) -> Bool {
     return true
 }
 
-/// True when every key in the value is in `MGJSONKeyOrder`'s exact domain.
+/// True when the keys of every object in the value are in `MGJSONKeyOrder`'s exact domain (`isExact(_:)`).
 func exactKeys(_ value: MGJSON) -> Bool {
     switch value {
     case .array(let a): return a.allSatisfy(exactKeys)
-    case .object(let o): return o.keys.allSatisfy(MGJSONKeyOrder.isExact) && o.values.allSatisfy(exactKeys)
+    case .object(let o): return MGJSONKeyOrder.isExact(Array(o.keys)) && o.values.allSatisfy(exactKeys)
     default: return true
+    }
+}
+
+/// Objects with two or more members in the value.
+func objectCount(_ value: MGJSON) -> Int {
+    switch value {
+    case .array(let a): return a.reduce(0) { $0 + objectCount($1) }
+    case .object(let o): return (o.count > 1 ? 1 : 0) + o.values.reduce(0) { $0 + objectCount($1) }
+    default: return 0
+    }
+}
+
+/// True when some object's keys are where Foundation's comparator can stop being transitive: a run of 20 or more digits,
+/// or two keys that first differ in the zero padding of a number. Its order there depends on its sort and input order.
+func unstable(_ value: MGJSON) -> Bool {
+    switch value {
+    case .array(let a): return a.contains(where: unstable)
+    case .object(let o):
+        let keys = Array(o.keys)
+        return keys.contains { $0.unicodeScalars.split { !(48...57).contains($0.value) }.contains { $0.count >= 20 } }
+            || MGJSONKeyOrder.hasPaddingPair(keys) || o.values.contains(where: unstable)
+    default: return false
     }
 }
 
@@ -294,6 +316,12 @@ for item in cases {
     check((item["count"] as? Int) == want?.count, "fixture \(name): count field")
     #if canImport(Darwin)
     let old = foundation(value)
+    if item["foundationUnstable"] as? Bool == true {
+        // Foundation's comparator is not transitive on these keys: only the size is defined.
+        check(old?.count == want?.count, "fixture \(name): JSONSerialization size")
+        fixtureForeign += 1
+        continue
+    }
     let expected: [UInt8]? = (item["foundation"] as? String).map { Array($0.utf8) } ?? want
     check(old == expected, "fixture \(name): JSONSerialization \(old.map(hex) ?? "nil") != \(expected.map(hex) ?? "nil")")
     check(MGJSONEncode.bytes(value, keyOrder: foundationOrder) == old, "fixture \(name): Foundation key order")
@@ -304,18 +332,8 @@ print("fixtures \(cases.count), with a Foundation order difference \(fixtureFore
 
 // Sweep.
 var sweep = EncodeSweep(state: 0x4D47_454E_434F_4445)
-/// True when a key in the value has a run of 20 or more digits: Foundation's comparator is not transitive there.
-func longRun(_ value: MGJSON) -> Bool {
-    switch value {
-    case .array(let a): return a.contains(where: longRun)
-    case .object(let o):
-        return o.keys.contains { $0.unicodeScalars.split { !(48...57).contains($0.value) }.contains { $0.count >= 20 } }
-            || o.values.contains(where: longRun)
-    default: return false
-    }
-}
-
 var values = 0, refused = 0, exact = 0, outside = 0, orderDiffers = 0, untestable = 0, pairs = 0, exactPairs = 0
+var exactObjects = 0
 let start = Date()
 for n in 0..<count {
     let value = sweep.value()
@@ -327,17 +345,17 @@ for n in 0..<count {
     guard let got else { refused += 1; continue }
     check(MGJSONEncode.bytes(value) == got, "sweep \(n): not deterministic")
     let inDomain = exactKeys(value)
-    if inDomain { exact += 1 } else { outside += 1 }
+    if inDomain { exact += 1; exactObjects += objectCount(value) } else { outside += 1 }
     #if canImport(Darwin)
     guard let old = foundation(value) else { check(false, "sweep \(n): JSONSerialization refused"); continue }
     check(old.count == got.count, "sweep \(n): size \(old.count) != \(got.count)")
     if inDomain { check(got == old, "sweep \(n): \(hex(got)) != \(hex(old))") } else if got != old { orderDiffers += 1 }
     // Everything but the order: equal with Foundation's comparator, unless that comparator is not transitive.
     if MGJSONEncode.bytes(value, keyOrder: foundationOrder) != old {
-        if longRun(value) { untestable += 1 } else { check(false, "sweep \(n): bytes with Foundation's order: \(hex(old))") }
+        if unstable(value) { untestable += 1 } else { check(false, "sweep \(n): bytes with Foundation's order: \(hex(old))") }
     }
     #endif
-    // Key triples: compared with Foundation's comparator (Apple); antisymmetric and transitive in the domain (anywhere).
+    // Key triples: antisymmetric and transitive for any keys (anywhere); against Foundation's comparator in the domain.
     for _ in 0..<2 {
         let a = sweep.asciiKey()
         let b = sweep.below(2) == 0 ? sweep.variant(a) : sweep.asciiKey()
@@ -345,21 +363,21 @@ for n in 0..<count {
         let sa = a.unicodeScalars.map(\.value), sb = b.unicodeScalars.map(\.value), sc = c.unicodeScalars.map(\.value)
         let ab = MGJSONKeyOrder.compare(sa, sb), bc = MGJSONKeyOrder.compare(sb, sc), ac = MGJSONKeyOrder.compare(sa, sc)
         pairs += 1
-        if [a, b, c].allSatisfy(MGJSONKeyOrder.isExact) {
-            exactPairs += 1
-            check(ab == -MGJSONKeyOrder.compare(sb, sa), "pair \(n): antisymmetry \(a.debugDescription) \(b.debugDescription)")
-            check(!(ab < 0 && bc < 0) || ac < 0, "pair \(n): transitivity \(a.debugDescription) \(b.debugDescription) \(c.debugDescription)")
-            check(!(ab > 0 && bc > 0) || ac > 0, "pair \(n): transitivity \(a.debugDescription) \(b.debugDescription) \(c.debugDescription)")
-            check((ab == 0) == (a == b), "pair \(n): ties \(a.debugDescription) \(b.debugDescription)")
-        }
+        check(ab == -MGJSONKeyOrder.compare(sb, sa), "pair \(n): antisymmetry \(a.debugDescription) \(b.debugDescription)")
+        check(!(ab < 0 && bc < 0) || ac < 0, "pair \(n): transitivity \(a.debugDescription) \(b.debugDescription) \(c.debugDescription)")
+        check(!(ab > 0 && bc > 0) || ac > 0, "pair \(n): transitivity \(a.debugDescription) \(b.debugDescription) \(c.debugDescription)")
+        check((ab == 0) == (a == b), "pair \(n): ties \(a.debugDescription) \(b.debugDescription)")
+        guard a != b, MGJSONKeyOrder.isExact([a, b]) else { continue }
+        exactPairs += 1
         #if canImport(Darwin)
-        if a != b { check((ab < 0) == foundationLess(a, b), "pair \(n): \(a.debugDescription) vs \(b.debugDescription) ours \(ab)") }
+        check((ab < 0) == foundationLess(a, b), "pair \(n): \(a.debugDescription) vs \(b.debugDescription) ours \(ab)")
         #endif
     }
 }
 let seconds = Date().timeIntervalSince(start)
 print("sweep \(values) values: \(refused) refused, \(exact) with every key exact, \(outside) with a key outside; "
-      + "order differs from Foundation in \(orderDiffers) (sizes equal); \(untestable) with a 20-digit key not compared "
-      + "with Foundation's order; \(pairs) key pairs (\(exactPairs) in the domain); \(String(format: "%.1f", seconds)) s")
+      + "\(exactObjects) objects with 2+ members in the exact values; order differs from Foundation in \(orderDiffers) "
+      + "(sizes equal); \(untestable) where Foundation's comparator may not be transitive, not compared with its order; "
+      + "\(pairs) key triples (\(exactPairs) pairs in the domain); \(String(format: "%.1f", seconds)) s")
 print(failures == 0 ? "PASS" : "FAIL \(failures)")
 exit(failures == 0 ? 0 : 1)

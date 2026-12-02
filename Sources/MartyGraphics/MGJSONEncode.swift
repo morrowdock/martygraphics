@@ -8,7 +8,7 @@
 /// - numbers as C `printf("%.17g")` (`0.1` is `0.10000000000000001`, `1e+17`, `-0`);
 /// - strings with `"` and `\` escaped, U+0008, U+0009, U+000A, U+000C and U+000D as `\b \t \n \f \r`, the other code
 ///   points below U+0020 as `\u00xx` (lowercase), and every other code point as its UTF-8 bytes (`/`, DEL, U+2028 too);
-/// - object members in `MGJSONKeyOrder`, which equals Foundation's key order for ASCII keys (`MGJSONKeyOrder.isExact`).
+/// - object members in `MGJSONKeyOrder`, a total order that equals Foundation's inside `MGJSONKeyOrder.isExact`.
 ///
 /// `bytes` and `count` refuse (nil) a non-finite number and nesting deeper than `maxDepth`, as `MGJSON.canonicalData`
 /// does, and never recurse deeper than `maxDepth` levels. The file uses the standard library only.
@@ -107,37 +107,60 @@ enum MGJSONEncode {
     }
 }
 
-/// The key order of `JSONSerialization` with `.sortedKeys` on macOS 27.2.1, for ASCII keys (`isExact`).
+/// The key order: a total order that equals `JSONSerialization`'s `.sortedKeys` order on macOS 27.2.1 inside the exact
+/// domain (`isExact(_:)` for one object's keys).
 ///
 /// Foundation sorts with `compare(_:options: [.numeric, .caseInsensitive, .forcedOrdering], range:, locale:)`, which
-/// runs CoreFoundation's `CFStringCompareWithOptionsAndLocale`. For ASCII that is (swift-corelibs-foundation
-/// `CFString.c` and `CFStringUtilities.c`, Apache-2.0, checked against 416,384 measured pairs):
+/// runs CoreFoundation's `CFStringCompareWithOptionsAndLocale` (swift-corelibs-foundation `CFString.c` and
+/// `CFStringUtilities.c`, Apache-2.0; checked against 416,384 measured pairs). It scans both keys, compares two runs of
+/// ASCII digits by value (a `UInt64` that wraps), and at the first other difference hands the rest of both keys to ICU
+/// root collation. When two digit runs have the same value but not the same length (`1` and `01`) it records "shorter
+/// first", folds case from then on and goes on scanning. That comparator is not transitive: `0A` < `00a` < `0a` DEL
+/// < `0A`, and with runs of 20 or more digits too. A sort needs a strict weak order, so this file does not copy it.
 ///
-/// 1. A scan of both keys. Two runs of ASCII digits compare by value as a `UInt64` that wraps on overflow; equal values
-///    of different lengths record "shorter first" if nothing is recorded yet. Letters fold to lower case only after
-///    something is recorded. At the first other difference, the rest goes to step 2.
-/// 2. ICU root collation (numeric, case-insensitive, then forced) of each key from just before the difference (back
-///    over ASCII punctuation): primary weights (white space, punctuation and symbols in the ICU root order, numbers
-///    by value, letters); then lower case before upper case; then code points.
-/// 3. When one key runs out first it is first; else the recorded result.
+/// This order compares one key for each string, ICU root style, which is a total order:
 ///
-/// Controls other than U+0009...U+000D are ignorable in step 2. The exact domain (`isExact`) is ASCII keys of at most
-/// 64 UTF-16 units with no run of more than 19 digits. Past 64 units CoreFoundation compares in pieces; non-ASCII text
-/// uses ICU's full tables; and a run of 20 or more digits wraps in step 1 but not in step 2, so Foundation's own order
-/// is not transitive there and its result depends on its sort. Outside the domain this order is a deterministic
-/// stand-in (code point weights after the letters), which may differ from Foundation. The size of the encoded value
-/// never depends on the order.
+/// 1. primary weights: ASCII white space, punctuation and symbols in the ICU root order, then numbers by value (leading
+///    zeros ignored), then letters (case ignored), then other code points by value; ASCII controls other than
+///    U+0009...U+000D are ignorable;
+/// 2. then case, lower before upper, in order;
+/// 3. then code points.
+///
+/// When no two keys of an object meet, at their first difference, two digit runs of equal value and different lengths,
+/// Foundation never records anything, and its result is this order (the scan's prefix is equal, so ICU on the rest
+/// decides as ICU on the whole key would). `isExact(_:)` checks that and the other limits of the domain: ASCII, at most
+/// 64 UTF-16 units (CoreFoundation compares longer keys in pieces), no run of more than 19 digits. Outside the domain
+/// this order may differ from Foundation's, which there may be non-transitive and change between processes. The size of
+/// the encoded value never depends on the order.
 enum MGJSONKeyOrder {
-    /// The keys in order. They are first sorted by code points, so the result never depends on dictionary order.
+    /// The keys in order. The order is total, so the result never depends on dictionary order.
     static func sorted(_ keys: [String]) -> [String] {
         let scalars: [[UInt32]] = keys.map { $0.unicodeScalars.map(\.value) }
+        let weights: [[Element]] = scalars.map { elements($0[...]) }
         var order: [Int] = Array(keys.indices)
-        order.sort { scalars[$0].lexicographicallyPrecedes(scalars[$1]) }
-        order.sort { compare(scalars[$0], scalars[$1]) < 0 }
+        order.sort { compare(weights[$0], scalars[$0], weights[$1], scalars[$1]) < 0 }
         return order.map { keys[$0] }
     }
 
-    /// True when Foundation's order is reproduced: ASCII, at most 64 UTF-16 units, no run of more than 19 digits.
+    /// -1, 0 or 1; 0 only for equal code points.
+    static func compare(_ a: [UInt32], _ b: [UInt32]) -> Int { compare(elements(a[...]), a, elements(b[...]), b) }
+
+    /// True when Foundation's order of these keys (the members of one object) is this order: every key is ASCII, at
+    /// most 64 UTF-16 units and has no run of more than 19 digits, and no two keys first differ in the zero padding of a
+    /// number (`x1` and `x01`).
+    static func isExact(_ keys: [String]) -> Bool { keys.allSatisfy(isExact) && !hasPaddingPair(keys) }
+
+    /// True when two of the keys first differ in the zero padding of a number (`x1` and `x01`): there Foundation
+    /// records "shorter first" and its comparator can stop being transitive.
+    static func hasPaddingPair(_ keys: [String]) -> Bool {
+        let tokens: [[Token]] = keys.map { self.tokens($0.unicodeScalars.map(\.value)) }
+        for i in tokens.indices {
+            for j in tokens.indices where j > i && paddingFirst(tokens[i], tokens[j]) { return true }
+        }
+        return false
+    }
+
+    /// The limits for one key: ASCII, at most 64 UTF-16 units, no run of more than 19 digits.
     static func isExact(_ key: String) -> Bool {
         guard key.utf16.count <= 64 else { return false }
         var run: Int = 0
@@ -149,54 +172,37 @@ enum MGJSONKeyOrder {
         return true
     }
 
-    /// -1, 0 or 1. Step 1 of the type's note.
-    static func compare(_ a: [UInt32], _ b: [UInt32]) -> Int {
-        var i: Int = 0, j: Int = 0, recorded: Int = 0
-        while i < a.count && j < b.count {
-            let c1: UInt32 = recorded == 0 ? a[i] : lower(a[i])
-            let c2: UInt32 = recorded == 0 ? b[j] : lower(b[j])
-            if isDigit(c1) && isDigit(c2) {
-                let (v1, end1): (UInt64, Int) = run(a, i)
-                let (v2, end2): (UInt64, Int) = run(b, j)
-                if v1 != v2 { return v1 < v2 ? -1 : 1 }
-                if recorded == 0 && end1 - i != end2 - j { recorded = end1 - i < end2 - j ? -1 : 1 }
-                i = end1; j = end2
-                continue
-            }
-            if c1 != c2 { return collate(a[back(a, i)...], b[back(b, j)...]) }
-            i += 1; j += 1
+    /// A character, or a run of digits with its value (leading zeros dropped).
+    private struct Token: Equatable {
+        var scalars: ArraySlice<UInt32>
+        var value: ArraySlice<UInt32>?
+    }
+
+    private static func tokens(_ s: [UInt32]) -> [Token] {
+        var out: [Token] = []
+        var k: Int = 0
+        while k < s.count {
+            guard isDigit(s[k]) else { out.append(Token(scalars: s[k...k], value: nil)); k += 1; continue }
+            var end: Int = k
+            while end < s.count && isDigit(s[end]) { end += 1 }
+            var first: Int = k
+            while first < end && s[first] == 48 { first += 1 }
+            out.append(Token(scalars: s[k..<end], value: s[first..<end]))
+            k = end
         }
-        if i < a.count { return 1 }
-        if j < b.count { return -1 }
-        return recorded
+        return out
+    }
+
+    /// True when the first token that differs is a pair of digit runs with the same value.
+    private static func paddingFirst(_ a: [Token], _ b: [Token]) -> Bool {
+        for (x, y) in zip(a, b) where !x.scalars.elementsEqual(y.scalars) {
+            guard let vx = x.value, let vy = y.value else { return false }
+            return vx.elementsEqual(vy)
+        }
+        return false
     }
 
     private static func isDigit(_ c: UInt32) -> Bool { c >= 48 && c <= 57 }
-
-    private static func lower(_ c: UInt32) -> UInt32 { c >= 65 && c <= 90 ? c + 32 : c }
-
-    /// The digit run at `from`: its value modulo 2^64 and the index after it.
-    private static func run(_ s: [UInt32], _ from: Int) -> (UInt64, Int) {
-        var v: UInt64 = 0, k: Int = from
-        while k < s.count && isDigit(s[k]) { v = v &* 10 &+ UInt64(s[k] - 48); k += 1 }
-        return (v, k)
-    }
-
-    /// Where step 2 starts: one character back, then further back over ASCII punctuation (never past index 0).
-    private static func back(_ s: [UInt32], _ at: Int) -> Int {
-        guard at > 0 else { return 0 }
-        var k: Int = at - 1
-        while k > 0 && isPunctuation(s[k]) { k -= 1 }
-        return k
-    }
-
-    /// Unicode general category P* in ASCII: ! " # % & ' ( ) * , - . / : ; ? @ [ \ ] _ { }
-    private static func isPunctuation(_ c: UInt32) -> Bool {
-        switch c {
-        case 33...35, 37...42, 44...47, 58, 59, 63, 64, 91...93, 95, 123, 125: return true
-        default: return false
-        }
-    }
 
     /// One primary weight: `group` 0 white space and punctuation, 1 a number, 2 a letter, 3 other (non-ASCII).
     private struct Element {
@@ -232,7 +238,7 @@ enum MGJSONKeyOrder {
             if let rank = symbolRank[c] {
                 out.append(Element(group: 0, weight: rank, digits: [], upper: false))
             } else if (65...90).contains(c) || (97...122).contains(c) {
-                out.append(Element(group: 2, weight: lower(c), digits: [], upper: c <= 90))
+                out.append(Element(group: 2, weight: c | 32, digits: [], upper: c <= 90))
             } else if c >= 128 {
                 out.append(Element(group: 3, weight: c, digits: [], upper: false))
             }
@@ -250,16 +256,15 @@ enum MGJSONKeyOrder {
         return x.weight == y.weight ? 0 : (x.weight < y.weight ? -1 : 1)
     }
 
-    /// Step 2: primary weights, then case (lower first), then code points.
-    private static func collate(_ a: ArraySlice<UInt32>, _ b: ArraySlice<UInt32>) -> Int {
-        let ea: [Element] = elements(a), eb: [Element] = elements(b)
+    /// Primary weights, then case (lower first), then code points.
+    private static func compare(_ ea: [Element], _ a: [UInt32], _ eb: [Element], _ b: [UInt32]) -> Int {
         for (x, y) in zip(ea, eb) {
             let p: Int = primary(x, y)
             if p != 0 { return p }
         }
         if ea.count != eb.count { return ea.count < eb.count ? -1 : 1 }
         for (x, y) in zip(ea, eb) where x.upper != y.upper { return x.upper ? 1 : -1 }
-        if a.elementsEqual(b) { return 0 }
+        if a == b { return 0 }
         return a.lexicographicallyPrecedes(b) ? -1 : 1
     }
 }

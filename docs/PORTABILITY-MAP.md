@@ -41,7 +41,7 @@ row names the exact symbol that pulls the file toward platform code.
 
 | Candidate | Blocking symbols (the edge into platform code) | Seams inside the file (not hard blockers) |
 | --- | --- | --- |
-| `MGModel.swift` | `MGScene.layer2d: MGCheckedVideoPlan?` → `MGProgrammaticVideo.swift` (CoreGraphics, CoreText). `MGJSON.number(of:)` uses `MGSolidLimitDetail.exactLimit` → `Solid/MGSolidParser.swift`, which brings in the Solid graph. | `canonicalData` and `canonicalByteCount`: the byte limits depend on the canonical number spelling. Since [step 2 (canonical encode)](PORTABILITY-STEP2-ENCODE.md) they use the standard-library `MGJSONEncode`: the same bytes as `JSONSerialization` for ASCII keys, the same size for every value. `NSNumber`, `NSNull`, `CFGetTypeID`, `CFBooleanGetTypeID` and `CFNumberIsFloatType` for bool and exact-integer detection. `init?(any:)` and `any` take and return `Any`. |
+| `MGModel.swift` | `MGScene.layer2d: MGCheckedVideoPlan?` → `MGProgrammaticVideo.swift` (CoreGraphics, CoreText). `MGJSON.number(of:)` uses `MGSolidLimitDetail.exactLimit` → `Solid/MGSolidParser.swift`, which brings in the Solid graph. | `canonicalData` and `canonicalByteCount`: the byte limits depend on the canonical number spelling. Since [step 2 (canonical encode)](PORTABILITY-STEP2-ENCODE.md) they use the standard-library `MGJSONEncode`: the same bytes as `JSONSerialization` when every object's keys are in its exact domain (short ASCII keys with no zero-padding tie), the same size for every value. `NSNumber`, `NSNull`, `CFGetTypeID`, `CFBooleanGetTypeID` and `CFNumberIsFloatType` for bool and exact-integer detection. `init?(any:)` and `any` take and return `Any`. |
 | `MGParser.swift` | `MGProgrammaticVideo.parse` for opt-in `layer2d`. It checks layout with CoreText font measurement (`MGVideoDrawing.textBounds`, `captionHeight` and `textSize`) and `CGRect` geometry, and loads its schema through `Bundle.module`. `MGParseEnvironment` (explainer placeholder filling) → `Explainer/MGExplainerHonesty.swift` → `MGExplainer` → `MGExplainerState` → `MGExplainerLayout` (`CGRect`, `CGSize`) → `MGLayout`. `MGError.limit: MGSolidLimitDetail?` and `MGSolidFacts.nameLength`/`modifiers` → Solid. | JSON text decodes with the standard-library `MGJSONDecode`, after the repeated-key scan ([step 2 (JSON decode)](PORTABILITY-STEP2-JSON.md); the duplicate-key and BOM rules of `JSONSerialization` were measured on macOS 27.2.1 and kept). Text classes and trimming use the fixed `MGTextClass` tables ([step 2](PORTABILITY-STEP2-TEXT.md)). `scene(object: Any)` entry points. |
 | `MGGrammar.swift` | Through `MGParser`/`MGModel` only. | `document()` returns `[String: Any]`. |
 | `MGPatch.swift` | `MGParseEnvironment` (explainer re-parse), and through `MGParser`/`MGModel`. | `parse(object: Any)`. JSON text decodes with `MGJSONDecode` ([step 2 (JSON decode)](PORTABILITY-STEP2-JSON.md)). |
@@ -84,11 +84,12 @@ and rollback path.
    so a second encoder must give the same bytes or a documented, reviewed bound.
    **Done** in [step 2 (canonical encode)](PORTABILITY-STEP2-ENCODE.md): `MGJSONEncode`, standard library only.
    `JSONSerialization` on macOS 27.2.1 writes numbers as `%.17g` and sorts keys with CoreFoundation's numeric,
-   case-insensitive, forced-order ICU comparison. The encoder gives the same bytes for every value whose keys are ASCII
-   (at most 64 characters, no run of more than 19 digits) and the same size for every value, so no limit changes.
-   Outside that domain only the member order differs, and it is now deterministic (Foundation's was not for 20-digit
-   runs); decided 2026-12-02 to switch with it. On macOS 27.2.1, 1,342,741 seeded values with only such keys gave 0
-   differences, and the full suite passed with the switch.
+   case-insensitive, forced-order ICU comparison, which is not transitive (`0A` < `00a` < `0a` DEL < `0A`; 20-digit
+   runs). The encoder uses a total order that equals it when every object's keys are ASCII, at most 64 characters,
+   without a run of more than 19 digits, and no two keys first differ in the zero padding of a number. There the bytes
+   are the same; the size is the same for every value, so no limit changes. Outside that domain only the member order
+   differs, and it is now deterministic; decided 2026-12-02 to switch with it. Hosts that hash `canonicalData` (marty
+   document refs and render manifests) see a new digest only for values outside the domain.
 3. **Text classification.** `CharacterSet.controlCharacters`, `whitespacesAndNewlines`,
    `letters` and `alphanumerics`. Use explicit tables with fixtures. Plain text also refuses
    U+2028 and U+2029 (`reject-line-separator`), which `controlCharacters` does not hold.
