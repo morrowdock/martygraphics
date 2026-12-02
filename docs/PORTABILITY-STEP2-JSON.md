@@ -248,8 +248,9 @@ a value: both refuse a scene object that repeats a key, before any decoder runs 
 now drop one U+FEFF at the start of a decoded key before they compare it, as the decoder does. Before, a key that
 repeated another only after the decoder dropped its U+FEFF passed both scans: Swift then merged the two keys (first
 value kept, scene accepted) while Python kept two keys and refused the extra one as unknown. Now both refuse it with
-`scene.key.duplicate.<path>`, and the path names the key without the U+FEFF. No other input changes reason: the scans
-see the same keys as before unless a key starts with U+FEFF, and every other reason code is unchanged. The stream
+`scene.key.duplicate.<path>`, and the path names the key without the U+FEFF. The check order is unchanged, and
+duplicate paths use the stripped spelling: two identical `"﻿title"` keys were already a duplicate, but the
+reported path changes from `_title` to `title`. The stream
 parser feeds the same scanner, so its previews stop at such a key too. The browser prototype
 (`tools/web-renderer`) is unchanged: it refuses a leading byte order mark with `json`, keeps a U+FEFF in a key, and
 refuses the extra key as unknown, so it picks no value either.
@@ -291,8 +292,8 @@ not changed: it is not a scene, lesson, patch or explainer key.
 assigned characters canonical equivalence is stable across Unicode versions, so the two agree on every fixture; a
 character assigned in a later Unicode version than one side knows could still compare differently.
 
-**Evidence.** Before the change, the 14 new fixtures gave the same reason on both sides except four, all U+FEFF
-repeats:
+**Evidence.** Before the change, five of the fixtures disagreed between the two sides. The change resolved the four
+U+FEFF repeats below; `key-feff-alone` remains a recorded expected difference:
 
 | Fixture | Native before | Python before | Both after |
 | --- | --- | --- | --- |
