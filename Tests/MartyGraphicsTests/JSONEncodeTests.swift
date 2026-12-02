@@ -80,7 +80,12 @@ final class JSONEncodeTests: XCTestCase {
             XCTAssertEqual(got, c.bytes, c.name)
             XCTAssertEqual(MGJSONEncode.count(c.value), c.count, c.name)
             XCTAssertEqual(c.bytes?.count, c.count, c.name)
-            XCTAssertEqual(c.foundation != nil, !Self.exactKeys(c.value) && c.foundation != c.bytes, c.name)
+            // A recorded Foundation text only for keys outside the exact domain, with another order and the same size.
+            if let foundation = c.foundation {
+                XCTAssertFalse(Self.exactKeys(c.value), c.name)
+                XCTAssertNotEqual(foundation, c.bytes, c.name)
+                XCTAssertEqual(foundation.count, c.count, c.name)
+            }
         }
     }
 

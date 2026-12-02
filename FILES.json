@@ -1659,7 +1659,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/JSONEncodeTests.swift",
-      "sha256": "13c31b597d7a66e1273562896a55dceb0600e7f0376dbe506662782cf61f17c0"
+      "sha256": "e9a35dd6ab8457fefa9ac01eaa695d5a3df8fd9df3abe5ef32ecd7dfa65f4b10"
     },
     {
       "path": "Tests/MartyGraphicsTests/KeyAndSeparatorConsistencyTests.swift",
