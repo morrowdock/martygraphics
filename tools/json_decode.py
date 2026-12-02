@@ -434,6 +434,9 @@ INPUTS = (
      "a dropped value is never converted, so its -inf does not refuse the object"),
     ("duplicate-key-kept-infinity", "{\"a\":-1e400,\"a\":1}", False, "a kept -inf refuses the whole value"),
     ("duplicate-key-feff", "{\"" + BOM + "k\":1,\"k\":2}", False, "U+FEFF at the start of a key is dropped, so this repeats k"),
+    ("equivalent-keys-after-feff", "{\"" + BOM + "\u00e9\":1,\"e\u0301\":2}", False,
+     "U+FEFF and U+00E9, then e U+0301: different to the repeated-key scan, canonically equivalent once the decoder "
+     "drops the U+FEFF. The decoder keeps the first; the old path kept the second (recorded difference 1)"),
     ("nul-key", "{\"a\\u0000\":1,\"a\":2}", False, "an escaped NUL makes a different key"),
     ("case-keys", "{\"a\":1,\"A\":2}", False, "keys are case-sensitive"),
     ("escapes", "[\"\\b\\f\\n\\r\\t\\\"\\\\\\/\"]", False, "every simple escape"),
@@ -522,6 +525,14 @@ NUMBERS = (
 )
 
 
+# What JSONSerialization and MGJSON(any:) gave on macOS 27.2.1 where it differs from the decoder (recorded difference 1
+# in docs/PORTABILITY-STEP2-JSON.md: the old path keeps one of two canonically equivalent keys by NSDictionary hash
+# order, here the decomposed spelling and its value).
+FOUNDATION = {
+    "equivalent-keys-after-feff": "O{S65.301:D4000000000000000}",
+}
+
+
 def cases():
     out = []
     for name, text, fragments, about in INPUTS:
@@ -536,6 +547,8 @@ def cases():
         except UnicodeError:
             entry["hex"] = data.hex()
         entry.update({"fragments": fragments, "value": expected(data, fragments), "about": about})
+        if name in FOUNDATION:
+            entry["foundation"] = FOUNDATION[name]
         out.append(entry)
     for token, about in NUMBERS:
         for fragments in (False, True):
@@ -561,6 +574,11 @@ SCENES = (
      "scene.unknown.?", None,
      "Swift drops U+FEFF from the key, so it repeats title and the first value is kept; the repeated-key scan does not "
      "see it, because it compares the keys as written"),
+    ("equivalent-keys-after-feff",
+     '{"v":1,"title":"Ab","items":[{"id":"dot","k":"body","at":[3,4]}],"' + BOM + '\u00e9":1,"e\u0301":2}',
+     "scene.unknown.?,?", "scene.unknown.?",
+     "the repeated-key scan sees two keys; Swift decodes them as one (kept with either spelling, old path and new) and "
+     "refuses it as unknown, since a non-ASCII key is never a known scene key; Python keeps two keys"),
     ("exponent-five-characters", '{"v":1,"title":"Ab","items":[{"id":"dot","k":"body","at":[3,4e+0000]}]}', None, "json",
      "JSONSerialization refuses an exponent written with more than four characters; Python reads it"),
     ("exponent-four-characters", '{"v":1,"title":"Ab","items":[{"id":"dot","k":"body","at":[3,4e+000]}]}', None, None,
@@ -583,8 +601,9 @@ def build():
     return {
         "format": FORMAT,
         "about": ("Shared JSON decode fixtures (portability step 2, seam 1). `cases`: input bytes (`utf8` text or "
-                  "`hex`), whether fragments are allowed, and the value tree that JSONSerialization plus "
-                  "MGJSON(any:) gives on macOS 27.2.1 (`value`, a dump; null = refused). `scenes`: scene bytes and "
+                  "`hex`), whether fragments are allowed, and the value tree that the decoder gives (`value`, a "
+                  "dump; null = refused), which is what JSONSerialization plus MGJSON(any:) gives on macOS 27.2.1 "
+                  "except where `foundation` records the old result. `scenes`: scene bytes and "
                   "the Python checker's reason; an `expectedDifference` records Swift's reason where it differs. See "
                   "docs/PORTABILITY-STEP2-JSON.md."),
         "cases": cases(),

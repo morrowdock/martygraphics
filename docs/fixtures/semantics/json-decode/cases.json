@@ -1,6 +1,6 @@
 {
  "format": "mg-json-decode/1",
- "about": "Shared JSON decode fixtures (portability step 2, seam 1). `cases`: input bytes (`utf8` text or `hex`), whether fragments are allowed, and the value tree that JSONSerialization plus MGJSON(any:) gives on macOS 27.2.1 (`value`, a dump; null = refused). `scenes`: scene bytes and the Python checker's reason; an `expectedDifference` records Swift's reason where it differs. See docs/PORTABILITY-STEP2-JSON.md.",
+ "about": "Shared JSON decode fixtures (portability step 2, seam 1). `cases`: input bytes (`utf8` text or `hex`), whether fragments are allowed, and the value tree that the decoder gives (`value`, a dump; null = refused), which is what JSONSerialization plus MGJSON(any:) gives on macOS 27.2.1 except where `foundation` records the old result. `scenes`: scene bytes and the Python checker's reason; an `expectedDifference` records Swift's reason where it differs. See docs/PORTABILITY-STEP2-JSON.md.",
  "cases": [
   {
    "name": "empty-object",
@@ -316,6 +316,14 @@
    "fragments": false,
    "value": "O{S6b:D3ff0000000000000}",
    "about": "U+FEFF at the start of a key is dropped, so this repeats k"
+  },
+  {
+   "name": "equivalent-keys-after-feff",
+   "hex": "7b22efbbbfc3a9223a312c2265cc81223a327d",
+   "fragments": false,
+   "value": "O{Se9:D3ff0000000000000}",
+   "about": "U+FEFF and U+00E9, then e U+0301: different to the repeated-key scan, canonically equivalent once the decoder drops the U+FEFF. The decoder keeps the first; the old path kept the second (recorded difference 1)",
+   "foundation": "O{S65.301:D4000000000000000}"
   },
   {
    "name": "nul-key",
@@ -1952,6 +1960,16 @@
    "expectedDifference": {
     "swiftReason": null,
     "why": "Swift drops U+FEFF from the key, so it repeats title and the first value is kept; the repeated-key scan does not see it, because it compares the keys as written"
+   }
+  },
+  {
+   "name": "equivalent-keys-after-feff",
+   "utf8": "{\"v\":1,\"title\":\"Ab\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}],\"﻿é\":1,\"é\":2}",
+   "reason": "scene.unknown.?,?",
+   "about": "the repeated-key scan sees two keys; Swift decodes them as one (kept with either spelling, old path and new) and refuses it as unknown, since a non-ASCII key is never a known scene key; Python keeps two keys",
+   "expectedDifference": {
+    "swiftReason": "scene.unknown.?",
+    "why": "the repeated-key scan sees two keys; Swift decodes them as one (kept with either spelling, old path and new) and refuses it as unknown, since a non-ASCII key is never a known scene key; Python keeps two keys"
    }
   },
   {

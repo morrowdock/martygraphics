@@ -7,8 +7,9 @@ Status: **one seam, implemented and tested on macOS 27.2.1** (see [STATUS](#stat
 `MGJSONDecode`, written with the Swift standard library only, instead of `JSONSerialization.jsonObject(with:)` followed
 by `MGJSON(any:)`. It gives the same value tree, or the same refusal, for every input those entry points pass to a
 decoder, apart from one [recorded difference](#recorded-differences): on macOS 27.2.1 the 264 such fixtures and
-1,834,762 seeded decodes gave 0 differences from the old path ([Mac mini evidence](#mac-mini-evidence)). No file moved, no public API changed, and no reason code, limit or check order changed. Canonical
-encode (seam 2) still uses `JSONSerialization`. No Windows, Linux or browser support is claimed.
+1,834,762 seeded decodes gave 0 differences from the old path ([Mac mini evidence](#mac-mini-evidence)). No file moved,
+no public API changed, and no reason code, limit or check order changed. Canonical encode (seam 2) still uses
+`JSONSerialization`. No Windows, Linux or browser support is claimed.
 
 ## What changes
 
@@ -148,11 +149,28 @@ the decoded `MGJSON` object. Both read the same key of the same tree.
    U+00E9 and as `e` U+0301. `JSONSerialization` makes an `NSDictionary` with two keys; bridging it to
    `[String: Any]` keeps one, picked by the dictionary's hash order, not by document order (probe:
    `{"é":1,"é":2}` gives 1 in one key order and 2 in the other, for three different pairs). The decoder keeps the
-   first key and value in document order, the same rule as an exact repeat. Scenes never reach this: the
-   repeated-key scan compares decoded keys as Swift strings and refuses the text first. Lessons, patches, explainers,
-   Solid documents and snapshots can. The old choice cannot be reproduced without Foundation's hash function and
-   table size. `testCanonicallyEquivalentKeysKeepTheFirst` pins the new rule and checks that the old path kept one of
-   the two values.
+   first key and value in document order, the same rule as an exact repeat (decision, 2026-12-02: keep this
+   deterministic rule). The old choice cannot be reproduced without Foundation's hash function and table size.
+   `testCanonicallyEquivalentKeysKeepTheFirst` pins the new rule and checks that the old path kept one of the two
+   values. Lessons, patches, explainers, Solid documents and snapshots can reach it.
+
+   **Scenes reach it only through a leading U+FEFF.** The repeated-key scan compares the keys after their escapes
+   are decoded, as Swift strings, so `"é"` and `"e\u0301"` in one scene object are refused as
+   `scene.key.duplicate.…` before any decoder runs. But the scan keeps a leading U+FEFF (`MGJSON.decodedKey`) and the
+   decoder drops it (`MGJSONReader.string()`). `{"\uFEFFé":1,"e\u0301":2}` therefore passes the scan, and the two
+   keys become canonically equivalent only after decoding. The fixtures pin both paths:
+
+   | Input | Old path (macOS 27.2.1) | Decoder |
+   | --- | --- | --- |
+   | value fixture `equivalent-keys-after-feff`: `{"\uFEFFé":1,"e\u0301":2}` | one key, `e` U+0301, value 2 | one key, U+00E9, value 1 |
+   | scene fixture `equivalent-keys-after-feff`: a valid scene plus those two keys at the top level | `scene.unknown.?` | `scene.unknown.?` |
+
+   The scene reason does not change, because such a key is never a known one: every object in a scene is checked
+   against a closed set of ASCII keys (template parameters against the template's declared names), so the merged key
+   is refused as unknown, and `MGParser.reasonKeys` writes any non-ASCII key as `?` whichever spelling is kept.
+   Three non-ASCII characters are canonically equivalent to ASCII ones (U+212A KELVIN SIGN to `K`, U+037E to `;`,
+   U+1FEF to `` ` ``); no scene key or built-in template parameter contains `K`, `;` or `` ` ``. The Python checker
+   keeps the two keys and reports `scene.unknown.?,?` (an `expectedDifference`).
 2. **Inputs that no entry point passes to a decoder.** The decoder refuses them; `JSONSerialization` sometimes
    reads them: UTF-16 and UTF-32 text with a byte order mark (`FF FE`, `FE FF`); text that is not valid UTF-8, where
    it can put U+FFFD in a string (the mini sweep printed `"\xA9an"` → `"\u{FFFD}an"`); and a repeated key whose
@@ -192,12 +210,15 @@ The fixtures are in [`fixtures/semantics/json-decode/cases.json`](fixtures/seman
 `python3 tools/json_decode.py --write`. `tools/json_decode.py` is a third copy of the rules, in Python. Each case gives
 the input (`utf8`, or `hex` for invalid UTF-8 and for any input that holds U+FEFF, because JSON readers drop U+FEFF
 from string values), `fragments`, and the value as a dump: `N`, `T`, `F`, `D<bit pattern>`, `S<code points>`, `A[…]`,
-`O{key:value,…}` with keys sorted by code points; `null` when refused. The 272 cases cover the table above:
+`O{key:value,…}` with keys sorted by code points; `null` when refused. Where the old path's result differs (recorded
+difference 1), `foundation` holds it; the Apple tests check the old path against it. The 273 cases cover the table
+above:
 
 - byte order marks (one, two, after a space, between tokens, after the value, alone, before a fragment);
 - whitespace, top-level values with and without fragments, garbage after the value;
 - trailing commas (allowed and refused forms), missing commas and colons, non-string keys, comments, literals;
-- repeated keys (exact, escaped, after U+FEFF, with a dropped or kept −∞), case and NUL in keys;
+- repeated keys (exact, escaped, after U+FEFF, with a dropped or kept −∞), keys that are canonically equivalent only
+  after U+FEFF is dropped, case and NUL in keys;
 - every escape, bad escapes, surrogate pairs and lone surrogates, raw controls, DEL, 2- to 4-byte UTF-8, invalid
   UTF-8, U+FEFF at the start, twice, escaped and elsewhere;
 - nesting 64 and 65, arrays and objects;
@@ -254,7 +275,7 @@ Revert the step-2 commit. Nothing else depends on it:
 
 ## Mac mini evidence
 
-All runs were on the Mac mini (macOS 27.2.1, build 26B131, Apple Swift 6.4.2) on 2026-12-02, 09:19–10:31 ET. They
+All runs were on the Mac mini (macOS 27.2.1, build 26B131, Apple Swift 6.4.2) on 2026-12-02, 09:19–10:47 ET. They
 used a scratch APFS clone, a `mini-mem.sh` GREEN check before every heavy step, and the heavy-job gate. Nothing was
 installed; no xcodebuild and no simulator. Tests ran with `--no-parallel`.
 
@@ -269,6 +290,9 @@ installed; no xcodebuild and no simulator. Tests ran with `--no-parallel`.
 | r2 targeted | `JSONDecodeTests` with `MG_JSON_SWEEP=1000000`, then 27 classes that reach the switched code (parser, parity and text fixtures, deep-JSON guards, protocol and round-trip fixtures, streams, lessons, programmatic video, explainers, Solid documents, components and annotations), 6 shards | 293 tests; 1 failure, `testSceneFixtures`: a fixture error (below). The sweep: **1,000,000 inputs, 1,834,762 decodes compared, 0 mismatches; 226,909 scene parses through both scene paths, 0 mismatches** (59 s, 167 MiB). |
 | r2 full suite | 47 shards (145 classes), default sweep (20,000) | **1,366 run (= `--list-tests`), 1,361 passed, 1 failure (the same fixture), 4 skipped.** |
 | r3 `JSONDecodeTests` | `44f979a` (the fixture fix; no Swift source changed, `--skip-build`) | 9 tests, 0 failures. |
+| r4 build | the equivalent-keys fixtures (test and check changes; no `Sources` change), a fresh clone | Complete (88.2 s), 0 errors, 0 type-check warnings. |
+| r4 check | the same check | 273 fixtures; 265 in the domain, each = `JSONSerialization` or its recorded `foundation` value; 1,834,762 decodes, **0 differences**. |
+| r4 targeted | `JSONDecodeTests`; `SceneParseParityTests`, `TextClassTests`, `DeepJSONGuardTests`, `EngineBoundsTests`, `ParserRegressionTests`, `StreamRegressionTests` | 9 of 9; 52 tests, 0 failures. The old path gave the recorded `foundation` value for `equivalent-keys-after-feff`. |
 
 The fixture error: the scene `exponent-five-characters` used `4e+000`, which has four characters after the `e`, so
 Swift reads it, as Python does. Commit `44f979a` uses `4e+0000` (five characters: Swift `json`) and adds a Python test
@@ -287,14 +311,18 @@ Not run: iOS (no simulator was used), older macOS versions, and the XCTest cases
 
 ## STATUS
 
-As of 2026-12-02, 10:31 ET: **done and verified.**
+As of 2026-12-02, 10:47 ET: **done and verified.**
 
-- **Done:** the decoder and the `Decimal` model; 18 call sites switched; fixtures (272 cases, 7 scenes) and the Python
+- **Done:** the decoder and the `Decimal` model; 18 call sites switched; fixtures (273 cases, 8 scenes) and the Python
   model; `JSONDecodeTests`; the standalone check; the Python test; this page; map, CHANGELOG and FILES.json.
 - **Verified:** the decoder and the Python model agree with every result of the five mini probes (3,435 inputs, 6,870
   decodes) except the 30 recorded ones (20 canonically equivalent keys, 6 nesting over 64, 4 UTF-16 with BOM). On the
   mini: 0 differences from the old path in 1,834,762 seeded decodes (XCTest and standalone check) and 226,909 scene
-  parses; the full suite passes apart from the fixture error fixed in `44f979a`, whose class then passed. Linux
-  standalone check and Python tests pass.
-- **Open for review:** recorded difference 1 (canonically equivalent keys keep the first) and the two items under
-  [Found, not changed](#found-not-changed).
+  parses. The sequence on the mini: the full suite (r2, `998f60e`) ran 1,366 tests: 1,361 passed, 4 skipped, 1 failed,
+  `JSONDecodeTests.testSceneFixtures`, on a fixture error; the fixture was corrected in `44f979a` (no Swift change);
+  `JSONDecodeTests` then passed 9 of 9 (r3). The full suite was not run again after the correction. After the
+  equivalent-keys fixtures were added, a gated targeted run (r4) built the tree, ran the standalone check (273
+  fixtures, 265 against `JSONSerialization`; 1,834,762 seeded decodes, 0 differences), `JSONDecodeTests` (9 of 9) and
+  six parser and stream classes (52 tests, 0 failures). Linux standalone check and Python tests pass.
+- **Decided:** recorded difference 1 keeps the first key in document order (2026-12-02).
+- **Open:** the two items under [Found, not changed](#found-not-changed).

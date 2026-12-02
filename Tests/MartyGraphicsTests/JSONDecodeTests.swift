@@ -13,6 +13,8 @@ final class JSONDecodeTests: XCTestCase {
             let hex: String?
             let fragments: Bool
             let value: String?
+            /// The old path's result where it differs from the decoder's (a recorded difference).
+            let foundation: String?
         }
         struct Scene: Decodable {
             struct Difference: Decodable {
@@ -143,7 +145,8 @@ final class JSONDecodeTests: XCTestCase {
     func testFixturesMatchFoundation() throws {
         var compared = 0
         for c in try Self.fixtures().cases where Self.inDomain(Self.bytes(c)) {
-            XCTAssertEqual(Self.dump(Self.foundation(Self.bytes(c), fragments: c.fragments)), c.value, c.name)
+            let old = Self.dump(Self.foundation(Self.bytes(c), fragments: c.fragments))
+            XCTAssertEqual(old, c.foundation ?? c.value, c.name)
             compared += 1
         }
         XCTAssertGreaterThanOrEqual(compared, 240)

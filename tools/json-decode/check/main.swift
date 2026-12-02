@@ -338,7 +338,8 @@ for item in cases {
     #if canImport(Darwin)
     if inDomain(bytes) {
         let old = dump(foundation(bytes, fragments: fragments))
-        check(old == want, "fixture \(name) vs JSONSerialization: \(old ?? "nil") != \(want ?? "nil")")
+        let oldWant = (item["foundation"] as? String) ?? want   // a recorded difference keeps the old result
+        check(old == oldWant, "fixture \(name) vs JSONSerialization: \(old ?? "nil") != \(oldWant ?? "nil")")
         foundationChecks += 1
     }
     #endif

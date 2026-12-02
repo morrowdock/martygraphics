@@ -38,8 +38,13 @@ class JSONDecodeFixtureTests(unittest.TestCase):
         self.assertEqual(set(self.doc), {"format", "about", "cases", "scenes"})
         names = set()
         for case in self.doc["cases"]:
-            self.assertIn(set(case), ({"name", "utf8", "fragments", "value", "about"},
-                                      {"name", "hex", "fragments", "value", "about"}))
+            keys = set(case) - {"foundation"}
+            self.assertIn(keys, ({"name", "utf8", "fragments", "value", "about"},
+                                 {"name", "hex", "fragments", "value", "about"}))
+            if "foundation" in case:
+                # Only recorded differences carry the old path's result, and it differs from the decoder's.
+                self.assertIn(case["name"], jd.FOUNDATION)
+                self.assertNotEqual(case["foundation"], case["value"])
             self.assertNotIn(case["name"], names)
             names.add(case["name"])
             self.assertIsInstance(case["fragments"], bool)
@@ -66,6 +71,8 @@ class JSONDecodeFixtureTests(unittest.TestCase):
         self.assertIsNone(values["duplicate-key-kept-infinity"])
         self.assertEqual(values["feff-start"], "A[S61]")
         self.assertIsNone(values["depth-65"])
+        # Canonically equivalent only after the decoder drops U+FEFF: the first key and value are kept.
+        self.assertEqual(values["equivalent-keys-after-feff"], "O{Se9:D3ff0000000000000}")
         # 2^53 + 1 as an integer, and 2^53 as a double, both move one step away from zero.
         self.assertEqual(values["number 9007199254740993"], "A[D4340000000000001]")
         self.assertEqual(values["number 9007199254740992.0"], "A[D4340000000000001]")

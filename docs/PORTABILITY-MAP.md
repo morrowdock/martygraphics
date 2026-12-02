@@ -75,8 +75,10 @@ and rollback path.
    **Done for every `Data` entry point** in [step 2 (JSON decode)](PORTABILITY-STEP2-JSON.md): `MGJSONDecode`,
    standard library only, with the rules `JSONSerialization` follows on macOS 27.2.1 (trailing commas, first value of a
    repeated key, a leading U+FEFF dropped from strings, a 17-digit switch to a truncating `Decimal`, a four-character
-   exponent limit). On macOS 27.2.1, 1,834,762 seeded decodes gave 0 differences from the old path, and the full
-   suite passes. One recorded difference: keys that are canonically equivalent but spelled differently keep the first.
+   exponent limit). On macOS 27.2.1, 1,834,762 seeded decodes gave 0 differences from the old path. The full suite
+   ran 1,366 tests: 1,361 passed, 4 skipped and 1 failed on a fixture error; after the fixture was corrected,
+   `JSONDecodeTests` passed 9 of 9. One recorded difference: keys that are canonically equivalent but spelled
+   differently keep the first.
 2. **Canonical encode.** `canonicalData` and `canonicalByteCount` (sorted keys, unescaped
    slashes, number spelling). The 8 KiB scene and 4 KiB patch limits are measured on this output,
    so a second encoder must give the same bytes or a documented, reviewed bound.
