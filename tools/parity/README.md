@@ -203,11 +203,6 @@ redraw in `NativeWebParityFrameTests`. Evidence (macOS 27.2.1, Apple M1, `588ea9
 - Only three settings were tried: `Canvas(rendersAsynchronously: true)`, `Canvas(opaque: true)` and
   `.drawingGroup()`. Each gives the same bytes as the default in every round.
 
-The suspects named for this issue (font registration and warm-up, the variable-font instance, scale and colour space,
-the sub-pixel origin of the text and the outline) are not needed for the change: a plain rectangle stroke shows it,
-and one input in one process gives different bytes at its first and later draws. Whether any of them adds to it for
-text is not resolved.
-
 **Not used: a raster path that does not change between draws.** `ImageRenderer.render(rasterizationScale:renderer:)` into an 8-bit
 sRGB `CGContext` gives the same bytes for the 8 chip stills at every draw and in every process (3 processes, 6
 rounds, drawn before and after `cgImage`). But it rasterizes differently, so it would change every native frame. The 1 px chip outline covers two rows
