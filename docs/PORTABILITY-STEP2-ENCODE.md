@@ -222,6 +222,9 @@ xcodebuild and no simulator.
 | e2 build | `635bc3a` (`6925837`, the test fix, plus the held switch), incremental | Complete (4.7 s), 0 errors, 0 type-check warnings. |
 | e2 `JSONEncodeTests` | default sweep (20,000) | 6 tests, 0 failures. |
 | e2 full suite | 47 shards (145 classes in 3 test targets), `--no-parallel`, `canonicalData` switched | **1,363 run (= `--list-tests`), 1,359 passed, 0 failures, 4 skipped.** |
+| r3 build | `cf98ba0`: the switch, merged with origin/main `90b97df` (#136, JSON decode), fresh APFS clone | Complete (88.3 s), 0 errors, 0 type-check warnings. |
+| r3 check | the standalone check, 1,000,000 values | **PASS.** 671,650 values with only exact keys: 0 differences; 1,986,838 key pairs: 0 differences. Outside the domain 46,945 values in another order (46,928 in e1: Foundation's order for 20-digit runs is not the same in every process), sizes equal. |
+| r3 targeted | `JSONEncodeTests`, `JSONDecodeTests`; `SceneParseParityTests`, `TextClassTests`, `DeepJSONGuardTests`, `EngineBoundsTests`, `ParserRegressionTests`, `StreamRegressionTests`, `RepeatedKeyTests`, `PatchAtomicityTests`, `UnicodeNumbersTests`, `ProtocolFixtureTests`, `RoundtripFixTests`, `SceneRobustnessTests`, `NumberFormatTests`, `LessonCoreTests`, `LessonStreamTests`, `ProgrammaticVideoTests`, `PublicEngineTests`, `SceneTextParityTests`; 4 shards | **179 tests, 0 failures, 0 skipped.** |
 
 The test error: `testSharedFixtures` required a recorded Foundation text for every fixture with a key outside the
 domain. Three such fixtures (`outside long`, `outside uint64 wrap`, `outside long digits`) have none because
@@ -236,16 +239,21 @@ back and checked with `sha256sum -c` (tarball sha256 `d65ad274…ae7d`). Cleanup
 process and no gate ticket or lock left; the repository clone (1.0 GB), the bundles, binaries and large probe logs were
 deleted; 3 MB of logs stay in the scratch directory.
 
-Linux (StarkPC WSL2, Ubuntu 22.04.5, Swift 6.4.3), 2026-12-02, at `fcd7a3d`: the standalone check, 106 fixtures,
-1,000,000 values, 1,796,859 key triples in the domain antisymmetric and transitive, **PASS** (93 s); no type-check
-warning at 200 ms.
+Linux (StarkPC WSL2, Ubuntu 22.04.5, Swift 6.4.3), 2026-12-02, at `fcd7a3d` and again at `cf98ba0`: the standalone
+check, 106 fixtures, 1,000,000 values, 1,796,859 key triples in the domain antisymmetric and transitive, **PASS**; no
+type-check warning at 200 ms. At `cf98ba0` the JSON decode check (seam 1) also passed: 1,000,000 inputs, 2,000,000
+decodes.
+
+r3 (2026-12-02, 12:47-12:53 ET): GREEN at all 114 samples (lowest free 50 %). Logs: 21 files, `sha256sum -c` OK
+(tarball sha256 `2cc885bf…ce15`); the clone, bundle and binary were deleted.
 
 Not run: iOS (no simulator was used), older macOS versions, and the XCTest cases on Linux.
 
 ## STATUS
 
-As of 2026-12-02: **switched (decision (a)); merged with origin/main (#136, JSON decode); re-verification on the merged
-head below.**
+As of 2026-12-02, 12:55 ET: **switched (decision (a)), merged with origin/main (#136, JSON decode) and verified on the
+merged head** (r3 above: build, standalone check, `JSONEncodeTests`, `JSONDecodeTests` and 18 parser and model
+classes; Linux checks; 325 Python tool tests).
 
 - **Done:** `MGJSONEncode` and `MGJSONKeyOrder`; the switch of `canonicalData` and `canonicalByteCount`; fixtures (106
   values) and the Python model; `JSONEncodeTests`; the standalone check; the Python test; the consumer audit; this
