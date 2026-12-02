@@ -187,7 +187,9 @@ and then stay. Fills do not change. Which state a still gets depends on what the
 
 - [ChipRasterDeterminismTests.swift](../../Tests/MartyGraphicsTests/ChipRasterDeterminismTests.swift) draws the 8
   chip stills 6 times in one process. The 3 Studio stills give first-draw bytes, then repeat bytes in rounds 2–6.
-  Three processes gave the same hashes in the same order.
+  In two runs of 3 processes each, all 3 processes gave the same hashes in the same order. In a third run, the first
+  process after the build gave another first-draw state for one still (Studio, 320 px phone, short scope) than the
+  next 2 processes. So the same draw order in a new process does not fix the bytes either.
 - The stored stills are these two states. The 11-29 round-4 stills and the 12-01 recheck are first draws. The 12-01
   run 1 drew chips in `BoardExportTests` first, so its chips are repeat draws.
 - Paper chips and some whole boards change too: a Paper chip at its second draw, and the showcase `function` board
@@ -226,7 +228,7 @@ differ from the top-left pixel: a chip alone on an empty board, as in the review
 - at most 3 % of the box's pixels differ by exactly 1.
 
 The command exits 0 on a match and 1 when not. Calibration: every pair of measured states of the 8 chip stills (9
-pairs, from the stored stills, the repro runs and the setting runs). The worst pair has 85 pixels 1 apart (2.2 % of its box) and
+pairs, from the stored stills, the repro runs and the setting runs). The final repro run's 5 pairs also pass. The worst pair has 85 pixels 1 apart (2.2 % of its box) and
 88 pixels on the bottom row, up to 49 apart (Paper, 320 px phone). All 9 pairs pass. These fail: the `CGContext`
 raster above (all 8 stills), the chip moved by 1 px across or down, the chip ink 3 levels more red, and another scope.
 [chip-states](chip-states) holds two measured first-draw and repeat-draw pairs (cropped to the top 200 rows), and
