@@ -561,7 +561,8 @@ def cases():
 
 
 # Scene-level parity with tools/scene_v1_check.py: `reason` is the Python checker's; `expectedDifference` records
-# Swift's reason (`MGParser.scene(data:)`) where it differs. Both decoders are unchanged by this step.
+# Swift's reason (`MGParser.scene(data:)`) where it differs. Both decoders are unchanged by this step; both repeated-key
+# scans drop one U+FEFF at the start of a key, as the decoder does (duplicate-key parity, 2026-12-03).
 SCENE = '{"v":1,"title":%s,"items":[{"id":"dot","k":"body","at":[3,4]}]%s}'
 SCENES = (
     ("plain", SCENE % ('"Ab"', ""), None, None, "baseline"),
@@ -571,14 +572,14 @@ SCENES = (
      "Swift drops U+FEFF at the start of a string and accepts the title; Python keeps it and refuses it as Cf"),
     ("title-leading-feff-escaped", SCENE % ('"\\ufeffAb"', ""), "title", None, "the same, written as an escape"),
     ("key-leading-feff", '{"v":1,"title":"Ab","items":[{"id":"dot","k":"body","at":[3,4]}],"' + BOM + 'title":"Cd"}',
-     "scene.unknown.?", None,
-     "Swift drops U+FEFF from the key, so it repeats title and the first value is kept; the repeated-key scan does not "
-     "see it, because it compares the keys as written"),
+     "scene.key.duplicate.title", None,
+     "Swift's decoder drops U+FEFF from the key, so it repeats title; both repeated-key scans drop it too and refuse "
+     "the scene, so neither side picks a value"),
     ("equivalent-keys-after-feff",
      '{"v":1,"title":"Ab","items":[{"id":"dot","k":"body","at":[3,4]}],"' + BOM + '\u00e9":1,"e\u0301":2}',
-     "scene.unknown.?,?", "scene.unknown.?",
-     "the repeated-key scan sees two keys; Swift decodes them as one (kept with either spelling, old path and new) and "
-     "refuses it as unknown, since a non-ASCII key is never a known scene key; Python keeps two keys"),
+     "scene.key.duplicate.e_", None,
+     "canonically equivalent once the U+FEFF is dropped; both repeated-key scans drop it and compare canonically, so "
+     "both refuse the scene before any decoder runs"),
     ("exponent-five-characters", '{"v":1,"title":"Ab","items":[{"id":"dot","k":"body","at":[3,4e+0000]}]}', None, "json",
      "JSONSerialization refuses an exponent written with more than four characters; Python reads it"),
     ("exponent-four-characters", '{"v":1,"title":"Ab","items":[{"id":"dot","k":"body","at":[3,4e+000]}]}', None, None,
@@ -590,8 +591,7 @@ def scene_cases():
     out = []
     for name, text, reason, swift, about in SCENES:
         entry = {"name": name, "utf8": text, "reason": reason, "about": about}
-        if swift is not None or name in ("trailing-comma", "title-leading-feff", "title-leading-feff-escaped",
-                                         "key-leading-feff"):
+        if swift is not None or name in ("trailing-comma", "title-leading-feff", "title-leading-feff-escaped"):
             entry["expectedDifference"] = {"swiftReason": swift, "why": about}
         out.append(entry)
     return out

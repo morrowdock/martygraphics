@@ -629,7 +629,8 @@ class KeyScanner:
     split of the text gives the same `path`, in the same total number of steps, as one call over all of it. The first
     repeated key ends the scan: `path` is set once its closing quote is read, and later characters are not read.
     Swift counts a step per UTF-8 byte where this counts one per character; every character the scan acts on is ASCII.
-    Keys compare after their escapes are decoded, in NFC (Swift compares strings by canonical equivalence).
+    Keys compare after their escapes are decoded and one leading U+FEFF is dropped (as Swift's decoder reads them),
+    in NFC (Swift compares strings by canonical equivalence).
     """
 
     def __init__(self):
@@ -682,6 +683,10 @@ class KeyScanner:
             return
         top = self.frames[-1]
         key = decoded_key("".join(self.raw))
+        # Swift's decoder drops one U+FEFF at the start of a decoded key; drop it here too, so a key that Swift would
+        # merge into an earlier one is refused as a repeat on both sides (Python's json would keep both keys).
+        if key.startswith("\ufeff"):
+            key = key[1:]
         folded = unicodedata.normalize("NFC", key)
         if folded in top.keys:
             parts = [segment(f.current or "") if f.is_object else str(f.index) for f in self.frames[:-1]]

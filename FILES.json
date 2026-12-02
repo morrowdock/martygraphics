@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "1fd16d81bf3c58ebba96c2b2adb94d83444d6c2852d22bfd77764120a9096981"
+      "sha256": "84090941db76df4a5dde334df60e5138a68a98ea231b6239d7228de99f49424e"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1071,7 +1071,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGModel.swift",
-      "sha256": "b89012906e0a7e4772c8ba1d265175dd32f6d9f6c2caf7eacc1da3eb0e943485"
+      "sha256": "6c183a9c9a04eb26de954b0a052b12d94b243479f4dd7df6a907a0f2b1170678"
     },
     {
       "path": "Sources/MartyGraphics/MGMovieWriter.swift",
@@ -2671,7 +2671,7 @@
     },
     {
       "path": "docs/PORTABILITY-STEP2-JSON.md",
-      "sha256": "0044f0f1091e6fd2ecb99310c4bff050610a30cf79a5acb1dfdd180c52f03547"
+      "sha256": "7f71a1de364a36e0e42d1cfc7b59e7fb9d8d95d47b09919006faa41ee4116005"
     },
     {
       "path": "docs/PORTABILITY-STEP2-NUMBERS.md",
@@ -2683,7 +2683,7 @@
     },
     {
       "path": "docs/PROTOCOL.md",
-      "sha256": "bda8978474d2262c3c2d703d73d981f22194e14f037a42258b19b0cfe0459f9c"
+      "sha256": "4758e11f3f58b4e0b6fc382ce40878f4942869c5a96eb1b1a7e60b9aa0be2c3e"
     },
     {
       "path": "docs/PUBLIC-SYNC.md",
@@ -3130,20 +3130,76 @@
       "sha256": "27fb67fb61bd942f99502f7879fa9f656da0e6f54480de1aca2a7a363441b9c3"
     },
     {
+      "path": "docs/fixtures/scene-parse-parity/duplicate-nested-at.scene.json",
+      "sha256": "f6879e600a0f0f934391e9735b7d3a6cb56660704d7faa684b93145c957dcef7"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/duplicate-title-escaped.scene.json",
+      "sha256": "4423d53a7685950757b334cad88c4e11ea5af268701134887d11b421a0f61524"
+    },
+    {
       "path": "docs/fixtures/scene-parse-parity/duplicate-title.scene.json",
       "sha256": "b7ad582030da79090aa925828a29600b897777f30205da5757d869e5d324ed43"
     },
     {
+      "path": "docs/fixtures/scene-parse-parity/equivalent-keys-nested.scene.json",
+      "sha256": "bcc533b293aa327701320f377a07569e9b13d1055fe31e403f1c95e100aca75c"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/equivalent-keys.scene.json",
+      "sha256": "3ae1061949dd629072c77663e1c76d6cb4d6c198f51e6379af035051c8796903"
+    },
+    {
       "path": "docs/fixtures/scene-parse-parity/expectations.json",
-      "sha256": "d8741ea8f402e18a41e9d8985a01cce82e9b834ee05ee8ca9f3412159c4ac85d"
+      "sha256": "e978c852ae6a7e6813c83efa848a6e8eaece58eca8cf3fd3cbefa23189f24a2c"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/greek-question-mark-key.scene.json",
+      "sha256": "657f78e64391685ed38e07156a115ab825a0266e5df6eb03ab9b4ec194e515ea"
     },
     {
       "path": "docs/fixtures/scene-parse-parity/interior-bom.scene.json.utf8",
       "sha256": "1f392a1a45491e193436136b92edb81b34febbf8c6a0389288cae58cc928c205"
     },
     {
+      "path": "docs/fixtures/scene-parse-parity/kelvin-key-alone.scene.json",
+      "sha256": "4c110ab1fb4be94212b01ed4fd78b274fdfef37b29f2b32878d8ee1ee786a9b5"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/kelvin-key.scene.json",
+      "sha256": "c9c3d4cef9d4b223316703e681c98a78ecc48dc95bfae209c33c0b23b6222a99"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/key-feff-alone.scene.json",
+      "sha256": "63bd776b378839120940689613dff6e22c44763c7bf55a315c12ac87f597f1da"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/key-feff-duplicate-title.scene.json.utf8",
+      "sha256": "b095df2bc60f9143a823ceacd670f6ef52a42e978f8ed0eec56189674497275b"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/key-feff-equivalent.scene.json.utf8",
+      "sha256": "312b5393899bde967b4b5b0d669c32d1533e7c606dd261cb7e5a375aa190b57b"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/key-feff-first-title.scene.json",
+      "sha256": "88135d284f02ddccf41972d59076c428ac596a98e77fe7bcb4e426eaaad16391"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/key-feff-nested-at.scene.json",
+      "sha256": "6522488b9029fade690be46333cbc37ea53e6e45f8da46e2c8284590ca562e19"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/key-feff-twice.scene.json",
+      "sha256": "513e2449ed82a89b98ac35409b75118d993426f711ad761f4ce9dcdba9c82a39"
+    },
+    {
       "path": "docs/fixtures/scene-parse-parity/title-feff.scene.json.utf8",
       "sha256": "03b305b1baf204eaa334413d5cf1498b1e6324ab494e37d883483d984bb0dcab"
+    },
+    {
+      "path": "docs/fixtures/scene-parse-parity/varia-key.scene.json",
+      "sha256": "7ae132f9b9e5b2073015bb59118f34d9348be3b92b60d3e70c49c7fa745beac4"
     },
     {
       "path": "docs/fixtures/semantics/README.md",
@@ -3151,7 +3207,7 @@
     },
     {
       "path": "docs/fixtures/semantics/json-decode/cases.json",
-      "sha256": "c0a3fd398f9a05fae69bd1dc6d78d568170178be661400b73753df70bac92d50"
+      "sha256": "0f9b03a320de7c7ad664f05a290e7401ecdf12da8789f7dd2e215eab2e90f472"
     },
     {
       "path": "docs/fixtures/semantics/number-format/cases.json",
@@ -4055,7 +4111,7 @@
     },
     {
       "path": "tools/json_decode.py",
-      "sha256": "34c89ed8de2b4ff7d8fb617a4062d90e170cde8f63719be36ea99c93c6daa8e6"
+      "sha256": "95e7869d8177d52a960bfceec16dff5b31016875f79d4164c106007511f5d4bd"
     },
     {
       "path": "tools/mg_expr.py",
@@ -4215,7 +4271,7 @@
     },
     {
       "path": "tools/scene_v1_check.py",
-      "sha256": "eba9f2e2d3bd232e55c1bdd4208a342b1291b3c6fb71bcb924d299cd36998c1f"
+      "sha256": "d046890ced283d3469d9b60f1c35c48c75b67b1062edb5dc25f3c7eecefadca9"
     },
     {
       "path": "tools/semantic_fixtures.py",

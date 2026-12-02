@@ -1000,8 +1000,10 @@ else becomes `_`, at most 32): `{"v":1,"title":"A","title":"B",…}` is
 `scene.key.duplicate.title`, and a second `at` in the second item is
 `scene.key.duplicate.items.1.at`. Keys compare after JSON escapes are decoded
 (`"\u0074itle"` is `title`) and as Swift strings (canonically equivalent keys
-are one key). The stream parser feeds the same scan each chunk once, as it
-arrives. The scan keeps its state, so a key split across chunks counts when its
+are one key), after one U+FEFF at the start of a key is dropped, as the decoder
+drops it: `{"title":"A","\ufefftitle":"B"}` is `scene.key.duplicate.title`.
+The stream parser feeds the same scan each chunk once, as it arrives. The scan
+keeps its state, so a key split across chunks counts when its
 closing quote arrives. From the chunk that closes a repeated key, even before
 the key's value arrives, `feed` returns no new preview, so no preview ever shows
 the second value. `finish()` is the strict parse, so its reason follows the

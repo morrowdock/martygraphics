@@ -20,11 +20,71 @@
     "reason": "scene.key.duplicate.title"
   },
   {
+    "file": "duplicate-title-escaped.scene.json",
+    "reason": "scene.key.duplicate.title"
+  },
+  {
+    "file": "duplicate-nested-at.scene.json",
+    "reason": "scene.key.duplicate.items.0.at"
+  },
+  {
+    "file": "equivalent-keys.scene.json",
+    "reason": "scene.key.duplicate.e_"
+  },
+  {
+    "file": "equivalent-keys-nested.scene.json",
+    "reason": "scene.key.duplicate.items.0.e_"
+  },
+  {
+    "file": "kelvin-key.scene.json",
+    "reason": "scene.key.duplicate._"
+  },
+  {
+    "file": "kelvin-key-alone.scene.json",
+    "reason": "scene.unknown.?"
+  },
+  {
+    "file": "greek-question-mark-key.scene.json",
+    "reason": "scene.key.duplicate._"
+  },
+  {
+    "file": "varia-key.scene.json",
+    "reason": "scene.key.duplicate._"
+  },
+  {
+    "file": "key-feff-duplicate-title.scene.json.utf8",
+    "reason": "scene.key.duplicate.title"
+  },
+  {
+    "file": "key-feff-first-title.scene.json",
+    "reason": "scene.key.duplicate.title"
+  },
+  {
+    "file": "key-feff-nested-at.scene.json",
+    "reason": "scene.key.duplicate.items.0.at"
+  },
+  {
+    "file": "key-feff-equivalent.scene.json.utf8",
+    "reason": "scene.key.duplicate.e_"
+  },
+  {
+    "file": "key-feff-twice.scene.json",
+    "reason": "scene.unknown.?"
+  },
+  {
     "file": "depth-64.scene.json",
     "reason": "scene.unknown.note"
   },
   {
     "file": "depth-65.scene.json",
     "reason": "scene.depth"
+  },
+  {
+    "file": "key-feff-alone.scene.json",
+    "reason": "scene.unknown.?",
+    "expectedDifference": {
+      "swiftReason": null,
+      "why": "Not a repeated key: one key that starts with U+FEFF. Swift's decoder drops the U+FEFF and reads title; Python's json keeps it, so the key is unknown. Pinned, not changed (docs/PORTABILITY-STEP2-JSON.md)."
+    }
   }
 ]

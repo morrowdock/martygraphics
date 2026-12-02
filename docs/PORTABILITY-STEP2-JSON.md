@@ -92,7 +92,7 @@ The entry points keep their checks and their order. Only the last step of each c
 | 1 | Raw-byte bound (`data.count`) | `json`, or the entry point's bytes reason |
 | 2 | `MGJSON.dataRefusal`: UTF-8 only, no NUL byte (`utf8Nesting`) | `json` |
 | 3 | `MGJSON.dataRefusal`: nesting pre-scan (`textNesting`), at most 64 or the entry point's limit | `scene.depth` |
-| 4 | Scenes only: repeated-key scan (`MGParser.duplicateKeyRefusal`, `MGJSON.duplicateKeyPath`) | `scene.key.duplicate.<path>` |
+| 4 | Scenes only: repeated-key scan (`MGParser.duplicateKeyRefusal`, `MGJSON.duplicateKeyPath`). Keys compare as the decoder reads them: escapes decoded, one leading U+FEFF dropped, canonically equivalent spellings equal ([repeated keys](#repeated-keys-swift-and-the-python-checker)) | `scene.key.duplicate.<path>` |
 | 5 | **`MGJSON.decode`** (was `JSONSerialization` then `MGJSON(any:)`) | `json` |
 
 The [scene parse fixtures](fixtures/scene-parse-parity/expectations.json) keep their outcomes: one leading BOM is
@@ -154,23 +154,20 @@ the decoded `MGJSON` object. Both read the same key of the same tree.
    `testCanonicallyEquivalentKeysKeepTheFirst` pins the new rule and checks that the old path kept one of the two
    values. Lessons, patches, explainers, Solid documents and snapshots can reach it.
 
-   **Scenes reach it only through a leading U+FEFF.** The repeated-key scan compares the keys after their escapes
-   are decoded, as Swift strings, so `"é"` and `"e\u0301"` in one scene object are refused as
-   `scene.key.duplicate.…` before any decoder runs. But the scan keeps a leading U+FEFF (`MGJSON.decodedKey`) and the
-   decoder drops it (`MGJSONReader.string()`). `{"\uFEFFé":1,"e\u0301":2}` therefore passes the scan, and the two
-   keys become canonically equivalent only after decoding. The fixtures pin both paths:
+   **Scenes no longer reach it.** The repeated-key scan compares the keys after their escapes are decoded, as Swift
+   strings, so `"é"` and `"e\u0301"` in one scene object are refused as `scene.key.duplicate.…` before any decoder
+   runs. Until 2026-12-03 the scan kept a leading U+FEFF that the decoder drops (`MGJSONReader.string()`), so
+   `{"\uFEFFé":1,"e\u0301":2}` passed the scan and the two keys became one only after decoding. The scan now drops
+   that U+FEFF too ([repeated keys](#repeated-keys-swift-and-the-python-checker)):
 
    | Input | Old path (macOS 27.2.1) | Decoder |
    | --- | --- | --- |
    | value fixture `equivalent-keys-after-feff`: `{"\uFEFFé":1,"e\u0301":2}` | one key, `e` U+0301, value 2 | one key, U+00E9, value 1 |
-   | scene fixture `equivalent-keys-after-feff`: a valid scene plus those two keys at the top level | `scene.unknown.?` | `scene.unknown.?` |
+   | scene fixture `equivalent-keys-after-feff`: a valid scene plus those two keys at the top level | `scene.key.duplicate.e_` (before 2026-12-03: `scene.unknown.?`) | the same |
 
-   The scene reason does not change, because such a key is never a known one: every object in a scene is checked
-   against a closed set of ASCII keys (template parameters against the template's declared names), so the merged key
-   is refused as unknown, and `MGParser.reasonKeys` writes any non-ASCII key as `?` whichever spelling is kept.
    Three non-ASCII characters are canonically equivalent to ASCII ones (U+212A KELVIN SIGN to `K`, U+037E to `;`,
-   U+1FEF to `` ` ``); no scene key or built-in template parameter contains `K`, `;` or `` ` ``. The Python checker
-   keeps the two keys and reports `scene.unknown.?,?` (an `expectedDifference`).
+   U+1FEF to `` ` ``); no scene, lesson, patch or explainer key and no built-in template parameter contains `K`, `;`
+   or `` ` ``, so a merged key in a scene, lesson, patch or explainer is never a known one.
 2. **Inputs that no entry point passes to a decoder.** The decoder refuses them; `JSONSerialization` sometimes
    reads them: UTF-16 and UTF-32 text with a byte order mark (`FF FE`, `FE FF`); text that is not valid UTF-8, where
    it can put U+FFFD in a string (the mini sweep printed `"\xA9an"` → `"\u{FFFD}an"`); and a repeated key whose
@@ -181,16 +178,15 @@ the decoded `MGJSON` object. Both read the same key of the same tree.
 
 ## Found, not changed
 
-- **Leading U+FEFF and the repeated-key scan.** The scan compares keys as written, the parser drops one leading
-  U+FEFF. So `{"title":"A","﻿title":"B"}` passes the scan, both keys become `title`, and the first value is kept.
-  This is the behaviour before this step too; the decoder keeps it. A later change could make the scan drop the
-  U+FEFF too and refuse the text as `scene.key.duplicate.title`; that changes a reason and needs its own review.
-- **Swift and the Python checker.** `tools/scene_v1_check.py` (unchanged) uses Python's `json` module. Four
-  differences were already there and are now pinned as `expectedDifference` scenes in the fixtures: a trailing comma
-  (Swift accepts, Python `json`); a title that starts with U+FEFF, raw or escaped (Swift drops it and accepts, Python
-  refuses `title`); a key that starts with U+FEFF (Swift keeps the first `title`, Python refuses
-  `scene.unknown.?`); and a five-character exponent such as `4e+0000` (Swift `json`, Python accepts). Python also keeps
-  integers past 2^53 exactly and rounds long numbers correctly, where Swift does not.
+- **Leading U+FEFF and the repeated-key scan.** Changed on 2026-12-03: see
+  [repeated keys](#repeated-keys-swift-and-the-python-checker).
+- **Swift and the Python checker.** `tools/scene_v1_check.py` uses Python's `json` module. These differences were
+  already there and are pinned as `expectedDifference` scenes in the fixtures: a trailing comma (Swift accepts,
+  Python `json`); a title that starts with U+FEFF, raw or escaped (Swift drops it and accepts, Python refuses
+  `title`); a single key that starts with U+FEFF and repeats no other key (Swift drops the U+FEFF and reads the key,
+  Python refuses `scene.unknown.?`); and a five-character exponent such as `4e+0000` (Swift `json`, Python accepts).
+  Python also keeps integers past 2^53 exactly and rounds long numbers correctly, where Swift does not. A key that
+  starts with U+FEFF and repeats another key was a fifth difference until 2026-12-03; both now refuse it.
 
 ## Tests and fixtures
 
@@ -237,7 +233,63 @@ run time; none is committed.
 
 ## Python checker
 
-`tools/scene_v1_check.py` is not changed. See [Found, not changed](#found-not-changed) for the four pinned differences.
+`tools/scene_v1_check.py` changed once, for [repeated keys](#repeated-keys-swift-and-the-python-checker). See
+[Found, not changed](#found-not-changed) for the pinned differences.
+
+## Repeated keys: Swift and the Python checker
+
+Added 2026-12-03. The two sides read a repeated key differently: Python's `json` keeps the **last** value of an exact
+repeat and keeps canonically equivalent spellings (`é` as U+00E9 and as `e` U+0301) as two keys; the Swift decoder
+keeps the **first** value, and Swift strings make canonically equivalent spellings one key. So neither side may pick
+a value: both refuse a scene object that repeats a key, before any decoder runs (step 4 above,
+`scene.key.duplicate.<path>`, the reason both sides already gave for an exact repeat).
+
+**Change.** Both repeated-key scans (`MGKeyScanner` in `MGModel.swift`, `KeyScanner` in `tools/scene_v1_check.py`)
+now drop one U+FEFF at the start of a decoded key before they compare it, as the decoder does. Before, a key that
+repeated another only after the decoder dropped its U+FEFF passed both scans: Swift then merged the two keys (first
+value kept, scene accepted) while Python kept two keys and refused the extra one as unknown. Now both refuse it with
+`scene.key.duplicate.<path>`, and the path names the key without the U+FEFF. No other input changes reason: the scans
+see the same keys as before unless a key starts with U+FEFF, and every other reason code is unchanged. The stream
+parser feeds the same scanner, so its previews stop at such a key too. The browser prototype
+(`tools/web-renderer`) is unchanged: it refuses a leading byte order mark with `json`, keeps a U+FEFF in a key, and
+refuses the extra key as unknown, so it picks no value either.
+
+**Fixtures** ([scene parse fixtures](fixtures/scene-parse-parity/expectations.json), run by
+`SceneParseParityTests` and `test_shared_scene_parse_parity`; native = `MGParser.scene(data:)`):
+
+| Fixture | Input (after a valid scene) | Native | Python |
+| --- | --- | --- | --- |
+| `duplicate-title` | `title` twice at the top level | `scene.key.duplicate.title` | the same |
+| `duplicate-title-escaped` | `title` and `\u0074itle` | `scene.key.duplicate.title` | the same |
+| `duplicate-nested-at` | `at` twice in `items[0]` | `scene.key.duplicate.items.0.at` | the same |
+| `equivalent-keys` | `é` as U+00E9, then `e` U+0301 (raw) | `scene.key.duplicate.e_` | the same |
+| `equivalent-keys-nested` | the same, escaped, in `items[0]` | `scene.key.duplicate.items.0.e_` | the same |
+| `kelvin-key` | `K`, then `\u212a` | `scene.key.duplicate._` | the same |
+| `kelvin-key-alone` | `\u212a` only | `scene.unknown.?` | the same |
+| `greek-question-mark-key` | `;`, then `\u037e` | `scene.key.duplicate._` | the same |
+| `varia-key` | `` ` ``, then `\u1fef` | `scene.key.duplicate._` | the same |
+| `key-feff-duplicate-title` | `title`, then raw U+FEFF before `title` | `scene.key.duplicate.title` | the same |
+| `key-feff-first-title` | `\ufefftitle`, then `title` | `scene.key.duplicate.title` | the same |
+| `key-feff-nested-at` | `at`, then `\ufeffat`, in `items[0]` | `scene.key.duplicate.items.0.at` | the same |
+| `key-feff-equivalent` | raw U+FEFF before `é`, then `e` U+0301 | `scene.key.duplicate.e_` | the same |
+| `key-feff-twice` | `title`, then `\ufeff\ufefftitle` (one U+FEFF stays) | `scene.unknown.?` | the same |
+| `key-feff-alone` | `\ufefftitle` instead of `title`, no repeat | accepted | `scene.unknown.?` (`expectedDifference`) |
+
+The value and scene fixtures in `fixtures/semantics/json-decode/` follow: `key-leading-feff` is now
+`scene.key.duplicate.title` and `equivalent-keys-after-feff` is `scene.key.duplicate.e_` on both sides, with no
+`expectedDifference`.
+
+**Known keys.** Only `K`, `;` and `` ` `` have non-ASCII canonical equivalents (U+212A, U+037E, U+1FEF). No scene,
+lesson, patch or explainer key and no built-in template parameter contains one of them, so a canonically equivalent
+spelling can never turn an unknown key into a known one there. The one known key in the package that contains `K` is
+`topK`, in the separate `MartyGraphicsMLKit` module (ml-explainer `nextTokenProbabilities`), which still decodes with
+`JSONSerialization`. There, `"top\u212A"` reads as `topK` in Swift (Swift `String` equality and `Set` membership are
+canonical; checked with Swift 6.4.3 on Linux), while `docs/schemas/ml-explainer.schema.json` would refuse it. Found,
+not changed: it is not a scene, lesson, patch or explainer key.
+
+**Unicode versions.** Swift compares keys with its own normalization data and Python with `unicodedata` (NFC). For
+assigned characters canonical equivalence is stable across Unicode versions, so the two agree on every fixture; a
+character assigned in a later Unicode version than one side knows could still compare differently.
 
 ## Linux
 

@@ -3,6 +3,13 @@
 ## [Unreleased]
 
 ### Changed
+- Repeated scene keys: the repeated-key scans of `MGParser` (`MGKeyScanner`) and `tools/scene_v1_check.py` now drop
+  one U+FEFF at the start of a key before they compare it, as the JSON decoder does. A key that repeats another only
+  once its U+FEFF is dropped (for example `title` and U+FEFF `title`) was accepted by Swift, which kept the first
+  value, and refused by Python as an unknown key; both now refuse it with `scene.key.duplicate.<path>`, so neither
+  picks a value. No other input changes reason. 14 new scene parse fixtures pin exact, escaped, canonically
+  equivalent (U+00E9 and `e` U+0301; U+212A, U+037E and U+1FEF against `K`, `;` and `` ` ``) and U+FEFF repeats on
+  both sides. See `docs/PORTABILITY-STEP2-JSON.md`.
 - Portability step 2 (JSON decode): every JSON `Data` entry point (scenes, patches, stream previews, lessons and their
   statements, explainers, explainer snapshots, Solid documents, patches and components) decodes with `MGJSONDecode`,
   written with the Swift standard library only, instead of `JSONSerialization` followed by `MGJSON(any:)`. The checks

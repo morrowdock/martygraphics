@@ -249,7 +249,10 @@ struct MGKeyScanner {
     /// A string just closed. When it is a key, record it in its object, or set `path` when the object already has it.
     private mutating func closeString() {
         guard let top = frames.indices.last, frames[top].isObject, frames[top].expectKey else { return }
-        let key = MGJSON.decodedKey(raw)
+        var key = MGJSON.decodedKey(raw)
+        // The decoder drops one U+FEFF at the start of a decoded key (`MGJSONReader.string()`), so the scan does too:
+        // keys that are one key after decoding are one key here, and the decoder never merges two scene keys.
+        if key.unicodeScalars.first == "\u{FEFF}" { key = String(key.unicodeScalars.dropFirst()) }
         // In place through the index: the frame is the set's only owner, so an insert never copies the set.
         guard frames[top].keys.insert(key).inserted else {
             var parts: [String] = []
@@ -387,8 +390,9 @@ public indirect enum MGJSON: Equatable, Hashable, Sendable {
     /// must not keep a different one, so scene entry points refuse such text before either reads it
     /// (`scene.key.duplicate.<path>`).
     /// One pass without recursion; the text may be a prefix (a key counts once its closing quote arrives).
-    /// Keys compare after their JSON escapes are decoded, as Swift strings (canonically equivalent keys are one key, as
-    /// they are in `MGJSON.object`); an escape that does not decode (a lone surrogate) leaves that key as written.
+    /// Keys compare after their JSON escapes are decoded and one U+FEFF at their start is dropped, as the decoder reads
+    /// them, then as Swift strings (canonically equivalent keys are one key, as they are in `MGJSON.object`); an escape
+    /// that does not decode (a lone surrogate) leaves that key as written.
     /// The path joins the keys and array indices from the root to the repeated key with `.`; each key is a reason
     /// segment (`MGLessonIssue.segment`). Malformed text gives some path or nil; the decoder refuses it later.
     /// One call of `MGKeyScanner` over all the text. `tools/scene_v1_check.py` (`KeyScanner`) mirrors the scan.
