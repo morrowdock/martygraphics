@@ -170,6 +170,82 @@ Results with no detection (`limit` in `cases.json`, reported and not asserted): 
   little differently, so text tiles show some residual.
 - Web frames depend on the platform's fonts. The evidence below comes from Windows only.
 - The harness covers 2D board frames only: no export chrome, no step transitions, no 3D.
+- Native frames come from `ImageRenderer.cgImage`, so their bytes can depend on what the test process drew before
+  them (see "Chip raster determinism"). The measured change is at most 49 per channel, below the 64 at which
+  `compare.py` counts a pixel as changed.
+
+## Chip raster determinism (2026-12-01)
+
+**Problem.** On the Mac mini, one binary drew 3 Studio scope-chip review stills with different bytes from run to run:
+up to 114 px, with a worst channel delta of 46. The changes were on the edges of the chip text and on the bottom row of
+the outline.
+
+**Cause: SwiftUI, outside our code.** `ImageRenderer.cgImage` draws a stroke or a text run that the process drew
+before in another raster state than its first draw. After one or two draws of the same content, the bytes change once
+and then stay. Fills do not change. Which state a still gets depends on what the process drew before it. Evidence
+(macOS 27.2.1, Apple M1, `588ea96`):
+
+- [ChipRasterDeterminismTests.swift](../../Tests/MartyGraphicsTests/ChipRasterDeterminismTests.swift) draws the 8
+  chip stills 6 times in one process. The 3 Studio stills give first-draw bytes, then repeat bytes in rounds 2–6.
+  Three processes gave the same hashes in the same order.
+- The stored stills are these two states. The 11-29 round-4 stills and the 12-01 recheck are first draws. The 12-01
+  run 1 drew chips in `BoardExportTests` first, so its chips are repeat draws.
+- Paper chips and some whole boards change too: a Paper chip at its second draw, and the showcase `function` board
+  (960 × 540, step 0) at its third. The Paper stills looked stable only because every run drew them after the Studio
+  ones. Twelve other boards (4 showcase scenes × 3 themes, last step) did not change by their third draw.
+- One probe per process: a pill outline stroke, a plain rectangle stroke and the chip text each change at their third
+  draw. The pill fill does not change in 3 draws, and neither did one whole chip drawn over an extra board fill, so
+  the number of draws before the change is not fixed.
+- `Canvas(rendersAsynchronously: true)`, `Canvas(opaque: true)` and `.drawingGroup()` give the same bytes as the
+  default in every round.
+
+The suspects named for this issue (font registration and warm-up, the variable-font instance, scale and colour space,
+the sub-pixel origin of the text and the outline) cannot explain it on their own: one input in one process gives
+different bytes at its first and later draws, and a new process repeats the same sequence.
+
+**Not used: a raster path with no such cache.** `ImageRenderer.render(rasterizationScale:renderer:)` into an 8-bit
+sRGB `CGContext` gives the same bytes for the 8 chip stills at every draw and in every process (3 processes, 6
+rounds, drawn before and after `cgImage`). But it rasterizes differently, so it would change every native frame. The 1 px chip outline covers two rows
+at about half strength, where `cgImage` covers one. The plot grid's out-of-range `grid.opacity(1.5)` is clamped. On
+a 960 × 540 classic-theme board, gradients and glows change on about 400 000 px, by up to 122. That is a renderer
+change for design review, not a fix for 3 stills.
+
+**Tolerance.** [chip_tolerance.py](chip_tolerance.py) compares two frames of one chip:
+
+```sh
+python3 -m pip install pillow    # only to read the PNGs
+python3 tools/parity/chip_tolerance.py OLD.png NEW.png [--box X,Y,W,H]
+```
+
+The box is the chip with its outline, in pixels. Without `--box`, the box is the bounding box of the pixels that
+differ from the top-left pixel: a chip alone on an empty board, as in the review stills. The frames match when:
+
+- no pixel outside the box differs;
+- a pixel differs by more than 1 (worst channel) only in the bottom 2 rows of the box, the outline's bottom edge, by
+  at most 50, and no more pixels than the box is wide;
+- at most 3 % of the box's pixels differ by exactly 1.
+
+The command exits 0 on a match and 1 when not. Calibration: every pair of measured states of the 8 chip stills (9
+pairs, from the stored stills, the repro runs and the setting runs). The worst pair has 85 pixels 1 apart (2.2 % of its box) and
+88 pixels on the bottom row, up to 49 apart (Paper, 320 px phone). All 9 pairs pass. These fail: the `CGContext`
+raster above (all 8 stills), the chip moved by 1 px across or down, the chip ink 3 levels more red, and another scope.
+[chip-states](chip-states) holds two measured first-draw and repeat-draw pairs (cropped to the top 200 rows), and
+`tools/tests/test_chip_tolerance.py` checks the rule on them and on synthetic frames.
+
+**Repro.** On the Mac mini, from a clean checkout:
+
+```sh
+MG_CHIP_DETERMINISM_OUT="$PWD/out/chip" swift test --filter ChipRasterDeterminismTests
+```
+
+Each run writes `run-<pid>/` with `hashes.json`, `frames.txt` (each still's hash in each round) and one PNG per
+distinct frame. `MG_CHIP_DETERMINISM_ROUNDS` sets the rounds (default 6). Run it in 2–3 processes. Compare each
+still's distinct frames with `chip_tolerance.py`. Without `MG_CHIP_DETERMINISM_OUT` the test skips and writes
+nothing.
+
+**Limits.** The calibration covers board chips at u = 0.5 (28 px tall, 1 px outline) on one macOS version and one
+GPU. Export chips (u = 1, 2 px outline) were not measured. A change of 1 level on a few pixels still passes. Run the
+repro again after a macOS update, and recalibrate if it shows a new state.
 
 ## Web results (2026-12-01, StarkPC)
 
