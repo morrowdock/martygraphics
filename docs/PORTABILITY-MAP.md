@@ -50,7 +50,7 @@ row names the exact symbol that pulls the file toward platform code.
 | `MGTemplates.swift` | Through `MGParser`/`MGModel`, and `MGPacks` (registry). | `CharacterSet` in declaration-name and reason-suffix rules. |
 | `MGPack.swift` | Through `MGParser`. | Global registry: `NSLock` ×2 and `nonisolated(unsafe)` statics (`registered`, `cachedLibrary`). |
 | `MGGraphPack.swift`, `MGGeometryPack.swift`, `MGFixtures.swift` | Through `MGModel`/`MGParser` only. | none found |
-| `MGPhysics.swift` | none: it references no other package file. | `String(format: "%.Nf")` in `format(_:unit:)`, which every label, array cell, table cell and template value goes through. |
+| `MGPhysics.swift` | none: it references no other package file. | none: `format(_:unit:)`, which every label, array cell, table cell and template value goes through, takes its text from the standard-library `MGNumberFormat` ([step 2](PORTABILITY-STEP2-NUMBERS.md)). It still imports Foundation for libm. |
 
 In short, two package edges block a Foundation-only core:
 
@@ -82,6 +82,9 @@ and rollback path.
    from Apple `CharacterSet`, shared fixtures, and a list of the call sites that still use `CharacterSet`.
 4. **Number formatting.** `MGPhysics.format`, plus `%.4g` with `en_US_POSIX` in
    `MGVideoDrawing`. Use one formatter with the fixture cases (ties, negative zero, ≥ 1e21).
+   **Done for both** in [step 2 (numbers)](PORTABILITY-STEP2-NUMBERS.md): `MGNumberFormat`, standard library only,
+   shared fixtures, and a list of the `String(format:)` call sites that remain. The locale argument selects a second
+   Foundation algorithm (ICU, not printf), so the formatter has two paths.
 5. **Programmatic video split.** Move the wire and plan value types (`MGVideoElement`,
    `…Keyframe`, `…Track`, `…Caption`, `…Canvas`, `MGCheckedVideoPlan`) into a Foundation-only
    file. Keep CoreText measurement, `Bundle.module` schema loading and
@@ -123,16 +126,16 @@ The second count is every file importing the group at all.
 
 | Group | Sources (primary) | Sources (any import) | tools (primary) | tools (any import) |
 | --- | ---: | ---: | ---: | ---: |
-| Foundation-only | 87 | 104 | 2 | 7 |
+| Foundation-only | 87 | 104 | 2 | 8 |
 | CoreGraphics | 16 | 21 | 0 | 0 |
 | SwiftUI | 9 | 11 | 0 | 0 |
 | SceneKit | 1 | 3 | 0 | 0 |
 | AppKit/UIKit | 2 | 2 | 0 | 0 |
 | simd | 4 | 6 | 0 | 0 |
 | Combine | 0 | 3 | 0 | 0 |
-| other | 7 | 17 | 6 | 6 |
+| other | 8 | 17 | 7 | 7 |
 
-Swift files scanned: 126 under `Sources/`, 8 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
+Swift files scanned: 127 under `Sources/`, 9 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
 
 ### Core candidates
 
@@ -154,7 +157,7 @@ most of them, with behavior that has not been compared here.
 | `MGGraphPack.swift` | opt-in graph pack | none | none | `MGProgrammaticVideo.swift` (`MGCheckedVideoPlan`; MGGraphPack → MGModel → MGProgrammaticVideo)<br>`MGExplainerLayout.swift` (`MGExplainerFrame`; MGGraphPack → MGParser → MGExplainerHonesty → MGExplainer → MGExplainerState → MGExplainerLayout) |
 | `MGGeometryPack.swift` | opt-in geometry pack | none | none | `MGProgrammaticVideo.swift` (`MGCheckedVideoPlan`; MGGeometryPack → MGModel → MGProgrammaticVideo)<br>`MGExplainerLayout.swift` (`MGExplainerFrame`; MGGeometryPack → MGModel → MGLesson → MGExplainerHonesty → MGExplainer → MGExplainerState → MGExplainerLayout) |
 | `MGFixtures.swift` | built-in synthetic fixtures | none | none | `MGProgrammaticVideo.swift` (`MGCheckedVideoPlan`; MGFixtures → MGModel → MGProgrammaticVideo)<br>`MGExplainerLayout.swift` (`MGExplainerFrame`; MGFixtures → MGParser → MGExplainerHonesty → MGExplainer → MGExplainerState → MGExplainerLayout) |
-| `MGPhysics.swift` | closed-form values, number formatting | none | Foundation bridge: `String(format:` | none found |
+| `MGPhysics.swift` | closed-form values, number formatting | none | none | none found |
 
 ### Public declarations that name platform types
 
@@ -275,6 +278,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphics/MGMathText.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGModel.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGMovieWriter.swift` | other | AVFoundation, Foundation | — | CoreGraphics: `CGBitmapInfo`, `CGColor`, `CGColorSpace` +5; AVFoundation/ImageIO/UTType: `AVAssetWriter`, `AVAssetWriterInput`, `AVAssetWriterInputPixelBufferAdaptor` +18 |
+| `Sources/MartyGraphics/MGNumberFormat.swift` | other | — | — | — |
 | `Sources/MartyGraphics/MGPack.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGParser.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGPatch.swift` | Foundation-only | Foundation | — | — |
@@ -368,6 +372,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `tools/SceneValidator/Sources/SceneValidatorCore/SceneValidator.swift` | other | Darwin, Foundation, MartyGraphics, MartyGraphicsMLKit | — | — |
 | `tools/SceneValidator/Tests/SceneValidatorCoreTests/MLKitValidatorTests.swift` | other | Foundation, MartyGraphicsMLKit, SceneValidatorCore, XCTest | — | — |
 | `tools/SceneValidator/Tests/SceneValidatorCoreTests/SceneValidatorTests.swift` | other | Darwin, Foundation, MartyGraphics, SceneValidatorCore, XCTest | — | — |
+| `tools/number-format/check/main.swift` | other | Darwin, Foundation, Glibc | Glibc | — |
 | `tools/text-classes/DumpAppleCharacterSets.swift` | Foundation-only | Foundation | — | — |
 | `tools/text-classes/snapshot-check/main.swift` | Foundation-only | Foundation | — | — |
 
@@ -380,6 +385,7 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/check_dco.py` | re, subprocess, sys |
 | `tools/mg_expr.py` | fractions, math, unicodedata |
 | `tools/mg_math.py` | math, mg_expr, sys, tools |
+| `tools/number_format.py` | argparse, decimal, json, math, pathlib, struct, sys |
 | `tools/parity/chip_tolerance.py` | PIL, argparse, sys |
 | `tools/parity/compare.py` | PIL, argparse, hashlib, json, numpy, pathlib, sys |
 | `tools/portability_map.py` | argparse, ast, collections, pathlib, re, sys |
@@ -408,6 +414,7 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/tests/test_frame_parity.py` | compare, importlib, json, numpy, pathlib, sys, tempfile, unittest |
 | `tools/tests/test_mg_expr.py` | fractions, json, math, mg_expr, pathlib, sys, unittest |
 | `tools/tests/test_mg_math.py` | json, mg_math, pathlib, scene_v1_check, sys, unittest |
+| `tools/tests/test_number_format.py` | json, math, mg_expr, number_format, pathlib, re, semantic_fixtures, struct, sys, unittest |
 | `tools/tests/test_portability_tools.py` | copy, importlib, json, pathlib, subprocess, sys, tempfile, unittest |
 | `tools/tests/test_release_install.py` | argparse, contextlib, importlib, io, json, pathlib, subprocess, sys, tempfile, unittest |
 | `tools/tests/test_render_blender.py` | hashlib, json, math, mgrender, os, pathlib, re, render, render_variants, shutil, struct, subprocess, sys, tempfile, unittest |

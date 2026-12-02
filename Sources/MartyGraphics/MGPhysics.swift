@@ -80,11 +80,7 @@ public enum MGPhysics {
     /// Plain label numbers: about 3 significant figures, no scientific notation, no trailing zeros.
     public static func format(_ v: Double, unit: String) -> String {
         guard v.isFinite else { return "—" }
-        let a = abs(v)
-        let digits = a >= 100 ? 0 : a >= 10 ? 1 : 2
-        var s = String(format: "%.\(digits)f", v)
-        if s.contains(".") { while s.hasSuffix("0") { s.removeLast() }; if s.hasSuffix(".") { s.removeLast() } }
-        if s == "-0" { s = "0" }
+        let s = MGNumberFormat.label(v)
         return unit.isEmpty ? s : unit == "°" ? s + unit : s + " " + unit
     }
 }
