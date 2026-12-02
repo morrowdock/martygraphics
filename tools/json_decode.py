@@ -561,9 +561,9 @@ SCENES = (
      "scene.unknown.?", None,
      "Swift drops U+FEFF from the key, so it repeats title and the first value is kept; the repeated-key scan does not "
      "see it, because it compares the keys as written"),
-    ("exponent-five-characters", '{"v":1,"title":"Ab","items":[{"id":"dot","k":"body","at":[3,4e+000]}]}', None, "json",
+    ("exponent-five-characters", '{"v":1,"title":"Ab","items":[{"id":"dot","k":"body","at":[3,4e+0000]}]}', None, "json",
      "JSONSerialization refuses an exponent written with more than four characters; Python reads it"),
-    ("exponent-four-characters", '{"v":1,"title":"Ab","items":[{"id":"dot","k":"body","at":[3,4e+00]}]}', None, None,
+    ("exponent-four-characters", '{"v":1,"title":"Ab","items":[{"id":"dot","k":"body","at":[3,4e+000]}]}', None, None,
      "four exponent characters are read by both"),
 )
 

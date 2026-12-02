@@ -167,7 +167,7 @@ the decoded `MGJSON` object. Both read the same key of the same tree.
   differences were already there and are now pinned as `expectedDifference` scenes in the fixtures: a trailing comma
   (Swift accepts, Python `json`); a title that starts with U+FEFF, raw or escaped (Swift drops it and accepts, Python
   refuses `title`); a key that starts with U+FEFF (Swift keeps the first `title`, Python refuses
-  `scene.unknown.?`); and a five-character exponent such as `4e+000` (Swift `json`, Python accepts). Python also keeps
+  `scene.unknown.?`); and a five-character exponent such as `4e+0000` (Swift `json`, Python accepts). Python also keeps
   integers past 2^53 exactly and rounds long numbers correctly, where Swift does not.
 
 ## Tests and fixtures

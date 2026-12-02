@@ -96,6 +96,13 @@ class JSONDecodeFixtureTests(unittest.TestCase):
             if "expectedDifference" in scene:
                 self.assertNotEqual(scene["expectedDifference"]["swiftReason"], scene["reason"], scene["name"])
 
+    def test_scene_fixtures_with_the_model(self):
+        # Swift refuses a scene with `json` exactly when the decoder refuses its text (the other checks pass here).
+        for scene in self.doc["scenes"]:
+            swift = scene["expectedDifference"]["swiftReason"] if "expectedDifference" in scene else scene["reason"]
+            refused = jd.decode(scene["utf8"].encode("utf-8")) is jd.Refused
+            self.assertEqual(refused, swift == "json", scene["name"])
+
     def test_semantic_runner_skips_the_folder(self):
         self.assertIn("json-decode", semantic.OWN_MANIFEST)
 

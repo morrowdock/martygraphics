@@ -1956,7 +1956,7 @@
   },
   {
    "name": "exponent-five-characters",
-   "utf8": "{\"v\":1,\"title\":\"Ab\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4e+000]}]}",
+   "utf8": "{\"v\":1,\"title\":\"Ab\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4e+0000]}]}",
    "reason": null,
    "about": "JSONSerialization refuses an exponent written with more than four characters; Python reads it",
    "expectedDifference": {
@@ -1966,7 +1966,7 @@
   },
   {
    "name": "exponent-four-characters",
-   "utf8": "{\"v\":1,\"title\":\"Ab\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4e+00]}]}",
+   "utf8": "{\"v\":1,\"title\":\"Ab\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4e+000]}]}",
    "reason": null,
    "about": "four exponent characters are read by both"
   }

@@ -2671,7 +2671,7 @@
     },
     {
       "path": "docs/PORTABILITY-STEP2-JSON.md",
-      "sha256": "959a11899a6acb39bd3ab3eaf0499b9386388cce47150d6891c250df395739c7"
+      "sha256": "e087205760a176848b5c00a03fc941cebbed181c78ea60c6f4697d74a8da80af"
     },
     {
       "path": "docs/PORTABILITY-STEP2-NUMBERS.md",
@@ -3151,7 +3151,7 @@
     },
     {
       "path": "docs/fixtures/semantics/json-decode/cases.json",
-      "sha256": "166c409ecdf58ecbef51798a9ede5ff14a8024f1c7dd8a9004d1f0dcc6831179"
+      "sha256": "b6e209b2980afc45e19ef47a00886e86cee52b5ea0c65655d98604c79e43b90d"
     },
     {
       "path": "docs/fixtures/semantics/number-format/cases.json",
@@ -4055,7 +4055,7 @@
     },
     {
       "path": "tools/json_decode.py",
-      "sha256": "fa11714f5713863865c64d09b4b841975bf86b485fbaad06a73cf321f5adae8f"
+      "sha256": "122ab789ae870252364b666f8bdd80407ee1667e492867807a60b1a996d3cd37"
     },
     {
       "path": "tools/mg_expr.py",
@@ -4255,7 +4255,7 @@
     },
     {
       "path": "tools/tests/test_json_decode.py",
-      "sha256": "ab85fe523776953dd72b885bc4a5b4da969a3d8da8fe4f7de9c4fad87c9bf395"
+      "sha256": "4dcbcabb951183cd027eb9a0c692ea839d4ef2a7196ff4f922d7c49034f7a485"
     },
     {
       "path": "tools/tests/test_mg_expr.py",
