@@ -357,7 +357,7 @@ for _ in 0..<count {
         if new == nil { refused += 1 } else { accepted += 1 }
         check(dump(MGJSONDecode.value(bytes, fragments: fragments)) == new, "not deterministic: \(bytes)")
         #if canImport(Darwin)
-        let old = dump(foundation(bytes, fragments: fragments))
+        let old = autoreleasepool { dump(foundation(bytes, fragments: fragments)) }
         if domain {
             compared += 1
             let text = String(decoding: bytes.prefix(300), as: UTF8.self).debugDescription

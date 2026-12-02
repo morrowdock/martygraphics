@@ -1663,7 +1663,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/JSONDecodeTests.swift",
-      "sha256": "2a5f36b61da238f86f45f3c83ea71537d88f65dd12a0f868e62be69129817499"
+      "sha256": "d07131022a5e548e51006a6503cf4e7cc20dc162d447ee2e55fde8bcf1720863"
     },
     {
       "path": "Tests/MartyGraphicsTests/KeyAndSeparatorConsistencyTests.swift",
@@ -4051,7 +4051,7 @@
     },
     {
       "path": "tools/json-decode/check/main.swift",
-      "sha256": "562e593770d3e2ece25de6792e618998f9f09eb785e347517e358f55d474fb94"
+      "sha256": "009415c2375acf706af0b25cff13a47f0ce8f5596035ffac8b4b5e978dec9f54"
     },
     {
       "path": "tools/json_decode.py",

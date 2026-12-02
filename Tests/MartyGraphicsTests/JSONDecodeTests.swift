@@ -156,34 +156,43 @@ final class JSONDecodeTests: XCTestCase {
     func testSeededSweepMatchesFoundation() {
         let count = Int(ProcessInfo.processInfo.environment["MG_JSON_SWEEP"] ?? "") ?? 20_000
         var sweep = JSONSweep(seed: 0x4D47_4A53_4F4E_4445)
-        var compared = 0, mismatches = 0, outside = 0, scenes = 0, sceneMismatches = 0
+        var tally = Tally()
         for _ in 0..<count {
             let input = sweep.input()
-            guard Self.inDomain(input) else { outside += 1; continue }
-            for fragments in [false, true] {
-                let new = Self.dump(MGJSONDecode.value(input, fragments: fragments))
-                let old = Self.dump(Self.foundation(input, fragments: fragments))
-                compared += 1
-                if new != old {
-                    mismatches += 1
-                    if mismatches <= 20 {
-                        XCTFail("fragments=\(fragments) input=\(String(decoding: input.prefix(300), as: UTF8.self).debugDescription) old=\(old ?? "nil") new=\(new ?? "nil")")
-                    }
-                }
-            }
-            guard case .object? = MGJSONDecode.value(input) else { continue }
-            scenes += 1
-            let data = Data(input)
-            let new = Self.reason(MGParser.scene(data: data)), old = Self.reason(Self.foundationScene(data))
-            if new != old {
-                sceneMismatches += 1
-                if sceneMismatches <= 20 { XCTFail("scene: old=\(old ?? "accepted") new=\(new ?? "accepted")") }
+            // Foundation's objects are autoreleased: drain them per input, or a long sweep holds them all.
+            autoreleasepool { Self.compare(input, &tally) }
+        }
+        print("JSON decode sweep: \(count) inputs, \(tally.compared) decodes compared, \(tally.mismatches) mismatches; "
+              + "\(tally.outside) inputs outside the entry points' domain; \(tally.scenes) scene parses, "
+              + "\(tally.sceneMismatches) mismatches")
+        XCTAssertEqual(tally.mismatches, 0)
+        XCTAssertEqual(tally.sceneMismatches, 0)
+    }
+
+    private struct Tally {
+        var compared = 0, mismatches = 0, outside = 0, scenes = 0, sceneMismatches = 0
+    }
+
+    private static func compare(_ input: [UInt8], _ tally: inout Tally) {
+        guard inDomain(input) else { tally.outside += 1; return }
+        for fragments in [false, true] {
+            let new = dump(MGJSONDecode.value(input, fragments: fragments))
+            let old = dump(foundation(input, fragments: fragments))
+            tally.compared += 1
+            guard new != old else { continue }
+            tally.mismatches += 1
+            if tally.mismatches <= 20 {
+                let text = String(decoding: input.prefix(300), as: UTF8.self).debugDescription
+                XCTFail("fragments=\(fragments) input=\(text) old=\(old ?? "nil") new=\(new ?? "nil")")
             }
         }
-        print("JSON decode sweep: \(count) inputs, \(compared) decodes compared, \(mismatches) mismatches; "
-              + "\(outside) inputs outside the entry points' domain; \(scenes) scene parses, \(sceneMismatches) mismatches")
-        XCTAssertEqual(mismatches, 0)
-        XCTAssertEqual(sceneMismatches, 0)
+        guard case .object? = MGJSONDecode.value(input) else { return }
+        tally.scenes += 1
+        let data = Data(input)
+        let new = reason(MGParser.scene(data: data)), old = reason(foundationScene(data))
+        guard new != old else { return }
+        tally.sceneMismatches += 1
+        if tally.sceneMismatches <= 20 { XCTFail("scene: old=\(old ?? "accepted") new=\(new ?? "accepted")") }
     }
 
     /// Every scene in the shared scene fixtures gives the same reason through `scene(data:)` as through the old path.
