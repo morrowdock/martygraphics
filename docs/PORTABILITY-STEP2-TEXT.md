@@ -2,7 +2,7 @@
 
 [Proposal](PORTABILITY-PROPOSAL.md) · [Portability map](PORTABILITY-MAP.md#suggested-seams) · [Fixtures](fixtures/semantics/text/cases.json) · [Snapshot](fixtures/semantics/text/apple-character-sets.json) · [Generator](../tools/text_classes.py)
 
-Status: **one seam, implemented.** This is seam 3 of the [portability map](PORTABILITY-MAP.md#suggested-seams).
+Status: **one seam, implemented and tested on macOS 27.2.1.** This is seam 3 of the [portability map](PORTABILITY-MAP.md#suggested-seams).
 The scene parser and the Solid text rule no longer ask Foundation `CharacterSet` which class a Unicode scalar is
 in. They use fixed, versioned code-point tables. No file moved, no public API changed, and no reason code or check
 order changed. No Windows, Linux or browser support is claimed.
@@ -202,4 +202,20 @@ fixtures before you commit one.
 
 ## Mac mini evidence
 
-To be completed after the full-suite run.
+All runs were on the Mac mini (macOS 27.2.1, build 26B131, Apple Swift 6.4.2) on 2026-12-02. They used a scratch APFS
+clone and went through the mini memory check (`mini-mem.sh`) and the heavy-job gate. Nothing was installed. Memory
+stayed GREEN at every sample (lowest free: 43 %, peak swap 1,103 MB, pressure level 1).
+
+| Run | Source | Result |
+| --- | --- | --- |
+| Dump | `DumpAppleCharacterSets.swift`, `swiftc -O` | The snapshot in this commit (dump sha256 `23c397c6…c574`). |
+| Build | `swift build --build-tests --jobs 1`, type-check warnings at 200 ms | Build complete (86.2 s), 0 errors, 0 type-check warnings. The only other warnings are 14 deprecation warnings that already existed. |
+| Targeted tests | `TextClassTests` and 16 parser, validator, Solid text, stream and patch classes, 5 shards, `--no-parallel` | 114 tests, 0 failures. |
+| Table equality | `TextClassTests.testTablesEqualAppleCharacterSet` | All 5 classes: 1,112,064 scalars each, **0 mismatches**. |
+| Full suite | 44 shards (142 classes), `--no-parallel`, commit with the same Swift sources | **1,350 executed, 0 failures, 3 skipped.** `--list-tests` lists 1,350. |
+
+The 3 skips are not related to this change: a host accessibility check (`BoardTransitionHostTests`), and two
+still writers that need an environment variable (`GraphKindTests.testRenderReviewStills`,
+`NativeWebParityFrameTests.testWriteNativeParityFrames`).
+
+Not run: iOS (no simulator was used), older macOS versions, and the XCTest cases on Linux.
