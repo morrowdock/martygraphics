@@ -2,11 +2,12 @@
 
 [Proposal](PORTABILITY-PROPOSAL.md) · [Portability map](PORTABILITY-MAP.md#suggested-seams) · [Fixtures](fixtures/semantics/number-format/cases.json) · [Generator](../tools/number_format.py) · [Text classes (seam 3)](PORTABILITY-STEP2-TEXT.md)
 
-Status: **one seam, implemented. Checked on Linux; the macOS runs are pending.** This is seam 4 of the
+Status: **one seam, implemented and tested on macOS 27.2.1.** This is seam 4 of the
 [portability map](PORTABILITY-MAP.md#suggested-seams). `MGPhysics.format(_:unit:)` and the programmatic video axis
 ticks no longer call Foundation `String(format:)`. They use one formatter written with the Swift standard library
-only. The goal is text byte-identical to the Foundation text on macOS. No file moved, no public API changed, and no
-reason code or limit changed. No Windows, Linux or browser support is claimed.
+only. On macOS 27.2.1 its text is byte-identical to the Foundation code it replaces for every shared fixture and for
+1,000,000 seeded doubles ([Mac mini evidence](#mac-mini-evidence)). No file moved, no public API changed, and no reason
+code or limit changed. No Windows, Linux or browser support is claimed.
 
 ## What changes
 
@@ -244,4 +245,27 @@ Revert the step-2 commit. Nothing else depends on it:
 
 ## Mac mini evidence
 
-Pending: the gated mini runs for this commit are recorded in the next commit.
+All runs were on the Mac mini (macOS 27.2.1, build 26B131, Apple Swift 6.4.2) on 2026-12-02, 03:05–04:15 ET. They
+used a scratch APFS clone, a `mini-mem.sh` GREEN check before every heavy step, and the heavy-job gate. Nothing was
+installed; no xcodebuild and no simulator. Memory stayed GREEN at every sample (lowest free 42 %, swap 1,103 MB,
+pressure level 1, largest process tree 932 MiB during the first build).
+
+| Run | Source | Result |
+| --- | --- | --- |
+| Probe | 75 doubles × 10 conversions, `String(format:)` with and without `en_US_POSIX`, and `vsnprintf` | No locale = `vsnprintf` in 750 of 750. The locale path differs in 333 ([two paths](#apple-stringformat-has-two-number-paths)). |
+| r1 build | `a42f10f`, `swift build --build-tests --jobs 1`, type-check warnings at 200 ms | Complete (86.3 s), 0 errors, 0 type-check warnings. The only other warnings are old deprecations. |
+| r1 check | `tools/number-format/check`, `swiftc -O`, 1,000,000 doubles | **295 differences, all printf `%g`** ([the finding](#apple-printf-g-is-not-c-g)). The run was stopped before its test shards. |
+| Probe 2 | 455 values × 9 precisions, `%g` and `%e`, none of them an integer tie | 0 differences. |
+| r2 build | `0b820f0` (printf `%g` removed), incremental | Complete (9.9 s), 0 errors, 0 type-check warnings. |
+| r2 check | the same check, 1,000,000 doubles | 82 fixtures, 9,000,000 texts against `vsnprintf`, `String(format:)` and `String(format:locale:)`: **0 failures** (68 s). |
+| Targeted | `NumberFormatTests` with `MG_NUMBER_SWEEP=1000000`, then 19 classes that reach the switched code (programmatic video, captions, parser and fixture round trips, lessons, readouts, templates, sliders, Solid facts and reports), 6 shards, `--no-parallel` | 20 classes, 246 tests, 0 failures. The sweep: **1,000,000 doubles, 11,000,000 texts, 0 mismatches** with the code before this change (257 s). |
+| Full suite | 46 shards (144 classes), `--no-parallel`, default sweep (20,000) | **1,357 run (= `--list-tests`), 1,353 passed, 0 failures, 4 skipped.** |
+
+The 4 skips are not related to this change: a host accessibility check (`BoardTransitionHostTests`) and three writers
+that need an environment variable (`GraphKindTests.testRenderReviewStills`,
+`NativeWebParityFrameTests.testWriteNativeParityFrames`, `ChipRasterDeterminismTests.testChipRasterHashes`).
+
+The standalone check also ran on Linux (Swift 6.4.3, Ubuntu 22.04 on WSL2, glibc and swift-corelibs-foundation) at
+`0b820f0`: 82 fixtures, 1,000,000 doubles, 9,000,000 texts, 0 failures.
+
+Not run: iOS (no simulator was used), older macOS versions, and the XCTest cases on Linux.
