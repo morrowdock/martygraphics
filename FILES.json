@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "55e9ae4b470f339105d0f4c18b3838d9245bb7b4d9ad9f74dece2bc4b6a38614"
+      "sha256": "c96476016432ac30aed1dae30f7e8c85c0ff4ff5a647e48b9b2d7975f9a60192"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1175,7 +1175,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MartyGraphicsView.swift",
-      "sha256": "3c654543f673104bbcb8dc0080bfe796488bbab1e8e524720efe60880ddd6b6c"
+      "sha256": "6b4b8cda30289d45b624c80c0b2e2359a4776f2e131abb3a8b35447e008efb88"
     },
     {
       "path": "Sources/MartyGraphics/Resources/BricolageGrotesque-OFL.txt",

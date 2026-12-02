@@ -347,37 +347,77 @@ struct MGSceneHost: View {
 
     var body: some View {
         if let scene = controller.scene {
-            VStack(alignment: .leading, spacing: 12) {
-                header(scene)
-                board(scene)
-                if let state = sliders(scene), !state.sliders(hiding: teaching.concealed).isEmpty { sliderPanel(state) }
-                if showsControls, !scene.steps.isEmpty { caption(scene) }
-            }
+            card(scene)
+        }
+    }
+
+    // MARK: card
+    // `body` in typed steps, so each one type-checks on its own (CONTRIBUTING.md, "Slow type-checking"). The steps
+    // apply the same modifiers in the same order to the same views as one chain would, so the view type, its identity
+    // and its state do not change.
+
+    /// The board card: the stack, its frame, the window task, the change hooks and the loop task, in that order.
+    private func card(_ scene: MGScene) -> some View {
+        let stack = cardStack(scene)
+        let framed = cardFrame(stack)
+        let windowed = cardLifecycle(framed, scene: scene)
+        let watched = cardChanges(windowed)
+        return cardLoop(watched, scene: scene)
+    }
+
+    private func cardStack(_ scene: MGScene) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            header(scene)
+            board(scene)
+            if let state = sliders(scene), !state.sliders(hiding: teaching.concealed).isEmpty { sliderPanel(state) }
+            if showsControls, !scene.steps.isEmpty { caption(scene) }
+        }
+    }
+
+    private func cardFrame(_ stack: some View) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let edge: Color = Color.white.opacity(0.08)
+        return stack
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.backgroundBottom))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
+            .background(shape.fill(theme.backgroundBottom))
+            .overlay(shape.stroke(edge, lineWidth: 1))
+    }
+
+    /// Appear, disappear and the transition window's task.
+    private func cardLifecycle(_ framed: some View, scene: MGScene) -> some View {
+        framed
             .onAppear { visible = true; adopt(scene, animated: false, drawsOn: controller.drawsOn) }
             .onDisappear { visible = false }
             .task(id: transient.token) { [token = transient.token] in
                 // The token this task was started for: once a later change gives the window a new one, this task neither
                 // reads nor closes that window, even if it wakes before SwiftUI cancels it (`MGTransientWindow`).
                 guard let until = transient.deadline(for: token) else { return }
-                let wait = max(0, until.timeIntervalSince(controller.presentationDate()))
+                let wait: TimeInterval = max(0, until.timeIntervalSince(controller.presentationDate()))
                 try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
                 // State change → one settled redraw, loop paused.
                 if !Task.isCancelled { changeTransient { _ = $0.close(token) } }
             }
+    }
+
+    /// The controller's and the teaching layer's changes that adopt a scene, hold transitions or open the window.
+    private func cardChanges(_ windowed: some View) -> some View {
+        let picked: Set<String> = teaching.selection?.wrappedValue.map { [$0] } ?? []
+        let marked: Set<String> = teaching.emphasis.union(picked)
+        return windowed
             .onChange(of: controller.revision) { _, _ in if let s = controller.scene { adopt(s, animated: true, transition: controller.transition, drawsOn: controller.drawsOn) } }
             .onChange(of: controller.transitionsPaused) { _, paused in holdTransitions(paused) }
             .onChange(of: teaching.holdsMotion) { _, held in
                 if !held { epoch = controller.presentationDate(); pausedAt = 0; playing = true }   // revealed: play the motion from its start
                 bumpTransient()
             }
-            .onChange(of: teaching.emphasis.union(teaching.selection?.wrappedValue.map { [$0] } ?? [])) { _, _ in bumpTransient() }
+            .onChange(of: marked) { _, _ in bumpTransient() }
             .onChange(of: teaching.tableRows) { _, _ in bumpTransient() }
             .onChange(of: teaching.tableCells) { _, _ in bumpTransient() }
-            .task(id: LoopKey(epoch: epoch, playing: playing && !teaching.holdsMotion, loops: teaching.loops, revision: controller.revision)) { await finishLoops(scene) }
-        }
+    }
+
+    private func cardLoop(_ watched: some View, scene: MGScene) -> some View {
+        let key = LoopKey(epoch: epoch, playing: playing && !teaching.holdsMotion, loops: teaching.loops, revision: controller.revision)
+        return watched.task(id: key) { await finishLoops(scene) }
     }
 
     // MARK: pieces
