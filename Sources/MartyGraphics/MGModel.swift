@@ -271,7 +271,7 @@ struct MGKeyScanner {
 /// `MGScene.applying`, `MGTemplate.validate`, `MGLesson.parse(json:)`, lesson `apply`, `restore`, the Solid parsers)
 /// first runs one walk that does not recurse (`measure`) and refuses a value that nests deeper than `MGLimits.depth`
 /// (64) before it reads, compares, hashes or encodes it. Entry points that take JSON text count its nesting
-/// (`utf8Nesting`) before the system parser runs; JSON `Data` must be UTF-8. `canonicalData` and `canonicalByteCount` never encode a deeper value.
+/// (`utf8Nesting`) before the decoder (`decode`) runs; JSON `Data` must be UTF-8. `canonicalData` and `canonicalByteCount` never encode a deeper value.
 /// Swift itself compares, hashes and frees nested enum values recursively, and so does `any`: a host that builds a much
 /// deeper value in code should give it to an entry point (which refuses it) and not compare, hash or convert it itself.
 public indirect enum MGJSON: Equatable, Hashable, Sendable {
@@ -280,6 +280,14 @@ public indirect enum MGJSON: Equatable, Hashable, Sendable {
     /// Converts a Foundation value (for example `JSONSerialization` output). Nil for any other type, a non-finite
     /// number, or nesting deeper than `MGLimits.depth`, so the conversion itself is bounded.
     public init?(any value: Any?) { self.init(any: value, level: 0) }
+
+    /// UTF-8 JSON text to a value without Foundation's parser (`MGJSONDecode`): the value, or nil, that
+    /// `JSONSerialization.jsonObject(with:)` and `init(any:)` give on macOS 27.2.1. `fragments` allows a top-level
+    /// value that is not an array or an object (`.fragmentsAllowed`). Entry points run `dataRefusal` and their other
+    /// checks first.
+    static func decode(_ data: Data, fragments: Bool = false) -> MGJSON? {
+        data.withUnsafeBytes { raw in MGJSONDecode.value(raw.bindMemory(to: UInt8.self), fragments: fragments) }
+    }
 
     private init?(any value: Any?, level: Int) {
         switch value {
@@ -341,14 +349,14 @@ public indirect enum MGJSON: Equatable, Hashable, Sendable {
     public var isEncodable: Bool { measure().finite }
     /// Nesting of UTF-8 JSON `Data`, or nil when the bytes are not UTF-8 JSON text: they are not valid UTF-8, or they
     /// hold a raw NUL byte (valid UTF-8 JSON never does, and UTF-16 or UTF-32 text with any bracket or quote always
-    /// does). The system parser also reads UTF-16 and UTF-32, which the byte counter cannot read, so every `Data` entry
-    /// point refuses such text (with its `json` reason) before the parser runs.
+    /// does). `JSONSerialization` also read UTF-16 and UTF-32, which the byte counter cannot read, so every `Data` entry
+    /// point refuses such text (with its `json` reason) before the decoder runs.
     static func utf8Nesting(_ data: Data) -> Int? {
         guard !data.contains(0), String(data: data, encoding: .utf8) != nil else { return nil }
         return textNesting(data)
     }
 
-    /// The first check of a `Data` entry point, before the system parser: `json` when the bytes are not UTF-8 JSON
+    /// The first check of a `Data` entry point, before the decoder: `json` when the bytes are not UTF-8 JSON
     /// text (`utf8Nesting`), `depth` when the text nests deeper than `maxDepth`, else nil.
     static func dataRefusal(_ data: Data, maxDepth: Int = MGLimits.depth, json: String, depth: String) -> String? {
         guard let nesting = utf8Nesting(data) else { return json }
@@ -375,13 +383,14 @@ public indirect enum MGJSON: Equatable, Hashable, Sendable {
     }
 
     /// The path of the first repeated object key in UTF-8 JSON text, in document order, or nil when no object repeats a
-    /// key. The system parser keeps one of the values of a repeated key, and a streamed preview must not keep a
-    /// different one, so scene entry points refuse such text before either reads it (`scene.key.duplicate.<path>`).
+    /// key. The decoder keeps the first value of a repeated key (as `JSONSerialization` did), and a streamed preview
+    /// must not keep a different one, so scene entry points refuse such text before either reads it
+    /// (`scene.key.duplicate.<path>`).
     /// One pass without recursion; the text may be a prefix (a key counts once its closing quote arrives).
     /// Keys compare after their JSON escapes are decoded, as Swift strings (canonically equivalent keys are one key, as
     /// they are in `MGJSON.object`); an escape that does not decode (a lone surrogate) leaves that key as written.
     /// The path joins the keys and array indices from the root to the repeated key with `.`; each key is a reason
-    /// segment (`MGLessonIssue.segment`). Malformed text gives some path or nil; the system parser refuses it later.
+    /// segment (`MGLessonIssue.segment`). Malformed text gives some path or nil; the decoder refuses it later.
     /// One call of `MGKeyScanner` over all the text. `tools/scene_v1_check.py` (`KeyScanner`) mirrors the scan.
     static func duplicateKeyPath<S: Sequence>(_ bytes: S) -> String? where S.Element == UInt8 {
         var scanner = MGKeyScanner()

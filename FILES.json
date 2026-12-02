@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "ac8f9bf64c97e0a3800e87f4010b20811ccf07cac4931c066f96451bd9169c8d"
+      "sha256": "5bc4aa6089f93af9ac44ce81b50fc1dee69d9b9987cce2f0379bc5df5d51d2e6"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -915,7 +915,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Explainer/MGExplainer.swift",
-      "sha256": "ac9a79ae6ee7e7a9b8eb2ba95d45dddb12fa281404b8a1945d619a880bf329ae"
+      "sha256": "3317b6b6cbb4cffa54cb194e916351da638ad53a30ebafa36444379c523b9bde"
     },
     {
       "path": "Sources/MartyGraphics/Explainer/MGExplainerHonesty.swift",
@@ -931,11 +931,11 @@
     },
     {
       "path": "Sources/MartyGraphics/Explainer/MGExplainerSession.swift",
-      "sha256": "1229b22203ea650f3ee330096b0f44ccec080c16cd9d8be68fc518a6979f0333"
+      "sha256": "54ece66ef9f8f9fd4a92e85b378544a872210222a3354932d7ce71b92311c52d"
     },
     {
       "path": "Sources/MartyGraphics/Explainer/MGExplainerState.swift",
-      "sha256": "c5e3ddcbc6da2df4106c358eee67d2c5f3567d8529ba393ac225ac5bd6b0bfa3"
+      "sha256": "cbce2ae0e9cc7b9ab1e45bf7165ef5b4ea6b0589fe3c47dcdd7f9db2568d7f7f"
     },
     {
       "path": "Sources/MartyGraphics/Explainer/MGPaneSlide.swift",
@@ -1038,6 +1038,14 @@
       "sha256": "fa3ec67e4631e13a682ec0bdd0eb76cc1afa75146edbff78c000d8f2d0560ebe"
     },
     {
+      "path": "Sources/MartyGraphics/MGJSONDecimal.swift",
+      "sha256": "a7e83f15e49153b91e3ff3e14cee371e70e330e38eec8abf8f20407af29bd0f5"
+    },
+    {
+      "path": "Sources/MartyGraphics/MGJSONDecode.swift",
+      "sha256": "73402b904152c5084b90abedf4160a268dc2bbeaab4cd68e1068c94bcfc1094e"
+    },
+    {
       "path": "Sources/MartyGraphics/MGJSONEncode.swift",
       "sha256": "78aec3c296e77c96b49a0901d7e577dbc97e10516837f8c17ae81d6a8bfc2b3f"
     },
@@ -1051,11 +1059,11 @@
     },
     {
       "path": "Sources/MartyGraphics/MGLesson.swift",
-      "sha256": "575868d1a2e4fa04670c7286a75b88c75fe0755376cee832c2fa5bda368a8853"
+      "sha256": "1fbff98969c9b8d74efd517856591b9461c87bfc13d4b4a987f453b08e674cf8"
     },
     {
       "path": "Sources/MartyGraphics/MGLessonSession.swift",
-      "sha256": "a3b963cdd456a8f734dbab1720284925452dff5766c9487749633aae012d9fe6"
+      "sha256": "62f18b1e47ce2ad9fb879dc1ff4ddbd7a73eec2a666d25733dd0ad2c961bc9b2"
     },
     {
       "path": "Sources/MartyGraphics/MGLessonSnapshot.swift",
@@ -1067,7 +1075,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGModel.swift",
-      "sha256": "12fc0de004f4563be2513ee8344f8f66aefd5046161a6609149eadff8a7eacb6"
+      "sha256": "d308e0b379cccaae9cb6a465e3dcd34c26c7b96071d1ce47bfacbf1bb4e30766"
     },
     {
       "path": "Sources/MartyGraphics/MGMovieWriter.swift",
@@ -1083,11 +1091,11 @@
     },
     {
       "path": "Sources/MartyGraphics/MGParser.swift",
-      "sha256": "9df1d414ebc3e851726dd5d5225b320c5f6dc4a896b3a56f5227875da16aefa5"
+      "sha256": "7bc1ab79fd5adf4baaf15dd4890908ffdcab580637a1df7244ada842dc099f8c"
     },
     {
       "path": "Sources/MartyGraphics/MGPatch.swift",
-      "sha256": "587e65b914c12445529245a9971e4633a4fedf681a0cd4aee96e98dfa85fc180"
+      "sha256": "554c796873d9adfb41188e29e4210a570c9309a3989685bf3d5463b354748022"
     },
     {
       "path": "Sources/MartyGraphics/MGPhysics.swift",
@@ -1099,7 +1107,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGProgrammaticVideo.swift",
-      "sha256": "1e43d0ba8207b83826dc4a2849f1dfc0dbc2042a1561a9f075633ac344f00bfb"
+      "sha256": "7afa569ada460f20d320bc83fd60fe3c10f813259f7cc7bb661d0b9bcdbcb57e"
     },
     {
       "path": "Sources/MartyGraphics/MGReadout.swift",
@@ -1135,7 +1143,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGStream.swift",
-      "sha256": "960eed802c65f1a5c3c50bf5dfe7111ca419cda1556b2e44e91cd7522da74a5b"
+      "sha256": "e657ea653c4e61eaa761ff87e7503441309e9a8602143d87a427b6f98b4b8fa8"
     },
     {
       "path": "Sources/MartyGraphics/MGTemplates.swift",
@@ -1203,7 +1211,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGAnnotationLayout.swift",
-      "sha256": "07c1dfb4cdbed4333230789d370fe8e067b6faa0723253390923fdff57831b1e"
+      "sha256": "2554358b1fae75a2bc260fe09d724ab5b95429cd0085eb0c116364aae1428ee8"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGAssembly.swift",
@@ -1263,7 +1271,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidComponents.swift",
-      "sha256": "8cf95dc0572d07a2019b4a100b4c51719c6e6be4dc7664041ebb1e7ccf1bd894"
+      "sha256": "3eedddecda019465e5fdd39cfd6dd373375c939b048d5eaa429d7dcab3728c31"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidFacts.swift",
@@ -1303,7 +1311,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidParser.swift",
-      "sha256": "c0862e426629607ae27b5eafb8cecaf6ad50c062daf710733317799c94443f45"
+      "sha256": "8b975e5f77dff5d5654dd74231449410a233eaed96e19e0c7622ec2874c04681"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPlate.swift",
@@ -1656,6 +1664,10 @@
     {
       "path": "Tests/MartyGraphicsTests/HighlightReferenceTests.swift",
       "sha256": "155fa8b3077f6300920cd3e4777a3657e7cf3d2c95701386bdec0a2096eb0342"
+    },
+    {
+      "path": "Tests/MartyGraphicsTests/JSONDecodeTests.swift",
+      "sha256": "c56c3f2a1ca3449f4cc7e288df8448220d0586029898952cdaef55eb44239a20"
     },
     {
       "path": "Tests/MartyGraphicsTests/JSONEncodeTests.swift",
@@ -2659,7 +2671,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "0f7aa3620947bbe1a9de1c7f16f38fadeed8913d37b10ca5d5e0a70b5a0acba1"
+      "sha256": "9d87b05b5c7860149f2cf7ff44839c29ffdd08aa3179869ff8b145b7ad18a821"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -2668,6 +2680,10 @@
     {
       "path": "docs/PORTABILITY-STEP2-ENCODE.md",
       "sha256": "5babb89854a9a5c5fc837f1b7c6e6803a74ffb7b0e127464c2c087ff20845b4d"
+    },
+    {
+      "path": "docs/PORTABILITY-STEP2-JSON.md",
+      "sha256": "0044f0f1091e6fd2ecb99310c4bff050610a30cf79a5acb1dfdd180c52f03547"
     },
     {
       "path": "docs/PORTABILITY-STEP2-NUMBERS.md",
@@ -3143,7 +3159,11 @@
     },
     {
       "path": "docs/fixtures/semantics/README.md",
-      "sha256": "ae3e32ad049f25965f00bf6958048d28bfafbda524ad5fbbc474cd6b132d9306"
+      "sha256": "e6887cb2296b68c343bb448261e292f2807fe98cdfba14d32b6de7778265b8d1"
+    },
+    {
+      "path": "docs/fixtures/semantics/json-decode/cases.json",
+      "sha256": "c0a3fd398f9a05fae69bd1dc6d78d568170178be661400b73753df70bac92d50"
     },
     {
       "path": "docs/fixtures/semantics/json-encode/cases.json",
@@ -4046,8 +4066,16 @@
       "sha256": "d6f3693eebbc82a50402b89e4cbab9c3f8c73deae45fc30109cb4b10cfe1141f"
     },
     {
+      "path": "tools/json-decode/check/main.swift",
+      "sha256": "fe85d76b70caa30399d80c61d4b83b25f38469e97a6438f825fb3ef7c1022403"
+    },
+    {
       "path": "tools/json-encode/check/main.swift",
       "sha256": "8a30a49b31bc95c98e1c8c1634348ff9a664a8157af4a3231845ed755affc4e2"
+    },
+    {
+      "path": "tools/json_decode.py",
+      "sha256": "34c89ed8de2b4ff7d8fb617a4062d90e170cde8f63719be36ea99c93c6daa8e6"
     },
     {
       "path": "tools/json_encode.py",
@@ -4215,7 +4243,7 @@
     },
     {
       "path": "tools/semantic_fixtures.py",
-      "sha256": "840f3d2fd3f22ba9a60bb43b427ba415d852a9402b2c5a6cfac33fe6b44cb93b"
+      "sha256": "43e3e3a1c508acf885e95312478c2e2ad1b24d6f133b59b3f76e340907a76087"
     },
     {
       "path": "tools/showcase.sh",
@@ -4248,6 +4276,10 @@
     {
       "path": "tools/tests/test_frame_parity.py",
       "sha256": "7c3ab86a9526d0d28e566911004e33b48a69917a60ae95d3f93357acd64ace47"
+    },
+    {
+      "path": "tools/tests/test_json_decode.py",
+      "sha256": "736ef320c6e4c6b06727f2ba93700d7af4a999c830cb87e91df32ab822d92fb3"
     },
     {
       "path": "tools/tests/test_json_encode.py",

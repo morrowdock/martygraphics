@@ -401,7 +401,7 @@ public enum MGSolidParser {
                                 library: MGSolidLibrary = .builtIn, profile: MGSolidProfile = .standard) -> Result<MGSolidDocument, MGSolidIssue> {
         guard data.count <= MGSolidLimits.bytes else { return .failure(bytesIssue("assembly.bytes", data.count)) }
         if let r = MGJSON.dataRefusal(data, json: "json", depth: "assembly.depth") { return .failure(.init(r)) }
-        guard let object = try? JSONSerialization.jsonObject(with: data), let json = MGJSON(any: object) else {
+        guard let json = MGJSON.decode(data) else {
             return .failure(.init("json"))
         }
         return document(json: json, reusing: previous, library: library, profile: profile)
@@ -497,7 +497,7 @@ public enum MGSolidParser {
     static func patchJSON(_ data: Data) -> Result<MGJSON, MGSolidIssue> {
         guard data.count <= MGSolidLimits.bytes else { return .failure(bytesIssue("patch.bytes", data.count)) }
         if let r = MGJSON.dataRefusal(data, json: "patch.json", depth: "patch.depth") { return .failure(.init(r)) }
-        guard let object = try? JSONSerialization.jsonObject(with: data), let json = MGJSON(any: object) else {
+        guard let json = MGJSON.decode(data) else {
             return .failure(.init("patch.json"))
         }
         return .success(json)

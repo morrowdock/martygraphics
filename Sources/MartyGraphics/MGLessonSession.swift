@@ -418,7 +418,7 @@ public struct MGLessonSession {
             if let r = MGJSON.dataRefusal(Data(raw), maxDepth: MGLessonLimits.statementDepth, json: "stmt.json", depth: "lesson.depth") {
                 return refuse(r, index)   // UTF-8 only
             }
-            guard let object = try? JSONSerialization.jsonObject(with: Data(raw)), let json = MGJSON(any: object) else { return refuse("stmt.json", index) }
+            guard let json = MGJSONDecode.value(raw) else { return refuse("stmt.json", index) }
             statement(json, index)
         }
         advance()

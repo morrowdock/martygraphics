@@ -1,0 +1,1992 @@
+{
+ "format": "mg-json-decode/1",
+ "about": "Shared JSON decode fixtures (portability step 2, seam 1). `cases`: input bytes (`utf8` text or `hex`), whether fragments are allowed, and the value tree that the decoder gives (`value`, a dump; null = refused), which is what JSONSerialization plus MGJSON(any:) gives on macOS 27.2.1 except where `foundation` records the old result. `scenes`: scene bytes and the Python checker's reason; an `expectedDifference` records Swift's reason where it differs. See docs/PORTABILITY-STEP2-JSON.md.",
+ "cases": [
+  {
+   "name": "empty-object",
+   "utf8": "{}",
+   "fragments": false,
+   "value": "O{}",
+   "about": "empty object"
+  },
+  {
+   "name": "empty-array",
+   "utf8": "[]",
+   "fragments": false,
+   "value": "A[]",
+   "about": "empty array"
+  },
+  {
+   "name": "whitespace",
+   "utf8": " \t\r\n{ \"a\" : [ 1 , 2 ] }\n",
+   "fragments": false,
+   "value": "O{S61:A[D3ff0000000000000,D4000000000000000]}",
+   "about": "space, tab, carriage return and line feed"
+  },
+  {
+   "name": "form-feed",
+   "utf8": "\f{}",
+   "fragments": false,
+   "value": null,
+   "about": "form feed is not JSON whitespace"
+  },
+  {
+   "name": "nbsp",
+   "utf8": " {}",
+   "fragments": false,
+   "value": null,
+   "about": "U+00A0 is not JSON whitespace"
+  },
+  {
+   "name": "empty",
+   "utf8": "",
+   "fragments": false,
+   "value": null,
+   "about": "no bytes"
+  },
+  {
+   "name": "only-space",
+   "utf8": " ",
+   "fragments": false,
+   "value": null,
+   "about": "whitespace only"
+  },
+  {
+   "name": "bom",
+   "hex": "efbbbf7b2261223a317d",
+   "fragments": false,
+   "value": "O{S61:D3ff0000000000000}",
+   "about": "one leading UTF-8 byte order mark is skipped"
+  },
+  {
+   "name": "bom-bom",
+   "hex": "efbbbfefbbbf7b7d",
+   "fragments": false,
+   "value": null,
+   "about": "a second leading byte order mark is refused"
+  },
+  {
+   "name": "space-bom",
+   "hex": "20efbbbf7b7d",
+   "fragments": false,
+   "value": null,
+   "about": "a byte order mark after whitespace is refused"
+  },
+  {
+   "name": "bom-between",
+   "hex": "7befbbbf7d",
+   "fragments": false,
+   "value": null,
+   "about": "a byte order mark between tokens is refused"
+  },
+  {
+   "name": "bom-after",
+   "hex": "5b315defbbbf",
+   "fragments": false,
+   "value": null,
+   "about": "a byte order mark after the value is refused"
+  },
+  {
+   "name": "bom-only",
+   "hex": "efbbbf",
+   "fragments": true,
+   "value": null,
+   "about": "a byte order mark with no value"
+  },
+  {
+   "name": "bom-fragment",
+   "hex": "efbbbf2031",
+   "fragments": true,
+   "value": "D3ff0000000000000",
+   "about": "byte order mark, space, number fragment"
+  },
+  {
+   "name": "top-number",
+   "utf8": "1",
+   "fragments": false,
+   "value": null,
+   "about": "a top-level number without fragments is refused"
+  },
+  {
+   "name": "top-number-fragment",
+   "utf8": "1",
+   "fragments": true,
+   "value": "D3ff0000000000000",
+   "about": "a top-level number with fragments"
+  },
+  {
+   "name": "top-string-fragment",
+   "utf8": "\"s\"",
+   "fragments": true,
+   "value": "S73",
+   "about": "a top-level string with fragments"
+  },
+  {
+   "name": "top-literals-fragment",
+   "utf8": " true ",
+   "fragments": true,
+   "value": "T",
+   "about": "a top-level literal with fragments"
+  },
+  {
+   "name": "garbage-after",
+   "utf8": "[1]x",
+   "fragments": false,
+   "value": null,
+   "about": "text after the value"
+  },
+  {
+   "name": "two-values",
+   "utf8": "[1] [2]",
+   "fragments": false,
+   "value": null,
+   "about": "two values"
+  },
+  {
+   "name": "trailing-comma-array",
+   "utf8": "[1,]",
+   "fragments": false,
+   "value": "A[D3ff0000000000000]",
+   "about": "one trailing comma after the last element is allowed"
+  },
+  {
+   "name": "trailing-comma-object",
+   "utf8": "{\"a\":1,}",
+   "fragments": false,
+   "value": "O{S61:D3ff0000000000000}",
+   "about": "one trailing comma after the last member is allowed"
+  },
+  {
+   "name": "trailing-comma-space",
+   "utf8": "[1 , \n]",
+   "fragments": false,
+   "value": "A[D3ff0000000000000]",
+   "about": "a trailing comma with whitespace around it"
+  },
+  {
+   "name": "trailing-comma-nested",
+   "utf8": "{\"a\":[1,],}",
+   "fragments": false,
+   "value": "O{S61:A[D3ff0000000000000]}",
+   "about": "trailing commas at two levels"
+  },
+  {
+   "name": "comma-only-array",
+   "utf8": "[,]",
+   "fragments": false,
+   "value": null,
+   "about": "a comma with no element is refused"
+  },
+  {
+   "name": "comma-only-object",
+   "utf8": "{,}",
+   "fragments": false,
+   "value": null,
+   "about": "a comma with no member is refused"
+  },
+  {
+   "name": "double-comma",
+   "utf8": "[1,,]",
+   "fragments": false,
+   "value": null,
+   "about": "two commas are refused"
+  },
+  {
+   "name": "leading-comma",
+   "utf8": "[,1]",
+   "fragments": false,
+   "value": null,
+   "about": "a leading comma is refused"
+  },
+  {
+   "name": "missing-comma",
+   "utf8": "[1 2]",
+   "fragments": false,
+   "value": null,
+   "about": "elements without a comma"
+  },
+  {
+   "name": "missing-colon",
+   "utf8": "{\"a\" 1}",
+   "fragments": false,
+   "value": null,
+   "about": "a member without a colon"
+  },
+  {
+   "name": "number-key",
+   "utf8": "{1:2}",
+   "fragments": false,
+   "value": null,
+   "about": "a key that is not a string"
+  },
+  {
+   "name": "single-quotes",
+   "utf8": "{'a':1}",
+   "fragments": false,
+   "value": null,
+   "about": "single-quoted key"
+  },
+  {
+   "name": "comment",
+   "utf8": "/* c */ {}",
+   "fragments": false,
+   "value": null,
+   "about": "comments are refused"
+  },
+  {
+   "name": "literals",
+   "utf8": "[true,false,null]",
+   "fragments": false,
+   "value": "A[T,F,N]",
+   "about": "the three literals"
+  },
+  {
+   "name": "literal-typo",
+   "utf8": "[tru]",
+   "fragments": false,
+   "value": null,
+   "about": "a broken literal"
+  },
+  {
+   "name": "literal-case",
+   "utf8": "[True]",
+   "fragments": false,
+   "value": null,
+   "about": "literals are lower case"
+  },
+  {
+   "name": "literal-long",
+   "utf8": "[nulll]",
+   "fragments": false,
+   "value": null,
+   "about": "a literal followed by a letter"
+  },
+  {
+   "name": "unterminated",
+   "utf8": "[1",
+   "fragments": false,
+   "value": null,
+   "about": "unterminated array"
+  },
+  {
+   "name": "unterminated-string",
+   "utf8": "[\"abc",
+   "fragments": false,
+   "value": null,
+   "about": "unterminated string"
+  },
+  {
+   "name": "duplicate-key",
+   "utf8": "{\"a\":1,\"a\":2}",
+   "fragments": false,
+   "value": "O{S61:D3ff0000000000000}",
+   "about": "a repeated key keeps its first value"
+  },
+  {
+   "name": "duplicate-key-three",
+   "utf8": "{\"a\":1,\"b\":2,\"a\":3}",
+   "fragments": false,
+   "value": "O{S61:D3ff0000000000000,S62:D4000000000000000}",
+   "about": "the first of three"
+  },
+  {
+   "name": "duplicate-key-escaped",
+   "utf8": "{\"\\u0061\":1,\"a\":2}",
+   "fragments": false,
+   "value": "O{S61:D3ff0000000000000}",
+   "about": "keys compare after their escapes are decoded"
+  },
+  {
+   "name": "duplicate-key-dropped-infinity",
+   "utf8": "{\"a\":1,\"a\":-1e400}",
+   "fragments": false,
+   "value": "O{S61:D3ff0000000000000}",
+   "about": "a dropped value is never converted, so its -inf does not refuse the object"
+  },
+  {
+   "name": "duplicate-key-kept-infinity",
+   "utf8": "{\"a\":-1e400,\"a\":1}",
+   "fragments": false,
+   "value": null,
+   "about": "a kept -inf refuses the whole value"
+  },
+  {
+   "name": "duplicate-key-feff",
+   "hex": "7b22efbbbf6b223a312c226b223a327d",
+   "fragments": false,
+   "value": "O{S6b:D3ff0000000000000}",
+   "about": "U+FEFF at the start of a key is dropped, so this repeats k"
+  },
+  {
+   "name": "equivalent-keys-after-feff",
+   "hex": "7b22efbbbfc3a9223a312c2265cc81223a327d",
+   "fragments": false,
+   "value": "O{Se9:D3ff0000000000000}",
+   "about": "U+FEFF and U+00E9, then e U+0301: different to the repeated-key scan, canonically equivalent once the decoder drops the U+FEFF. The decoder keeps the first; the old path kept the second (recorded difference 1)",
+   "foundation": "O{S65.301:D4000000000000000}"
+  },
+  {
+   "name": "nul-key",
+   "utf8": "{\"a\\u0000\":1,\"a\":2}",
+   "fragments": false,
+   "value": "O{S61:D4000000000000000,S61.0:D3ff0000000000000}",
+   "about": "an escaped NUL makes a different key"
+  },
+  {
+   "name": "case-keys",
+   "utf8": "{\"a\":1,\"A\":2}",
+   "fragments": false,
+   "value": "O{S41:D4000000000000000,S61:D3ff0000000000000}",
+   "about": "keys are case-sensitive"
+  },
+  {
+   "name": "escapes",
+   "utf8": "[\"\\b\\f\\n\\r\\t\\\"\\\\\\/\"]",
+   "fragments": false,
+   "value": "A[S8.c.a.d.9.22.5c.2f]",
+   "about": "every simple escape"
+  },
+  {
+   "name": "escape-unknown",
+   "utf8": "[\"\\a\"]",
+   "fragments": false,
+   "value": null,
+   "about": "an unknown escape"
+  },
+  {
+   "name": "escape-upper-u",
+   "utf8": "[\"\\U0041\"]",
+   "fragments": false,
+   "value": null,
+   "about": "\\U is not an escape"
+  },
+  {
+   "name": "escape-short-hex",
+   "utf8": "[\"\\u004\"]",
+   "fragments": false,
+   "value": null,
+   "about": "three hex digits"
+  },
+  {
+   "name": "escape-bad-hex",
+   "utf8": "[\"\\u00G1\"]",
+   "fragments": false,
+   "value": null,
+   "about": "a non-hex digit"
+  },
+  {
+   "name": "escape-nul",
+   "utf8": "[\"\\u0000\"]",
+   "fragments": false,
+   "value": "A[S0]",
+   "about": "an escaped NUL is kept"
+  },
+  {
+   "name": "surrogate-pair",
+   "utf8": "[\"\\ud83d\\ude00\",\"\\uDBFF\\uDFFF\"]",
+   "fragments": false,
+   "value": "A[S1f600,S10ffff]",
+   "about": "surrogate pairs, both cases"
+  },
+  {
+   "name": "surrogate-high-alone",
+   "utf8": "[\"\\ud800\"]",
+   "fragments": false,
+   "value": null,
+   "about": "a lone high surrogate"
+  },
+  {
+   "name": "surrogate-low-alone",
+   "utf8": "[\"\\udc00\"]",
+   "fragments": false,
+   "value": null,
+   "about": "a lone low surrogate"
+  },
+  {
+   "name": "surrogate-high-letter",
+   "utf8": "[\"\\ud800\\u0041\"]",
+   "fragments": false,
+   "value": null,
+   "about": "a high surrogate before a letter"
+  },
+  {
+   "name": "surrogate-reversed",
+   "utf8": "[\"\\udfff\\ud800\"]",
+   "fragments": false,
+   "value": null,
+   "about": "low before high"
+  },
+  {
+   "name": "raw-tab",
+   "utf8": "[\"\t\"]",
+   "fragments": false,
+   "value": null,
+   "about": "a raw tab in a string"
+  },
+  {
+   "name": "raw-newline",
+   "utf8": "[\"a\nb\"]",
+   "fragments": false,
+   "value": null,
+   "about": "a raw line feed in a string"
+  },
+  {
+   "name": "raw-del",
+   "utf8": "[\"\"]",
+   "fragments": false,
+   "value": "A[S7f]",
+   "about": "a raw DEL is allowed"
+  },
+  {
+   "name": "raw-non-ascii",
+   "utf8": "[\"é中😀 \"]",
+   "fragments": false,
+   "value": "A[Se9.4e2d.1f600.2028]",
+   "about": "two-, three- and four-byte UTF-8"
+  },
+  {
+   "name": "decomposed",
+   "utf8": "[\"é\",\"é\"]",
+   "fragments": false,
+   "value": "A[S65.301,Se9]",
+   "about": "strings keep their scalars"
+  },
+  {
+   "name": "feff-start",
+   "hex": "5b22efbbbf61225d",
+   "fragments": false,
+   "value": "A[S61]",
+   "about": "U+FEFF at the start of a string is dropped"
+  },
+  {
+   "name": "feff-start-escaped",
+   "utf8": "[\"\\ufeffa\"]",
+   "fragments": false,
+   "value": "A[S61]",
+   "about": "an escaped U+FEFF at the start is dropped too"
+  },
+  {
+   "name": "feff-twice",
+   "hex": "5b22efbbbfefbbbf61225d",
+   "fragments": false,
+   "value": "A[Sfeff.61]",
+   "about": "only the first U+FEFF is dropped"
+  },
+  {
+   "name": "feff-escaped-then-raw",
+   "hex": "5b225c7566656666efbbbf61225d",
+   "fragments": false,
+   "value": "A[Sfeff.61]",
+   "about": "the escaped one is first"
+  },
+  {
+   "name": "feff-only",
+   "hex": "5b22efbbbf225d",
+   "fragments": false,
+   "value": "A[S]",
+   "about": "a string that is only U+FEFF becomes empty"
+  },
+  {
+   "name": "feff-middle",
+   "hex": "5b2261efbbbf62222c2261efbbbf225d",
+   "fragments": false,
+   "value": "A[S61.feff.62,S61.feff]",
+   "about": "U+FEFF elsewhere is kept"
+  },
+  {
+   "name": "feff-after-escape",
+   "hex": "5b225c6eefbbbf61225d",
+   "fragments": false,
+   "value": "A[Sa.feff.61]",
+   "about": "U+FEFF after another scalar is kept"
+  },
+  {
+   "name": "fffe",
+   "utf8": "[\"￾\"]",
+   "fragments": false,
+   "value": "A[Sfffe]",
+   "about": "U+FFFE is kept"
+  },
+  {
+   "name": "invalid-utf8",
+   "hex": "5b22c3225d",
+   "fragments": false,
+   "value": null,
+   "about": "a truncated UTF-8 sequence"
+  },
+  {
+   "name": "invalid-utf8-surrogate",
+   "hex": "5b22eda080225d",
+   "fragments": false,
+   "value": null,
+   "about": "UTF-8 for a surrogate"
+  },
+  {
+   "name": "invalid-utf8-overlong",
+   "hex": "5b22c0af225d",
+   "fragments": false,
+   "value": null,
+   "about": "an overlong UTF-8 sequence"
+  },
+  {
+   "name": "invalid-utf8-high",
+   "hex": "5b22f4908080225d",
+   "fragments": false,
+   "value": null,
+   "about": "UTF-8 past U+10FFFF"
+  },
+  {
+   "name": "nul-after",
+   "utf8": "[1]\u0000",
+   "fragments": false,
+   "value": null,
+   "about": "a NUL byte after the value"
+  },
+  {
+   "name": "nul-fragment",
+   "utf8": "1\u0000",
+   "fragments": true,
+   "value": null,
+   "about": "a NUL byte after a fragment"
+  },
+  {
+   "name": "depth-64",
+   "utf8": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+   "fragments": false,
+   "value": "A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+   "about": "64 levels"
+  },
+  {
+   "name": "depth-65",
+   "utf8": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+   "fragments": false,
+   "value": null,
+   "about": "65 levels: MGJSON(any:) refuses it"
+  },
+  {
+   "name": "depth-64-object",
+   "utf8": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[{}]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+   "fragments": false,
+   "value": "A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[O{}]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+   "about": "an object at level 64"
+  },
+  {
+   "name": "depth-65-object",
+   "utf8": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[{}]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+   "fragments": false,
+   "value": null,
+   "about": "an object at level 65"
+  },
+  {
+   "name": "mixed",
+   "utf8": "{\"a\":[1,{\"b\":null}],\"c\":\"d\",\"e\":-0.0,\"f\":true}",
+   "fragments": false,
+   "value": "O{S61:A[D3ff0000000000000,O{S62:N}],S63:S64,S65:D8000000000000000,S66:T}",
+   "about": "a mixed tree"
+  },
+  {
+   "name": "number 0",
+   "utf8": "[0]",
+   "fragments": false,
+   "value": "A[D0]",
+   "about": "zero"
+  },
+  {
+   "name": "number-top 0",
+   "utf8": "0",
+   "fragments": true,
+   "value": "D0",
+   "about": "zero"
+  },
+  {
+   "name": "number -0",
+   "utf8": "[-0]",
+   "fragments": false,
+   "value": "A[D0]",
+   "about": "an integer -0 is +0"
+  },
+  {
+   "name": "number-top -0",
+   "utf8": "-0",
+   "fragments": true,
+   "value": "D0",
+   "about": "an integer -0 is +0"
+  },
+  {
+   "name": "number -0.0",
+   "utf8": "[-0.0]",
+   "fragments": false,
+   "value": "A[D8000000000000000]",
+   "about": "a double -0.0 keeps its sign"
+  },
+  {
+   "name": "number-top -0.0",
+   "utf8": "-0.0",
+   "fragments": true,
+   "value": "D8000000000000000",
+   "about": "a double -0.0 keeps its sign"
+  },
+  {
+   "name": "number 0e0",
+   "utf8": "[0e0]",
+   "fragments": false,
+   "value": "A[D0]",
+   "about": "zero with an exponent"
+  },
+  {
+   "name": "number-top 0e0",
+   "utf8": "0e0",
+   "fragments": true,
+   "value": "D0",
+   "about": "zero with an exponent"
+  },
+  {
+   "name": "number -0e0",
+   "utf8": "[-0e0]",
+   "fragments": false,
+   "value": "A[D8000000000000000]",
+   "about": "negative zero with an exponent"
+  },
+  {
+   "name": "number-top -0e0",
+   "utf8": "-0e0",
+   "fragments": true,
+   "value": "D8000000000000000",
+   "about": "negative zero with an exponent"
+  },
+  {
+   "name": "number 1",
+   "utf8": "[1]",
+   "fragments": false,
+   "value": "A[D3ff0000000000000]",
+   "about": "integer"
+  },
+  {
+   "name": "number-top 1",
+   "utf8": "1",
+   "fragments": true,
+   "value": "D3ff0000000000000",
+   "about": "integer"
+  },
+  {
+   "name": "number -1",
+   "utf8": "[-1]",
+   "fragments": false,
+   "value": "A[Dbff0000000000000]",
+   "about": "negative integer"
+  },
+  {
+   "name": "number-top -1",
+   "utf8": "-1",
+   "fragments": true,
+   "value": "Dbff0000000000000",
+   "about": "negative integer"
+  },
+  {
+   "name": "number 1.5",
+   "utf8": "[1.5]",
+   "fragments": false,
+   "value": "A[D3ff8000000000000]",
+   "about": "double"
+  },
+  {
+   "name": "number-top 1.5",
+   "utf8": "1.5",
+   "fragments": true,
+   "value": "D3ff8000000000000",
+   "about": "double"
+  },
+  {
+   "name": "number 1E2",
+   "utf8": "[1E2]",
+   "fragments": false,
+   "value": "A[D4059000000000000]",
+   "about": "capital E"
+  },
+  {
+   "name": "number-top 1E2",
+   "utf8": "1E2",
+   "fragments": true,
+   "value": "D4059000000000000",
+   "about": "capital E"
+  },
+  {
+   "name": "number 1e+2",
+   "utf8": "[1e+2]",
+   "fragments": false,
+   "value": "A[D4059000000000000]",
+   "about": "plus sign"
+  },
+  {
+   "name": "number-top 1e+2",
+   "utf8": "1e+2",
+   "fragments": true,
+   "value": "D4059000000000000",
+   "about": "plus sign"
+  },
+  {
+   "name": "number 1e-2",
+   "utf8": "[1e-2]",
+   "fragments": false,
+   "value": "A[D3f847ae147ae147b]",
+   "about": "minus sign"
+  },
+  {
+   "name": "number-top 1e-2",
+   "utf8": "1e-2",
+   "fragments": true,
+   "value": "D3f847ae147ae147b",
+   "about": "minus sign"
+  },
+  {
+   "name": "number 0.1",
+   "utf8": "[0.1]",
+   "fragments": false,
+   "value": "A[D3fb999999999999a]",
+   "about": "not exact in binary"
+  },
+  {
+   "name": "number-top 0.1",
+   "utf8": "0.1",
+   "fragments": true,
+   "value": "D3fb999999999999a",
+   "about": "not exact in binary"
+  },
+  {
+   "name": "number 0.30000000000000004",
+   "utf8": "[0.30000000000000004]",
+   "fragments": false,
+   "value": "A[D3fd3333333333334]",
+   "about": "17 digits after 0. stay a double"
+  },
+  {
+   "name": "number-top 0.30000000000000004",
+   "utf8": "0.30000000000000004",
+   "fragments": true,
+   "value": "D3fd3333333333334",
+   "about": "17 digits after 0. stay a double"
+  },
+  {
+   "name": "number 9007199254740991",
+   "utf8": "[9007199254740991]",
+   "fragments": false,
+   "value": "A[D433fffffffffffff]",
+   "about": "2^53 - 1"
+  },
+  {
+   "name": "number-top 9007199254740991",
+   "utf8": "9007199254740991",
+   "fragments": true,
+   "value": "D433fffffffffffff",
+   "about": "2^53 - 1"
+  },
+  {
+   "name": "number 9007199254740992",
+   "utf8": "[9007199254740992]",
+   "fragments": false,
+   "value": "A[D4340000000000000]",
+   "about": "2^53 as an integer is exact"
+  },
+  {
+   "name": "number-top 9007199254740992",
+   "utf8": "9007199254740992",
+   "fragments": true,
+   "value": "D4340000000000000",
+   "about": "2^53 as an integer is exact"
+  },
+  {
+   "name": "number 9007199254740993",
+   "utf8": "[9007199254740993]",
+   "fragments": false,
+   "value": "A[D4340000000000001]",
+   "about": "2^53 + 1 rounds to 2^53, then one step up"
+  },
+  {
+   "name": "number-top 9007199254740993",
+   "utf8": "9007199254740993",
+   "fragments": true,
+   "value": "D4340000000000001",
+   "about": "2^53 + 1 rounds to 2^53, then one step up"
+  },
+  {
+   "name": "number 9007199254740995",
+   "utf8": "[9007199254740995]",
+   "fragments": false,
+   "value": "A[D4340000000000002]",
+   "about": "rounds up to 2^53 + 4"
+  },
+  {
+   "name": "number-top 9007199254740995",
+   "utf8": "9007199254740995",
+   "fragments": true,
+   "value": "D4340000000000002",
+   "about": "rounds up to 2^53 + 4"
+  },
+  {
+   "name": "number -9007199254740993",
+   "utf8": "[-9007199254740993]",
+   "fragments": false,
+   "value": "A[Dc340000000000001]",
+   "about": "negative"
+  },
+  {
+   "name": "number-top -9007199254740993",
+   "utf8": "-9007199254740993",
+   "fragments": true,
+   "value": "Dc340000000000001",
+   "about": "negative"
+  },
+  {
+   "name": "number 9007199254740992.0",
+   "utf8": "[9007199254740992.0]",
+   "fragments": false,
+   "value": "A[D4340000000000001]",
+   "about": "2^53 as a double moves one step up"
+  },
+  {
+   "name": "number-top 9007199254740992.0",
+   "utf8": "9007199254740992.0",
+   "fragments": true,
+   "value": "D4340000000000001",
+   "about": "2^53 as a double moves one step up"
+  },
+  {
+   "name": "number 9007199254740993.0",
+   "utf8": "[9007199254740993.0]",
+   "fragments": false,
+   "value": "A[D4340000000000001]",
+   "about": "rounds to 2^53, then one step up"
+  },
+  {
+   "name": "number-top 9007199254740993.0",
+   "utf8": "9007199254740993.0",
+   "fragments": true,
+   "value": "D4340000000000001",
+   "about": "rounds to 2^53, then one step up"
+  },
+  {
+   "name": "number -9007199254740992.0",
+   "utf8": "[-9007199254740992.0]",
+   "fragments": false,
+   "value": "A[Dc340000000000001]",
+   "about": "one step down"
+  },
+  {
+   "name": "number-top -9007199254740992.0",
+   "utf8": "-9007199254740992.0",
+   "fragments": true,
+   "value": "Dc340000000000001",
+   "about": "one step down"
+  },
+  {
+   "name": "number 9.007199254740992e15",
+   "utf8": "[9.007199254740992e15]",
+   "fragments": false,
+   "value": "A[D4340000000000001]",
+   "about": "2^53 with an exponent"
+  },
+  {
+   "name": "number-top 9.007199254740992e15",
+   "utf8": "9.007199254740992e15",
+   "fragments": true,
+   "value": "D4340000000000001",
+   "about": "2^53 with an exponent"
+  },
+  {
+   "name": "number 4503599627370497.5",
+   "utf8": "[4503599627370497.5]",
+   "fragments": false,
+   "value": "A[D4330000000000002]",
+   "about": "a tie below 2^53"
+  },
+  {
+   "name": "number-top 4503599627370497.5",
+   "utf8": "4503599627370497.5",
+   "fragments": true,
+   "value": "D4330000000000002",
+   "about": "a tie below 2^53"
+  },
+  {
+   "name": "number 9223372036854775807",
+   "utf8": "[9223372036854775807]",
+   "fragments": false,
+   "value": "A[D43e0000000000000]",
+   "about": "Int64.max"
+  },
+  {
+   "name": "number-top 9223372036854775807",
+   "utf8": "9223372036854775807",
+   "fragments": true,
+   "value": "D43e0000000000000",
+   "about": "Int64.max"
+  },
+  {
+   "name": "number 9223372036854775808",
+   "utf8": "[9223372036854775808]",
+   "fragments": false,
+   "value": "A[D43e0000000000000]",
+   "about": "UInt64"
+  },
+  {
+   "name": "number-top 9223372036854775808",
+   "utf8": "9223372036854775808",
+   "fragments": true,
+   "value": "D43e0000000000000",
+   "about": "UInt64"
+  },
+  {
+   "name": "number 9223372036854775809",
+   "utf8": "[9223372036854775809]",
+   "fragments": false,
+   "value": "A[D43e0000000000001]",
+   "about": "UInt64, one step up"
+  },
+  {
+   "name": "number-top 9223372036854775809",
+   "utf8": "9223372036854775809",
+   "fragments": true,
+   "value": "D43e0000000000001",
+   "about": "UInt64, one step up"
+  },
+  {
+   "name": "number -9223372036854775808",
+   "utf8": "[-9223372036854775808]",
+   "fragments": false,
+   "value": "A[Dc3e0000000000000]",
+   "about": "Int64.min"
+  },
+  {
+   "name": "number-top -9223372036854775808",
+   "utf8": "-9223372036854775808",
+   "fragments": true,
+   "value": "Dc3e0000000000000",
+   "about": "Int64.min"
+  },
+  {
+   "name": "number -9223372036854775809",
+   "utf8": "[-9223372036854775809]",
+   "fragments": false,
+   "value": "A[Dc3e0000000000000]",
+   "about": "below Int64.min: Decimal"
+  },
+  {
+   "name": "number-top -9223372036854775809",
+   "utf8": "-9223372036854775809",
+   "fragments": true,
+   "value": "Dc3e0000000000000",
+   "about": "below Int64.min: Decimal"
+  },
+  {
+   "name": "number 18446744073709551615",
+   "utf8": "[18446744073709551615]",
+   "fragments": false,
+   "value": "A[D43f0000000000000]",
+   "about": "UInt64.max"
+  },
+  {
+   "name": "number-top 18446744073709551615",
+   "utf8": "18446744073709551615",
+   "fragments": true,
+   "value": "D43f0000000000000",
+   "about": "UInt64.max"
+  },
+  {
+   "name": "number 18446744073709551616",
+   "utf8": "[18446744073709551616]",
+   "fragments": false,
+   "value": "A[D43f0000000000000]",
+   "about": "2^64: Decimal"
+  },
+  {
+   "name": "number-top 18446744073709551616",
+   "utf8": "18446744073709551616",
+   "fragments": true,
+   "value": "D43f0000000000000",
+   "about": "2^64: Decimal"
+  },
+  {
+   "name": "number 123456789012345678901234567890",
+   "utf8": "[123456789012345678901234567890]",
+   "fragments": false,
+   "value": "A[D45f8ee90ff6c373e]",
+   "about": "a long integer: Decimal"
+  },
+  {
+   "name": "number-top 123456789012345678901234567890",
+   "utf8": "123456789012345678901234567890",
+   "fragments": true,
+   "value": "D45f8ee90ff6c373e",
+   "about": "a long integer: Decimal"
+  },
+  {
+   "name": "number 1.2345678901234567",
+   "utf8": "[1.2345678901234567]",
+   "fragments": false,
+   "value": "A[D3ff3c0ca428c59fb]",
+   "about": "17 digits: double"
+  },
+  {
+   "name": "number-top 1.2345678901234567",
+   "utf8": "1.2345678901234567",
+   "fragments": true,
+   "value": "D3ff3c0ca428c59fb",
+   "about": "17 digits: double"
+  },
+  {
+   "name": "number 1.23456789012345678",
+   "utf8": "[1.23456789012345678]",
+   "fragments": false,
+   "value": "A[D3ff3c0ca428c59fa]",
+   "about": "18 digits: Decimal"
+  },
+  {
+   "name": "number-top 1.23456789012345678",
+   "utf8": "1.23456789012345678",
+   "fragments": true,
+   "value": "D3ff3c0ca428c59fa",
+   "about": "18 digits: Decimal"
+  },
+  {
+   "name": "number 0.12345678901234567",
+   "utf8": "[0.12345678901234567]",
+   "fragments": false,
+   "value": "A[D3fbf9add3746f65e]",
+   "about": "17 digits after 0.: double"
+  },
+  {
+   "name": "number-top 0.12345678901234567",
+   "utf8": "0.12345678901234567",
+   "fragments": true,
+   "value": "D3fbf9add3746f65e",
+   "about": "17 digits after 0.: double"
+  },
+  {
+   "name": "number 0.123456789012345678",
+   "utf8": "[0.123456789012345678]",
+   "fragments": false,
+   "value": "A[D3fbf9add3746f65d]",
+   "about": "18 digits after 0.: Decimal"
+  },
+  {
+   "name": "number-top 0.123456789012345678",
+   "utf8": "0.123456789012345678",
+   "fragments": true,
+   "value": "D3fbf9add3746f65d",
+   "about": "18 digits after 0.: Decimal"
+  },
+  {
+   "name": "number 0.000000000000000001",
+   "utf8": "[0.000000000000000001]",
+   "fragments": false,
+   "value": "A[D3c32725dd1d243ac]",
+   "about": "18 digits after 0., most of them zeros: Decimal"
+  },
+  {
+   "name": "number-top 0.000000000000000001",
+   "utf8": "0.000000000000000001",
+   "fragments": true,
+   "value": "D3c32725dd1d243ac",
+   "about": "18 digits after 0., most of them zeros: Decimal"
+  },
+  {
+   "name": "number 1.0000000000000000",
+   "utf8": "[1.0000000000000000]",
+   "fragments": false,
+   "value": "A[D3ff0000000000000]",
+   "about": "17 digits with zeros: double"
+  },
+  {
+   "name": "number-top 1.0000000000000000",
+   "utf8": "1.0000000000000000",
+   "fragments": true,
+   "value": "D3ff0000000000000",
+   "about": "17 digits with zeros: double"
+  },
+  {
+   "name": "number 1.00000000000000000",
+   "utf8": "[1.00000000000000000]",
+   "fragments": false,
+   "value": "A[D3ff0000000000000]",
+   "about": "18 digits with zeros: Decimal"
+  },
+  {
+   "name": "number-top 1.00000000000000000",
+   "utf8": "1.00000000000000000",
+   "fragments": true,
+   "value": "D3ff0000000000000",
+   "about": "18 digits with zeros: Decimal"
+  },
+  {
+   "name": "number -0.000000000000000000",
+   "utf8": "[-0.000000000000000000]",
+   "fragments": false,
+   "value": "A[D0]",
+   "about": "a negative Decimal zero is +0"
+  },
+  {
+   "name": "number-top -0.000000000000000000",
+   "utf8": "-0.000000000000000000",
+   "fragments": true,
+   "value": "D0",
+   "about": "a negative Decimal zero is +0"
+  },
+  {
+   "name": "number 1.000000000000000111...0908203125 (55 characters)",
+   "utf8": "[1.00000000000000011102230246251565404236316680908203125]",
+   "fragments": false,
+   "value": "A[D3ff0000000000002]",
+   "about": "Decimal doubleValue is not correctly rounded"
+  },
+  {
+   "name": "number-top 1.000000000000000111...0908203125 (55 characters)",
+   "utf8": "1.00000000000000011102230246251565404236316680908203125",
+   "fragments": true,
+   "value": "D3ff0000000000002",
+   "about": "Decimal doubleValue is not correctly rounded"
+  },
+  {
+   "name": "number 0.100000000000000005...4541015625 (57 characters)",
+   "utf8": "[0.1000000000000000055511151231257827021181583404541015625]",
+   "fragments": false,
+   "value": "A[D3fb999999999999a]",
+   "about": "the exact value of 0.1"
+  },
+  {
+   "name": "number-top 0.100000000000000005...4541015625 (57 characters)",
+   "utf8": "0.1000000000000000055511151231257827021181583404541015625",
+   "fragments": true,
+   "value": "D3fb999999999999a",
+   "about": "the exact value of 0.1"
+  },
+  {
+   "name": "number 9007199254740993.00000000000000000001",
+   "utf8": "[9007199254740993.00000000000000000001]",
+   "fragments": false,
+   "value": "A[D4340000000000002]",
+   "about": "Decimal near 2^53"
+  },
+  {
+   "name": "number-top 9007199254740993.00000000000000000001",
+   "utf8": "9007199254740993.00000000000000000001",
+   "fragments": true,
+   "value": "D4340000000000002",
+   "about": "Decimal near 2^53"
+  },
+  {
+   "name": "number 999999999999999999999999999999999999999",
+   "utf8": "[999999999999999999999999999999999999999]",
+   "fragments": false,
+   "value": "A[D48078287f49c4a1d]",
+   "about": "39 nines: the last digit is truncated, not rounded"
+  },
+  {
+   "name": "number-top 999999999999999999999999999999999999999",
+   "utf8": "999999999999999999999999999999999999999",
+   "fragments": true,
+   "value": "D48078287f49c4a1d",
+   "about": "39 nines: the last digit is truncated, not rounded"
+  },
+  {
+   "name": "number 340282366920938463463374607431768211455",
+   "utf8": "[340282366920938463463374607431768211455]",
+   "fragments": false,
+   "value": "A[D47f0000000000000]",
+   "about": "2^128 - 1 fits the Decimal significand"
+  },
+  {
+   "name": "number-top 340282366920938463463374607431768211455",
+   "utf8": "340282366920938463463374607431768211455",
+   "fragments": true,
+   "value": "D47f0000000000000",
+   "about": "2^128 - 1 fits the Decimal significand"
+  },
+  {
+   "name": "number 340282366920938463463374607431768211456",
+   "utf8": "[340282366920938463463374607431768211456]",
+   "fragments": false,
+   "value": "A[D47f0000000000000]",
+   "about": "2^128 does not: the last digit is dropped"
+  },
+  {
+   "name": "number-top 340282366920938463463374607431768211456",
+   "utf8": "340282366920938463463374607431768211456",
+   "fragments": true,
+   "value": "D47f0000000000000",
+   "about": "2^128 does not: the last digit is dropped"
+  },
+  {
+   "name": "number 10000000000000000000...0000000000 (161 characters)",
+   "utf8": "[10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]",
+   "fragments": false,
+   "value": "A[D6126c2d4256ffcc6]",
+   "about": "compact and regrow at exponent 127"
+  },
+  {
+   "name": "number-top 10000000000000000000...0000000000 (161 characters)",
+   "utf8": "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "fragments": true,
+   "value": "D6126c2d4256ffcc6",
+   "about": "compact and regrow at exponent 127"
+  },
+  {
+   "name": "number 30000000000000000000...0000000000 (166 characters)",
+   "utf8": "[3000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]",
+   "fragments": false,
+   "value": "A[D624a0c46b83800cc]",
+   "about": "the largest power that fits"
+  },
+  {
+   "name": "number-top 30000000000000000000...0000000000 (166 characters)",
+   "utf8": "3000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "fragments": true,
+   "value": "D624a0c46b83800cc",
+   "about": "the largest power that fits"
+  },
+  {
+   "name": "number 40000000000000000000...0000000000 (166 characters)",
+   "utf8": "[4000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]",
+   "fragments": false,
+   "value": null,
+   "about": "Decimal overflow"
+  },
+  {
+   "name": "number-top 40000000000000000000...0000000000 (166 characters)",
+   "utf8": "4000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "fragments": true,
+   "value": null,
+   "about": "Decimal overflow"
+  },
+  {
+   "name": "number 10000000000000000000...0000000000 (167 characters)",
+   "utf8": "[10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]",
+   "fragments": false,
+   "value": null,
+   "about": "Decimal overflow"
+  },
+  {
+   "name": "number-top 10000000000000000000...0000000000 (167 characters)",
+   "utf8": "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "fragments": true,
+   "value": null,
+   "about": "Decimal overflow"
+  },
+  {
+   "name": "number 10000000000000000000...00000e-100 (206 characters)",
+   "utf8": "[100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e-100]",
+   "fragments": false,
+   "value": null,
+   "about": "the exponent overflows before e-100 applies"
+  },
+  {
+   "name": "number-top 10000000000000000000...00000e-100 (206 characters)",
+   "utf8": "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e-100",
+   "fragments": true,
+   "value": null,
+   "about": "the exponent overflows before e-100 applies"
+  },
+  {
+   "name": "number 0.000000000000000000...0000000001 (130 characters)",
+   "utf8": "[0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001]",
+   "fragments": false,
+   "value": "A[D255bba08cf8c97a3]",
+   "about": "Decimal 1e-128"
+  },
+  {
+   "name": "number-top 0.000000000000000000...0000000001 (130 characters)",
+   "utf8": "0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+   "fragments": true,
+   "value": "D255bba08cf8c97a3",
+   "about": "Decimal 1e-128"
+  },
+  {
+   "name": "number 0.000000000000000000...0000000001 (131 characters)",
+   "utf8": "[0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001]",
+   "fragments": false,
+   "value": null,
+   "about": "Decimal underflow"
+  },
+  {
+   "name": "number-top 0.000000000000000000...0000000001 (131 characters)",
+   "utf8": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+   "fragments": true,
+   "value": null,
+   "about": "Decimal underflow"
+  },
+  {
+   "name": "number 0.000000000000000000...0123456789 (130 characters)",
+   "utf8": "[0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000123456789012345678901234567890123456789]",
+   "fragments": false,
+   "value": "A[D2d441e6e810eec7a]",
+   "about": "exponent -128 exactly"
+  },
+  {
+   "name": "number-top 0.000000000000000000...0123456789 (130 characters)",
+   "utf8": "0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000123456789012345678901234567890123456789",
+   "fragments": true,
+   "value": "D2d441e6e810eec7a",
+   "about": "exponent -128 exactly"
+  },
+  {
+   "name": "number 0.000000000000000000...0123456789 (131 characters)",
+   "utf8": "[0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000123456789012345678901234567890123456789]",
+   "fragments": false,
+   "value": null,
+   "about": "one fraction digit too many"
+  },
+  {
+   "name": "number-top 0.000000000000000000...0123456789 (131 characters)",
+   "utf8": "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000123456789012345678901234567890123456789",
+   "fragments": true,
+   "value": null,
+   "about": "one fraction digit too many"
+  },
+  {
+   "name": "number 123456789012345678e-128",
+   "utf8": "[123456789012345678e-128]",
+   "fragments": false,
+   "value": "A[D28e7c08e73f85c9e]",
+   "about": "Decimal with exponent -128"
+  },
+  {
+   "name": "number-top 123456789012345678e-128",
+   "utf8": "123456789012345678e-128",
+   "fragments": true,
+   "value": "D28e7c08e73f85c9e",
+   "about": "Decimal with exponent -128"
+  },
+  {
+   "name": "number 123456789012345678e-129",
+   "utf8": "[123456789012345678e-129]",
+   "fragments": false,
+   "value": null,
+   "about": "below -128"
+  },
+  {
+   "name": "number-top 123456789012345678e-129",
+   "utf8": "123456789012345678e-129",
+   "fragments": true,
+   "value": null,
+   "about": "below -128"
+  },
+  {
+   "name": "number 123456789012345678e127",
+   "utf8": "[123456789012345678e127]",
+   "fragments": false,
+   "value": "A[D5dd94f6ed391f6a6]",
+   "about": "Decimal with exponent 127"
+  },
+  {
+   "name": "number-top 123456789012345678e127",
+   "utf8": "123456789012345678e127",
+   "fragments": true,
+   "value": "D5dd94f6ed391f6a6",
+   "about": "Decimal with exponent 127"
+  },
+  {
+   "name": "number 123456789012345678e128",
+   "utf8": "[123456789012345678e128]",
+   "fragments": false,
+   "value": null,
+   "about": "above 127"
+  },
+  {
+   "name": "number-top 123456789012345678e128",
+   "utf8": "123456789012345678e128",
+   "fragments": true,
+   "value": null,
+   "about": "above 127"
+  },
+  {
+   "name": "number 0.000000000000000000e127",
+   "utf8": "[0.000000000000000000e127]",
+   "fragments": false,
+   "value": "A[D0]",
+   "about": "Decimal zero"
+  },
+  {
+   "name": "number-top 0.000000000000000000e127",
+   "utf8": "0.000000000000000000e127",
+   "fragments": true,
+   "value": "D0",
+   "about": "Decimal zero"
+  },
+  {
+   "name": "number 0.000000000000000000e146",
+   "utf8": "[0.000000000000000000e146]",
+   "fragments": false,
+   "value": null,
+   "about": "Decimal zero, exponent too big"
+  },
+  {
+   "name": "number-top 0.000000000000000000e146",
+   "utf8": "0.000000000000000000e146",
+   "fragments": true,
+   "value": null,
+   "about": "Decimal zero, exponent too big"
+  },
+  {
+   "name": "number 1e308",
+   "utf8": "[1e308]",
+   "fragments": false,
+   "value": "A[D7fe1ccf385ebc8a0]",
+   "about": "large double"
+  },
+  {
+   "name": "number-top 1e308",
+   "utf8": "1e308",
+   "fragments": true,
+   "value": "D7fe1ccf385ebc8a0",
+   "about": "large double"
+  },
+  {
+   "name": "number 1.7976931348623157e308",
+   "utf8": "[1.7976931348623157e308]",
+   "fragments": false,
+   "value": "A[D7fefffffffffffff]",
+   "about": "the largest double"
+  },
+  {
+   "name": "number-top 1.7976931348623157e308",
+   "utf8": "1.7976931348623157e308",
+   "fragments": true,
+   "value": "D7fefffffffffffff",
+   "about": "the largest double"
+  },
+  {
+   "name": "number 1.7976931348623159e308",
+   "utf8": "[1.7976931348623159e308]",
+   "fragments": false,
+   "value": null,
+   "about": "+inf: refused"
+  },
+  {
+   "name": "number-top 1.7976931348623159e308",
+   "utf8": "1.7976931348623159e308",
+   "fragments": true,
+   "value": null,
+   "about": "+inf: refused"
+  },
+  {
+   "name": "number 1e309",
+   "utf8": "[1e309]",
+   "fragments": false,
+   "value": null,
+   "about": "+inf: refused"
+  },
+  {
+   "name": "number-top 1e309",
+   "utf8": "1e309",
+   "fragments": true,
+   "value": null,
+   "about": "+inf: refused"
+  },
+  {
+   "name": "number -1e309",
+   "utf8": "[-1e309]",
+   "fragments": false,
+   "value": null,
+   "about": "-inf: parsed, then refused by MGJSON(any:)"
+  },
+  {
+   "name": "number-top -1e309",
+   "utf8": "-1e309",
+   "fragments": true,
+   "value": null,
+   "about": "-inf: parsed, then refused by MGJSON(any:)"
+  },
+  {
+   "name": "number 1e-400",
+   "utf8": "[1e-400]",
+   "fragments": false,
+   "value": "A[D0]",
+   "about": "underflows to 0"
+  },
+  {
+   "name": "number-top 1e-400",
+   "utf8": "1e-400",
+   "fragments": true,
+   "value": "D0",
+   "about": "underflows to 0"
+  },
+  {
+   "name": "number -1e-400",
+   "utf8": "[-1e-400]",
+   "fragments": false,
+   "value": "A[D8000000000000000]",
+   "about": "underflows to -0"
+  },
+  {
+   "name": "number-top -1e-400",
+   "utf8": "-1e-400",
+   "fragments": true,
+   "value": "D8000000000000000",
+   "about": "underflows to -0"
+  },
+  {
+   "name": "number 5e-324",
+   "utf8": "[5e-324]",
+   "fragments": false,
+   "value": "A[D1]",
+   "about": "the smallest subnormal"
+  },
+  {
+   "name": "number-top 5e-324",
+   "utf8": "5e-324",
+   "fragments": true,
+   "value": "D1",
+   "about": "the smallest subnormal"
+  },
+  {
+   "name": "number 2.4703282292062327e-324",
+   "utf8": "[2.4703282292062327e-324]",
+   "fragments": false,
+   "value": "A[D0]",
+   "about": "rounds to 0"
+  },
+  {
+   "name": "number-top 2.4703282292062327e-324",
+   "utf8": "2.4703282292062327e-324",
+   "fragments": true,
+   "value": "D0",
+   "about": "rounds to 0"
+  },
+  {
+   "name": "number 2.4703282292062328e-324",
+   "utf8": "[2.4703282292062328e-324]",
+   "fragments": false,
+   "value": "A[D1]",
+   "about": "rounds to the smallest subnormal"
+  },
+  {
+   "name": "number-top 2.4703282292062328e-324",
+   "utf8": "2.4703282292062328e-324",
+   "fragments": true,
+   "value": "D1",
+   "about": "rounds to the smallest subnormal"
+  },
+  {
+   "name": "number 1e0001",
+   "utf8": "[1e0001]",
+   "fragments": false,
+   "value": "A[D4024000000000000]",
+   "about": "four exponent characters"
+  },
+  {
+   "name": "number-top 1e0001",
+   "utf8": "1e0001",
+   "fragments": true,
+   "value": "D4024000000000000",
+   "about": "four exponent characters"
+  },
+  {
+   "name": "number 1e+001",
+   "utf8": "[1e+001]",
+   "fragments": false,
+   "value": "A[D4024000000000000]",
+   "about": "four exponent characters"
+  },
+  {
+   "name": "number-top 1e+001",
+   "utf8": "1e+001",
+   "fragments": true,
+   "value": "D4024000000000000",
+   "about": "four exponent characters"
+  },
+  {
+   "name": "number 1e+0001",
+   "utf8": "[1e+0001]",
+   "fragments": false,
+   "value": null,
+   "about": "five: refused"
+  },
+  {
+   "name": "number-top 1e+0001",
+   "utf8": "1e+0001",
+   "fragments": true,
+   "value": null,
+   "about": "five: refused"
+  },
+  {
+   "name": "number 1e-1000",
+   "utf8": "[1e-1000]",
+   "fragments": false,
+   "value": null,
+   "about": "five: refused"
+  },
+  {
+   "name": "number-top 1e-1000",
+   "utf8": "1e-1000",
+   "fragments": true,
+   "value": null,
+   "about": "five: refused"
+  },
+  {
+   "name": "number 1e1000",
+   "utf8": "[1e1000]",
+   "fragments": false,
+   "value": null,
+   "about": "four, +inf: refused"
+  },
+  {
+   "name": "number-top 1e1000",
+   "utf8": "1e1000",
+   "fragments": true,
+   "value": null,
+   "about": "four, +inf: refused"
+  },
+  {
+   "name": "number -1e1000",
+   "utf8": "[-1e1000]",
+   "fragments": false,
+   "value": null,
+   "about": "four, -inf"
+  },
+  {
+   "name": "number-top -1e1000",
+   "utf8": "-1e1000",
+   "fragments": true,
+   "value": null,
+   "about": "four, -inf"
+  },
+  {
+   "name": "number 1e-999",
+   "utf8": "[1e-999]",
+   "fragments": false,
+   "value": "A[D0]",
+   "about": "four: 0"
+  },
+  {
+   "name": "number-top 1e-999",
+   "utf8": "1e-999",
+   "fragments": true,
+   "value": "D0",
+   "about": "four: 0"
+  },
+  {
+   "name": "number 0e1000",
+   "utf8": "[0e1000]",
+   "fragments": false,
+   "value": "A[D0]",
+   "about": "zero with a four-character exponent"
+  },
+  {
+   "name": "number-top 0e1000",
+   "utf8": "0e1000",
+   "fragments": true,
+   "value": "D0",
+   "about": "zero with a four-character exponent"
+  },
+  {
+   "name": "number 0e+1000",
+   "utf8": "[0e+1000]",
+   "fragments": false,
+   "value": null,
+   "about": "five: refused"
+  },
+  {
+   "name": "number-top 0e+1000",
+   "utf8": "0e+1000",
+   "fragments": true,
+   "value": null,
+   "about": "five: refused"
+  },
+  {
+   "name": "number 123456789012345678e+0001",
+   "utf8": "[123456789012345678e+0001]",
+   "fragments": false,
+   "value": null,
+   "about": "five characters on the Decimal path: refused"
+  },
+  {
+   "name": "number-top 123456789012345678e+0001",
+   "utf8": "123456789012345678e+0001",
+   "fragments": true,
+   "value": null,
+   "about": "five characters on the Decimal path: refused"
+  },
+  {
+   "name": "number 01",
+   "utf8": "[01]",
+   "fragments": false,
+   "value": null,
+   "about": "leading zero"
+  },
+  {
+   "name": "number-top 01",
+   "utf8": "01",
+   "fragments": true,
+   "value": null,
+   "about": "leading zero"
+  },
+  {
+   "name": "number -01",
+   "utf8": "[-01]",
+   "fragments": false,
+   "value": null,
+   "about": "leading zero after minus"
+  },
+  {
+   "name": "number-top -01",
+   "utf8": "-01",
+   "fragments": true,
+   "value": null,
+   "about": "leading zero after minus"
+  },
+  {
+   "name": "number 00",
+   "utf8": "[00]",
+   "fragments": false,
+   "value": null,
+   "about": "two zeros"
+  },
+  {
+   "name": "number-top 00",
+   "utf8": "00",
+   "fragments": true,
+   "value": null,
+   "about": "two zeros"
+  },
+  {
+   "name": "number 1.",
+   "utf8": "[1.]",
+   "fragments": false,
+   "value": null,
+   "about": "no fraction digits"
+  },
+  {
+   "name": "number-top 1.",
+   "utf8": "1.",
+   "fragments": true,
+   "value": null,
+   "about": "no fraction digits"
+  },
+  {
+   "name": "number .5",
+   "utf8": "[.5]",
+   "fragments": false,
+   "value": null,
+   "about": "no integer digits"
+  },
+  {
+   "name": "number-top .5",
+   "utf8": ".5",
+   "fragments": true,
+   "value": null,
+   "about": "no integer digits"
+  },
+  {
+   "name": "number +1",
+   "utf8": "[+1]",
+   "fragments": false,
+   "value": null,
+   "about": "plus sign"
+  },
+  {
+   "name": "number-top +1",
+   "utf8": "+1",
+   "fragments": true,
+   "value": null,
+   "about": "plus sign"
+  },
+  {
+   "name": "number -",
+   "utf8": "[-]",
+   "fragments": false,
+   "value": null,
+   "about": "minus only"
+  },
+  {
+   "name": "number-top -",
+   "utf8": "-",
+   "fragments": true,
+   "value": null,
+   "about": "minus only"
+  },
+  {
+   "name": "number 1e",
+   "utf8": "[1e]",
+   "fragments": false,
+   "value": null,
+   "about": "no exponent digits"
+  },
+  {
+   "name": "number-top 1e",
+   "utf8": "1e",
+   "fragments": true,
+   "value": null,
+   "about": "no exponent digits"
+  },
+  {
+   "name": "number 1e+",
+   "utf8": "[1e+]",
+   "fragments": false,
+   "value": null,
+   "about": "no exponent digits"
+  },
+  {
+   "name": "number-top 1e+",
+   "utf8": "1e+",
+   "fragments": true,
+   "value": null,
+   "about": "no exponent digits"
+  },
+  {
+   "name": "number 0x10",
+   "utf8": "[0x10]",
+   "fragments": false,
+   "value": null,
+   "about": "hex"
+  },
+  {
+   "name": "number-top 0x10",
+   "utf8": "0x10",
+   "fragments": true,
+   "value": null,
+   "about": "hex"
+  },
+  {
+   "name": "number 1.e5",
+   "utf8": "[1.e5]",
+   "fragments": false,
+   "value": null,
+   "about": "no fraction digits"
+  },
+  {
+   "name": "number-top 1.e5",
+   "utf8": "1.e5",
+   "fragments": true,
+   "value": null,
+   "about": "no fraction digits"
+  },
+  {
+   "name": "number -.5",
+   "utf8": "[-.5]",
+   "fragments": false,
+   "value": null,
+   "about": "no integer digits"
+  },
+  {
+   "name": "number-top -.5",
+   "utf8": "-.5",
+   "fragments": true,
+   "value": null,
+   "about": "no integer digits"
+  },
+  {
+   "name": "number Infinity",
+   "utf8": "[Infinity]",
+   "fragments": false,
+   "value": null,
+   "about": "not JSON"
+  },
+  {
+   "name": "number-top Infinity",
+   "utf8": "Infinity",
+   "fragments": true,
+   "value": null,
+   "about": "not JSON"
+  },
+  {
+   "name": "number NaN",
+   "utf8": "[NaN]",
+   "fragments": false,
+   "value": null,
+   "about": "not JSON"
+  },
+  {
+   "name": "number-top NaN",
+   "utf8": "NaN",
+   "fragments": true,
+   "value": null,
+   "about": "not JSON"
+  },
+  {
+   "name": "number 1_000",
+   "utf8": "[1_000]",
+   "fragments": false,
+   "value": null,
+   "about": "not JSON"
+  },
+  {
+   "name": "number-top 1_000",
+   "utf8": "1_000",
+   "fragments": true,
+   "value": null,
+   "about": "not JSON"
+  }
+ ],
+ "scenes": [
+  {
+   "name": "plain",
+   "utf8": "{\"v\":1,\"title\":\"Ab\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+   "reason": null,
+   "about": "baseline"
+  },
+  {
+   "name": "trailing-comma",
+   "utf8": "{\"v\":1,\"title\":\"Ab\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}],}",
+   "reason": "json",
+   "about": "JSONSerialization (and so the decoder) allows one trailing comma; Python's json module does not",
+   "expectedDifference": {
+    "swiftReason": null,
+    "why": "JSONSerialization (and so the decoder) allows one trailing comma; Python's json module does not"
+   }
+  },
+  {
+   "name": "title-leading-feff",
+   "utf8": "{\"v\":1,\"title\":\"﻿Ab\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+   "reason": "title",
+   "about": "Swift drops U+FEFF at the start of a string and accepts the title; Python keeps it and refuses it as Cf",
+   "expectedDifference": {
+    "swiftReason": null,
+    "why": "Swift drops U+FEFF at the start of a string and accepts the title; Python keeps it and refuses it as Cf"
+   }
+  },
+  {
+   "name": "title-leading-feff-escaped",
+   "utf8": "{\"v\":1,\"title\":\"\\ufeffAb\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+   "reason": "title",
+   "about": "the same, written as an escape",
+   "expectedDifference": {
+    "swiftReason": null,
+    "why": "the same, written as an escape"
+   }
+  },
+  {
+   "name": "key-leading-feff",
+   "utf8": "{\"v\":1,\"title\":\"Ab\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}],\"﻿title\":\"Cd\"}",
+   "reason": "scene.unknown.?",
+   "about": "Swift drops U+FEFF from the key, so it repeats title and the first value is kept; the repeated-key scan does not see it, because it compares the keys as written",
+   "expectedDifference": {
+    "swiftReason": null,
+    "why": "Swift drops U+FEFF from the key, so it repeats title and the first value is kept; the repeated-key scan does not see it, because it compares the keys as written"
+   }
+  },
+  {
+   "name": "equivalent-keys-after-feff",
+   "utf8": "{\"v\":1,\"title\":\"Ab\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}],\"﻿é\":1,\"é\":2}",
+   "reason": "scene.unknown.?,?",
+   "about": "the repeated-key scan sees two keys; Swift decodes them as one (kept with either spelling, old path and new) and refuses it as unknown, since a non-ASCII key is never a known scene key; Python keeps two keys",
+   "expectedDifference": {
+    "swiftReason": "scene.unknown.?",
+    "why": "the repeated-key scan sees two keys; Swift decodes them as one (kept with either spelling, old path and new) and refuses it as unknown, since a non-ASCII key is never a known scene key; Python keeps two keys"
+   }
+  },
+  {
+   "name": "exponent-five-characters",
+   "utf8": "{\"v\":1,\"title\":\"Ab\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4e+0000]}]}",
+   "reason": null,
+   "about": "JSONSerialization refuses an exponent written with more than four characters; Python reads it",
+   "expectedDifference": {
+    "swiftReason": "json",
+    "why": "JSONSerialization refuses an exponent written with more than four characters; Python reads it"
+   }
+  },
+  {
+   "name": "exponent-four-characters",
+   "utf8": "{\"v\":1,\"title\":\"Ab\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4e+000]}]}",
+   "reason": null,
+   "about": "four exponent characters are read by both"
+  }
+ ]
+}

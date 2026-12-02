@@ -107,7 +107,7 @@ public struct MGSolidLibrary: Equatable, Sendable {
             return .failure(MGSolidParser.bytesIssue("component.bytes", data.count, limit: MGSolidComponentLimits.bytes))
         }
         if let r = MGJSON.dataRefusal(data, json: "json", depth: "component.nesting") { return .failure(.init(r)) }
-        guard let object = try? JSONSerialization.jsonObject(with: data), let json = MGJSON(any: object) else {
+        guard let json = MGJSON.decode(data) else {
             return .failure(.init("json"))
         }
         return add(json, compile: compile)

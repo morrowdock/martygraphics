@@ -599,8 +599,7 @@ extension MGSolidDocument {
             let frame = MGSolidAnnotations.frame(document: self, view: view, params: params,
                                                  camera: MGSolidAnnotations.defaultCamera(self, params: params), aspect: 16.0 / 10,
                                                  highlight: step.map { steps[$0].highlight } ?? [], caption: step != nil)
-            guard let data = try? enc.encode(frame.placement), let any = try? JSONSerialization.jsonObject(with: data),
-                  let placement = MGJSON(any: any) else { continue }
+            guard let data = try? enc.encode(frame.placement), let placement = MGJSON.decode(data) else { continue }
             out.append(.object(["step": step.map { .number(Double($0 + 1)) } ?? .null, "placement": placement]))
         }
         return .array(out)
@@ -619,8 +618,7 @@ extension MGSolidDocument {
             guard !v.view.annotations.isEmpty else { continue }
             let frame = MGSolidAnnotations.frame(document: self, view: v.view, params: v.params, camera: v.camera, width: v.width,
                                                  height: v.height, highlight: f.shot.highlight, caption: f.shot.caption != nil, title: title)
-            guard let data = try? enc.encode(frame.placement), let any = try? JSONSerialization.jsonObject(with: data),
-                  let placement = MGJSON(any: any) else { continue }
+            guard let data = try? enc.encode(frame.placement), let placement = MGJSON.decode(data) else { continue }
             out.append(.object(["step": v.step.map { .number(Double($0 + 1)) } ?? .null, "beat": v.beat.map { .number(Double($0 + 1)) } ?? .null,
                                 "placement": placement]))
         }

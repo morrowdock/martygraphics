@@ -16,6 +16,20 @@
   sweep. On macOS 27.2.1: 0 differences in 1,342,741 seeded values with only ASCII keys in the domain, and with
   `canonicalData` switched on a held branch the full suite ran 1,363 tests (1,359 passed, 4 skipped, 0 failures). See
   `docs/PORTABILITY-STEP2-ENCODE.md`.
+- Portability step 2 (JSON decode): every JSON `Data` entry point (scenes, patches, stream previews, lessons and their
+  statements, explainers, explainer snapshots, Solid documents, patches and components) decodes with `MGJSONDecode`,
+  written with the Swift standard library only, instead of `JSONSerialization` followed by `MGJSON(any:)`. The checks
+  before it (byte bound, UTF-8, nesting pre-scan, repeated-key scan) and every reason code stay as they were. Probes on
+  macOS 27.2.1 showed rules the decoder now copies: one trailing comma is allowed, a repeated key keeps its first value,
+  one U+FEFF at the start of a string or key is dropped, an exponent written with more than four characters is refused,
+  and a number with more than 17 digits becomes a Foundation `Decimal` (swift-foundation 6.1: truncated past 128 bits,
+  with a `doubleValue` that is not correctly rounded), then the 2^53 rule. Keys that are canonically equivalent but
+  spelled differently now keep the first value in document order (before: Foundation's hash order). New fixtures in
+  `docs/fixtures/semantics/json-decode/` (273 inputs, 8 scenes) are written by `tools/json_decode.py`; `JSONDecodeTests`
+  and `tools/json-decode/check` compare the decoder with `JSONSerialization` on them and on a seeded sweep. On macOS
+  27.2.1: 0 differences in 1,834,762 seeded decodes and 226,909 scene parses; the full suite ran 1,366 tests (1,361
+  passed, 4 skipped, 1 fixture error, then corrected and its class passed). See
+  `docs/PORTABILITY-STEP2-JSON.md`.
 - Faster type-checking in the Solid engine; no behaviour change. The hosted guard had reported five functions at
   204–229 ms: the anchor suggestion search (`suggestion`), the overlay view's `body` (`MGSolidOverlayView`), the part
   shape check (`MGSolidParser.shape`) and the `repair` lines of anchor issues and small units. Each is now split into
