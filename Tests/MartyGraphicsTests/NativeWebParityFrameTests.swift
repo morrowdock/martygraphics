@@ -59,8 +59,13 @@ final class NativeWebParityFrameTests: XCTestCase {
                                                  focus: step?.focus, time: item.time)
         input.focusMotion = try motion(item.motion)
         let frame: MGRenderInput = input
-        let canvas = Canvas { context, _ in MGCanvasRenderer.draw(frame, in: context) }
-        let renderer = ImageRenderer(content: canvas.frame(width: size.width, height: size.height))
+        let canvas: Canvas<EmptyView> = Canvas { (context: inout GraphicsContext, _: CGSize) -> Void in
+            MGCanvasRenderer.draw(frame, in: context)
+        }
+        let width: CGFloat = size.width
+        let height: CGFloat = size.height
+        let sized = canvas.frame(width: width, height: height)
+        let renderer = ImageRenderer(content: sized)
         renderer.scale = 1
         guard let image: CGImage = renderer.cgImage else { throw MGError("parity.raster") }
         return try srgb8(image)

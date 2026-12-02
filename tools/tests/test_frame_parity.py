@@ -5,6 +5,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,12 +43,31 @@ class CaseFileTests(unittest.TestCase):
                     self.assertTrue((ROOT / scene).is_file())
                     json.loads((ROOT / scene).read_text(encoding="utf-8"))
 
-    def test_masks_lie_inside_the_frame(self):
+    def test_masks_lie_inside_the_frame_and_only_where_named(self):
         for mask in self.spec["masks"]:
             x, y, w, h = mask["rect"]
             self.assertTrue(0 <= x and 0 <= y and w > 0 and h > 0, mask["name"])
             self.assertTrue(x + w <= self.spec["width"] and y + h <= self.spec["height"], mask["name"])
-        self.assertEqual({m["name"] for m in self.spec["masks"]}, {"title", "chip", "caption"})
+            self.assertTrue(mask["why"] and mask["not_established"], mask["name"])
+        # The native board draws no title or caption bar; only the scope chip of bst and plot scenes is masked.
+        self.assertEqual({m["name"] for m in self.spec["masks"]}, {"chip"})
+        masked = {c["id"] for c in self.spec["cases"] if c.get("masks")}
+        self.assertEqual(masked, {"tree-paper-drawon-f41", "function-studio-reduce-f3", "function-paper-settled"})
+        for case in self.spec["cases"]:
+            self.assertEqual(len(compare.case_masks(self.spec, case)), len(case.get("masks", [])), case["id"])
+
+    def test_calibration_needs_the_whole_swift_corpus(self):
+        names = compare.expected_pairs()
+        self.assertEqual(len(names), 60)
+        self.assertEqual(len(set(names)), 60)
+        self.assertIn("control_motion_png-without-B", names)
+        self.assertIn("control_handoff_png-label-Queue-to-Store", names)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("tree_png", "handoff_png"):
+                for side in ("native", "ours"):
+                    (Path(tmp) / f"{name}-{side}.png").write_bytes(b"")
+            with self.assertRaisesRegex(ValueError, "missing pairs"):
+                compare.run_pairs(tmp)
 
 
 @unittest.skipUnless(HAVE_NUMPY, "numpy and Pillow are not installed")
@@ -102,6 +122,21 @@ class MetricTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertGreater(m["region_residual"], compare.THRESHOLDS["region_residual"])
         self.assertEqual(m["changed_area"], 0)
+
+    def test_a_mark_removed_next_to_a_mask_fails(self):
+        # The masked band holds the mark's colour in both frames. A pixel beside the band must not match a colour
+        # inside it: the residual only takes unmasked pixels as candidates, both ways.
+        a = self.frame()
+        a[150:270, 0:40] = (255, 190, 46)
+        b = a.copy()
+        a[180:220, 40:42] = (255, 190, 46)  # 2 x 40 px = 320 u², only in the native frame, touching the mask
+        valid = compare.valid_mask(480, 270, [{"name": "band", "rect": [0, 150, 40, 120]}])
+        m, ok = self.judge(a, b, valid)
+        self.assertFalse(ok, m)
+        self.assertGreater(m["changed_area"], compare.THRESHOLDS["changed_area"])
+        m, ok = self.judge(b, a, valid)
+        self.assertFalse(ok, m)
+        self.assertGreater(m["changed_area"], compare.THRESHOLDS["changed_area"])
 
     def test_masked_differences_are_ignored(self):
         b = self.frame()

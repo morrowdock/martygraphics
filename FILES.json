@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "711f2efaea8d95b35937926083979bf1bfce671516f2f521195cdb13759e1b4f"
+      "sha256": "a1a728b2a0ee1a884e46d4a3f1347dd6296ffd1b9ced161ed357064614add2f6"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1695,7 +1695,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/NativeWebParityFrameTests.swift",
-      "sha256": "36f7bbe0d9c3328cca2af94e6b173eb6028e84832664a7326a54c1df71a4ead3"
+      "sha256": "3421dd2a9fb34018e258d0e30e0059574f9d9b0bd6247ca52dae82e6f00c8612"
     },
     {
       "path": "Tests/MartyGraphicsTests/ParserRegressionTests.swift",
@@ -2623,7 +2623,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "0b0b808a0f635e094b01d338d5dc54d3e375936e83f2402700980bc932558ed4"
+      "sha256": "a0f3235163fb9a2ea05c0c1577eb569fd6ec20b194cdef618f79ee0c8af231e9"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -3991,19 +3991,19 @@
     },
     {
       "path": "tools/parity/README.md",
-      "sha256": "87488fc6167ed080df517348f2bfdf263bdc0d996f63f4300f8386863f0bdfcb"
+      "sha256": "608db72e1935491fa05b0a632322c2dafacd49854c4af04b1c3361cb3bda534f"
     },
     {
       "path": "tools/parity/calibration.json",
-      "sha256": "25a771123d2961f8117c5d7b7076934667575563d1514199d4fc8ad88fb1c965"
+      "sha256": "ac0670749c113a0a684c2c74a5b08fbd91c4f967260ae5a3631c281dcd6e595e"
     },
     {
       "path": "tools/parity/cases.json",
-      "sha256": "2caeb0f0518e90e731d9ceb72137b48bffd9bbf622680d98bc13be56b1dc72f3"
+      "sha256": "35c0b71737e191cc07d1cf31dadefe573e4e6c7828da53c2e43a56ac97c30679"
     },
     {
       "path": "tools/parity/compare.py",
-      "sha256": "cb3a6bcec82ed24f05ae29d08930b66e6b82f4eb94c6d64b1205d1016f1b6e70"
+      "sha256": "5b86a7033abef283cb92d54031543e63bff4dcddd4f39bdc5885c78aec34d384"
     },
     {
       "path": "tools/parity/controls/handoff-queue-moved.json",
@@ -4135,7 +4135,7 @@
     },
     {
       "path": "tools/tests/test_frame_parity.py",
-      "sha256": "3e0bc567bb365fd0b1b3831b7c50c6030f1e25d65a08810ab37efa0668443654"
+      "sha256": "7c3ab86a9526d0d28e566911004e33b48a69917a60ae95d3f93357acd64ace47"
     },
     {
       "path": "tools/tests/test_mg_expr.py",

@@ -35,6 +35,12 @@ def load_spec(path=CASES):
     return spec
 
 
+def case_masks(spec, case):
+    """The masks a case names (`"masks": [...]`); none by default."""
+    by_name = {m["name"]: m for m in spec["masks"]}
+    return [by_name[name] for name in case.get("masks", [])]
+
+
 def valid_mask(width, height, masks):
     import numpy as np
     valid = np.ones((height, width), dtype=bool)
@@ -89,24 +95,30 @@ def cells(height, width, rows, cols):
             for r in range(rows) for c in range(cols)]
 
 
-def residual(a, b, radius=RADIUS):
+def residual(a, b, valid, radius=RADIUS):
     """Per pixel, the worst-channel difference to the best match within `radius` px, taken both ways (max of a->b and
     b->a), so a mark displaced by up to `radius` px or drawn with other anti-aliasing scores near 0, while a missing,
-    extra or recoloured mark keeps its full contrast."""
+    extra or recoloured mark keeps its full contrast. Only unmasked pixels are match candidates, so a pixel next to a
+    mask cannot match a colour inside it. Masked pixels themselves get 0."""
     import numpy as np
+    r = radius
+    pv = np.pad(valid, r, mode="edge")
+    blocked = np.int16(32767)
 
     def one_way(x, y):
-        r = radius
         p = np.pad(y, ((r, r), (r, r), (0, 0)), mode="edge")
         best = None
         for dy in range(-r, r + 1):
             for dx in range(-r, r + 1):
-                d = np.abs(x - p[r + dy:r + dy + x.shape[0], r + dx:r + dx + x.shape[1]]).max(axis=2)
+                rows, cols = slice(r + dy, r + dy + x.shape[0]), slice(r + dx, r + dx + x.shape[1])
+                d = np.where(pv[rows, cols], np.abs(x - p[rows, cols]).max(axis=2), blocked)
                 best = d if best is None else np.minimum(best, d)
         return best
 
     a16, b16 = a.astype(np.int16), b.astype(np.int16)
-    return np.maximum(one_way(a16, b16), one_way(b16, a16))
+    out = np.maximum(one_way(a16, b16), one_way(b16, a16))
+    out[~valid] = 0
+    return out
 
 
 def measure(native, web, valid):
@@ -117,8 +129,7 @@ def measure(native, web, valid):
     height, width = valid.shape
     unit = max(0.5, min(width, height) / 1080)
     mae = float(np.abs(native - web).mean(axis=2)[valid].mean())
-    res = residual(native, web).astype(np.float64)
-    res[~valid] = 0
+    res = residual(native, web, valid).astype(np.float64)
     regions = []
     for y0, y1, x0, x1 in cells(height, width, GRID[1], GRID[0]):
         v = valid[y0:y1, x0:x1]
@@ -140,7 +151,15 @@ def measure(native, web, valid):
     return {"mae": round(mae, 3), "region_residual": round(worst_region[0], 3), "ssim": round(ssim, 4),
             "changed_area": round(worst_tile[0], 1), "worst_region": worst_region[1], "worst_tile": worst_tile[1],
             "failing_tiles": [t[1] for t in tiles if t[0] > THRESHOLDS["changed_area"]],
-            "residual": res, "masked_share": round(1 - float(valid.mean()), 4)}
+            "residual": res, "masked_share": round(1 - float(valid.mean()), 4), "hidden_px": hidden(native, web, valid)}
+
+
+def hidden(native, web, valid, level=16):
+    """Masked pixels that differ from the stage colour (the top-left pixel) in either frame: drawn content that a pass
+    says nothing about."""
+    import numpy as np
+    drawn = [np.abs(f - f[0, 0]).max(axis=2) > level for f in (native, web)]
+    return int(((drawn[0] | drawn[1]) & ~valid).sum())
 
 
 def verdict(m, t=THRESHOLDS):
@@ -210,10 +229,13 @@ def transform(web, how):
     raise ValueError(f"unknown transform {how}")
 
 
-def run_controls(spec, web_dir, valid, out):
-    """Web-vs-web controls: rendered variants and image transforms of a case frame, each with an expected verdict."""
+def run_controls(spec, web_dir, out):
+    """Web-vs-web controls: rendered variants and image transforms of a case frame, each with an expected verdict.
+    A control uses the masks of its base case."""
     rows, wrong = [], 0
+    cases = {c["id"]: c for c in spec["cases"]}
     for k in spec["controls"]:
+        valid = valid_mask(spec["width"], spec["height"], case_masks(spec, cases[k["base"]]))
         base = load_rgb(Path(web_dir) / f"{k['base']}.png")
         other = transform(base, k["transform"]) if "transform" in k else load_rgb(Path(web_dir) / "controls" / f"{k['id']}.png")
         m = measure(base, other, valid)
@@ -222,7 +244,7 @@ def run_controls(spec, web_dir, valid, out):
         wrong += k["expect"] in ("pass", "fail") and got != k["expect"]  # "limit": a documented blind spot
         diff_png(base, other, valid, m, out / f"{k['id']}-diff.png")
         rows.append({"id": k["id"], "expect": k["expect"], "got": got, "why": k["why"], "reasons": reasons,
-                     **{key: m[key] for key in METRICS}})
+                     "hidden_px": m["hidden_px"], **{key: m[key] for key in METRICS}})
     return rows, wrong
 
 
@@ -234,20 +256,35 @@ def pair_expectation(name):
     return "known" if name.startswith(("two-pointers", "overview_png_two-pointers")) else "pass"
 
 
+def expected_pairs():
+    """The pair names `tools/web-renderer/scripts/parity-native.mjs --out` writes (`parityCases()` and
+    `negativeControls()` in parity-cases.mjs, ids with `#.:` replaced by `_`): 58 frames and 2 negative controls."""
+    scenes = ["tree", "two-pointers", "handoff", "function", "counts", "motion", "shortest-path"]
+    names = [f"{s}_png" for s in scenes]
+    names += [f"two-pointers_gif_{f}" for f in range(4)] + [f"shortest-path_gif_{f}" for f in range(8)]
+    names += [f"motion_gif_{f}" for f in range(32)] + [f"overview_png_{s}" for s in scenes]
+    return names + ["control_motion_png-without-B", "control_handoff_png-label-Queue-to-Store"]
+
+
 def run_pairs(pairs_dir):
-    """Every <name>-native.png / <name>-ours.png pair (tools/web-renderer/scripts/parity-native.mjs --out), unmasked."""
+    """Every expected <name>-native.png / <name>-ours.png pair (parity-native.mjs --out), unmasked. A missing or an
+    unexpected pair is an error, so a partial corpus cannot calibrate."""
+    want = expected_pairs()
+    found = {p.name[:-len("-native.png")] for p in Path(pairs_dir).glob("*-native.png")}
+    missing = [n for n in want if n not in found or not (Path(pairs_dir) / f"{n}-ours.png").is_file()]
+    extra = sorted(found - set(want))
+    if missing or extra:
+        raise ValueError(f"{pairs_dir}: missing pairs {missing}, unexpected pairs {extra}")
     import numpy as np
     rows, wrong = [], 0
-    for native_path in sorted(Path(pairs_dir).glob("*-native.png")):
-        name = native_path.name[:-len("-native.png")]
+    for name in want:
+        native_path = Path(pairs_dir) / f"{name}-native.png"
         native, web = load_rgb(native_path), load_rgb(native_path.with_name(f"{name}-ours.png"))
         m = measure(native, web, np.ones(native.shape[:2], dtype=bool))
         ok, reasons = verdict(m)
         expect, got = pair_expectation(name), "pass" if ok else "fail"
         wrong += expect in ("pass", "fail") and got != expect
         rows.append({"id": name, "expect": expect, "got": got, "reasons": reasons, **{key: m[key] for key in METRICS}})
-    if not rows:
-        raise ValueError(f"{pairs_dir}: no *-native.png / *-ours.png pairs")
     return rows, wrong
 
 
@@ -271,12 +308,14 @@ def main(argv=None):
     spec = load_spec(args.cases)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    valid = valid_mask(spec["width"], spec["height"], spec["masks"])
     web_manifest, _, web_missing = read_manifest(args.web, spec, [c["id"] for c in spec["cases"]])
     failed = bool(web_missing)
-    lines = ["# Native↔web frame parity", "", f"Thresholds: `{json.dumps(THRESHOLDS)}`. Masks: "
-             + ", ".join(m["name"] for m in spec["masks"]) + f" ({1 - valid.mean():.1%} of each frame).", "",
-             f"Web: commit `{web_manifest['commit']}`, {web_manifest['platform']}, Chromium {web_manifest['chromium']}.", ""]
+    lines = ["# Native↔web frame parity", "", f"Thresholds: `{json.dumps(THRESHOLDS)}`.", ""]
+    for mask in spec["masks"]:
+        users = [c["id"] for c in spec["cases"] if mask["name"] in c.get("masks", [])]
+        lines += [f"Mask `{mask['name']}` {mask['rect']} on {', '.join(users) or 'no case'}: {mask['why']} "
+                  f"**A pass does not establish:** {mask['not_established']}", ""]
+    lines += [f"Web: commit `{web_manifest['commit']}`, {web_manifest['platform']}, Chromium {web_manifest['chromium']}.", ""]
     if web_missing:
         lines += [f"Missing web frames: {', '.join(web_missing)}", ""]
     result = {"thresholds": THRESHOLDS, "web": {k: v for k, v in web_manifest.items() if k != "frames"}}
@@ -296,18 +335,20 @@ def main(argv=None):
             native_path = Path(args.native) / native_frames[c["id"]]["file"]
             web_path = Path(args.web) / f"{c['id']}.png"
             native, web = load_rgb(native_path), load_rgb(web_path)
+            valid = valid_mask(spec["width"], spec["height"], case_masks(spec, c))
             m = measure(native, web, valid)
             ok, reasons = verdict(m)
             failed |= not ok
             diff_png(native, web, valid, m, out / f"{c['id']}-diff.png")
             rows.append({"case": c["id"], "verdict": "pass" if ok else "**fail**", "mae": m["mae"],
                          "region_residual": m["region_residual"], "ssim": m["ssim"], "changed_area": m["changed_area"],
+                         "masks": ", ".join(c.get("masks", [])) or "none", "hidden_px": m["hidden_px"],
                          "diff": f"[png]({c['id']}-diff.png)", "reasons": "; ".join(reasons),
                          "native_sha256": sha(native_path), "web_sha256": sha(web_path)})
         result["cases"] = rows
-        lines += ["## Cases", "", table(rows, ["case", "verdict", *METRICS, "diff", "reasons"]), ""]
+        lines += ["## Cases", "", table(rows, ["case", "verdict", *METRICS, "masks", "hidden_px", "diff", "reasons"]), ""]
     if args.controls or args.calibrate:
-        rows, wrong = run_controls(spec, args.web, valid, out)
+        rows, wrong = run_controls(spec, args.web, out)
         failed |= wrong > 0
         result["controls"] = rows
         lines += ["## Web controls", "", table(rows, ["id", "expect", "got", *METRICS, "why"]), ""]

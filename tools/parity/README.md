@@ -28,18 +28,30 @@ step camera (else the scene camera), fitted to the whole canvas. The focus motio
 `MGFocusMotion.at(frame / 30, reduceMotion:)`, or `focusMotionAt` on the web. Both sides compute the motion from the
 same frame number.
 
-**Masks.** The web prototype does not draw the design v2 chrome yet. A separate branch (`feat/web-v2-chrome`) ports
-it. Three bands are excluded from every comparison (21.3% of the frame):
+**Masks.** The native board draws a scope chip for `bst` and plot scenes. The web prototype does not draw it yet; a
+separate branch (`feat/web-v2-chrome`) ports it. Only that chip is masked, and only on the three cases that have one.
+The native board path draws no title and no caption bar, so nothing else is masked.
 
-| Mask | Rectangle (x, y, w, h) | Why |
-| --- | --- | --- |
-| `title` | 96, 64, 934, 96 | The export title band: top left of the 16:9 safe area, 54% of its width, 96 u tall |
-| `chip` | 1041, 64, 783, 97 | The scope chip band. The native board draws its chip here, right-aligned at the safe top, for `tree` and `function` |
-| `caption` | 96, 856, 1728, 160 | The export caption bar: at least 128 u, and 156 u with two 40 px lines |
+| Mask | Rectangle (x, y, w, h) | Cases | Share of frame |
+| --- | --- | --- | ---: |
+| `chip` | 1041, 64, 783, 60 | `tree-paper-drawon-f41`, `function-studio-reduce-f3`, `function-paper-settled` | 2.3% |
 
-The native board path draws no title and no caption bar. The masks exclude these bands so that the cases do not
-change when the web chrome lands. The `tree` root node is partly under the `chip` mask. When the chrome is ported,
-remove the masks and recalibrate.
+At u = 1 the chip is 56 px tall (1.85 × the 30 px caption). It sits at y 65, right-aligned 1 px inside the safe
+area, and has a 2 u outline. Its width follows its text and was not measured, because there is no native frame yet. A
+chip wider than the band shows as a failure left of the band.
+
+**What a pass does not establish.** A pass says nothing about pixels inside the band:
+
+- It does not establish that the chip matches.
+- In `tree-paper-drawon-f41` the band covers the top of the root node "12" and its outline (2761 drawn px in the web
+  frame, x 1238–1360, y 82–123). A missing or recoloured upper part of that node is not detected. The rest of the
+  node, its edges and its label are compared.
+- The function frames draw nothing else in the band.
+- Label placement that the chip pushes is compared, because the labels lie outside the band.
+
+The report repeats this statement and gives `hidden_px` for each case: the drawn pixels under a mask in either frame.
+The residual search only takes unmasked pixels as match candidates, in both directions. A pixel beside the band
+therefore cannot match a colour inside it. When the web chrome lands, remove the mask and recalibrate.
 
 ## Run it
 
@@ -89,7 +101,10 @@ node tools/web-renderer/scripts/parity-native.mjs --out tools/parity/out/swift-p
 python3 tools/parity/compare.py --calibrate tools/parity/out/swift-pairs --web tools/parity/out/web --out tools/parity/out/calibration
 ```
 
-The command exits 1 if a control or a Swift pair gets the wrong verdict. Its result is in
+The command checks that all 60 expected pairs are present before it grades any: the 58 frames of `parityCases()`
+and both negative controls of `negativeControls()` (`tools/web-renderer/scripts/parity-cases.mjs`). It stops with an
+error if a pair is missing or unexpected. It exits 1 if a control or a Swift pair gets the wrong verdict. Its result
+is in
 [calibration.json](calibration.json).
 
 ## The metric
@@ -110,7 +125,7 @@ The command exits 1 if a control or a Swift pair gets the wrong verdict. Its res
 
 | Metric | Limit | Real Swift↔web pairs that must pass (52) | Negative controls |
 | --- | ---: | --- | --- |
-| `mae` | ≤ 4.0 | worst 2.05 (overview shortest-path) | wrong theme 221 |
+| `mae` | ≤ 4.0 | worst 2.05 (overview shortest-path) | wrong theme 222 |
 | `region_residual` | ≤ 8.0 | worst 3.46 (overview shortest-path) | wrong step 19.9; wrong theme 234 |
 | `ssim` | ≥ 0.90 | worst 0.924 (overview function) | wrong theme 0.09 |
 | `changed_area` | ≤ 96 u² | worst 40 (overview motion) | Swift: label Queue→Store 156, "B" removed 232; web: draw-on 537, Reduce Motion 497, wrong step 701, node moved 6 px 1058 |
@@ -151,7 +166,7 @@ Results with no detection (expected `limit` in `cases.json`):
 - The native frames use Bricolage Grotesque and DM Mono for v2 labels. The web prototype uses the system font stack.
   Expect text tiles to show residual.
 - Web frames depend on the platform's fonts. The evidence below comes from Windows only.
-- The harness covers 2D board frames only: no export chrome (masked), no step transitions, no 3D.
+- The harness covers 2D board frames only: no export chrome, no step transitions, no 3D.
 
 ## Web results (2026-12-01, StarkPC)
 
@@ -162,3 +177,7 @@ with numpy 2.5 and Pillow 12.2:
 - `compare.py --calibrate` gave the expected verdict for all 7 gated web controls and all 60 Swift pairs: 52 pass, 2
   negative controls fail and 6 two-pointers frames fail as known. Exit 0.
 - Native frames: none yet. The native half needs the mini command above.
+- Re-baseline after the mask change (chip mask only, no masked match candidates): the web frames stayed
+  byte-identical, and all 60 Swift pairs gave the same numbers and verdicts (they are unmasked). The web controls
+  kept every verdict and every `changed_area`. Only `mae` and `ssim` moved slightly, because they now average over
+  more unmasked area: for example, the wrong theme `mae` went from 221.0 to 222.4. No threshold changed.
