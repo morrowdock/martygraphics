@@ -204,7 +204,8 @@
   documented fallbacks. `MGScopeChipFit.band` and `frame` and `MGFrameGrid.captionBar` (SPI `Experimental`) now hold
   the chip placement and the caption bar geometry; `drawScopeChip` and `drawCaption` call them with the same
   arithmetic as before. Swift (`FrameChromeTests`, `BoardExportTests`) and the web tests check one fixture,
-  `tools/web-renderer/parity/chrome.json`. The SwiftUI call sites and `BoardExportTests` are pending Mac verification.
+  `tools/web-renderer/parity/chrome.json`. The web caption size is `MGFrameGrid.exportCaption`, and
+  `frame-grid.json` pins it for both sides. The SwiftUI call sites and the macOS tests are pending Mac verification.
 - Shared Swift and Python scene parser fixtures cover the UTF-8 BOM, duplicate keys and the depth-64 boundary.
 - Tests only: `SolidGearRefusalTests` pins the gear-mesh refusals `constraint.gearMesh.gear`, `constraint.gearMesh.axis`,
   `constraint.gearMesh.motion`, `constraint.ratio` and `constraint.conflict.drive` (reason, part and catalog meaning, one

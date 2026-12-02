@@ -9,7 +9,8 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  frameFormat, frameSafeArea, frameType, frameUnit, readoutHeight, readoutLayers, readoutReach, scopeChipHeight, scopeKeepOut,
+  exportCaption, frameFormat, frameSafeArea, frameType, frameUnit, readoutHeight, readoutLayers, readoutReach, scopeChipHeight,
+  scopeKeepOut,
 } from "../dist/frame-grid.js";
 import {
   glyphShape, glyphSpokenName, glyphStrokeWidth, scopeIcon, scopeParts, statusGlyphGap, statusGlyphSize, statusRole,
@@ -37,6 +38,7 @@ test("frame grid matches the shared fixture", () => {
     assert.equal(readoutHeight(t.value), c.readoutHeight, label);
     assert.equal(scopeKeepOut(u), c.scopeKeepOut, label);
     assert.equal(readoutReach(u), c.readoutReach, label);
+    assert.equal(exportCaption(u), c.exportCaption, label);
     assert.deepEqual(readoutLayers(u), c.readoutLayers, label);
   }
 });

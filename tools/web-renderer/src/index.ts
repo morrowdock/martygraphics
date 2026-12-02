@@ -13,7 +13,9 @@ export { itemsAtStep, frame, firstShown, spring, cycle } from "./timeline.js";
 export { Viewport, bounds, place, textSize, shaftStart } from "./layout.js";
 export { loadScene, prepareFrame, resolveStep } from "./frame.js";
 export { draw, focusOpacity, plotFocusPoint } from "./renderer.js";
-export { frameFormat, frameSafeArea, frameType, frameUnit, readoutHeight, readoutLayers, scopeChipHeight } from "./frame-grid.js";
+export {
+  exportCaption, frameFormat, frameSafeArea, frameType, frameUnit, readoutHeight, readoutLayers, scopeChipHeight,
+} from "./frame-grid.js";
 export { drawGlyph, glyphShape, glyphSpokenName, glyphStrokeWidth, scopeIcon, scopeParts, statusRole } from "./glyphs.js";
 export { EASING, SETTLED as settledFocus, bezierAt, focusMotionAt } from "./focus-motion.js";
 export { ringFor, ringLength, ringPointAt, ringStart, ringTip } from "./focus-ring.js";

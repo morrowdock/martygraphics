@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "699720a14f6e9e6dff4546c8229db09137bb69150c26861ea46a51b0ad994551"
+      "sha256": "0a0158461c08c790b10fe022f3499d8a1b4df664c6d1e2fd288b9854dbf734d6"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1619,7 +1619,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/FrameGridTests.swift",
-      "sha256": "27fe521b3dbde395783de9a809866dd2a10ce50ffa6426e83cfdd9d2b048f0d3"
+      "sha256": "fd4984768f223025285ad741d90fe486d0da30862ec1a25d0e1b4644d2dd2cef"
     },
     {
       "path": "Tests/MartyGraphicsTests/GlyphTests.swift",
@@ -4179,7 +4179,7 @@
     },
     {
       "path": "tools/web-renderer/parity/frame-grid.json",
-      "sha256": "3845f08890d051913f85c45c3f674d19f0bf976ecacc97851ee75413ac4a9445"
+      "sha256": "8026ed090d30fd5851cb972b882aa2ee3f555dd49b1b99f78d15e7a20169d3b6"
     },
     {
       "path": "tools/web-renderer/parity/glyphs.json",
@@ -4231,7 +4231,7 @@
     },
     {
       "path": "tools/web-renderer/src/chrome.ts",
-      "sha256": "5445f3ff83d2e93e69433501d2bd1bfd65832963892be64fae1172661b500c2c"
+      "sha256": "fe85501c7f2c3952f8bafadf4aa3f7b26e472d21528758a8ebef7919baf4fac5"
     },
     {
       "path": "tools/web-renderer/src/errors.ts",
@@ -4255,7 +4255,7 @@
     },
     {
       "path": "tools/web-renderer/src/frame-grid.ts",
-      "sha256": "ea3303b01edddf74b9062e07f4cae14936479538765ca2c3f5f0676d459ca17d"
+      "sha256": "5f926c5886ca4420af69f257e522e340208d20bf442ba475e12bd4f9a09e8744"
     },
     {
       "path": "tools/web-renderer/src/frame.ts",
@@ -4271,7 +4271,7 @@
     },
     {
       "path": "tools/web-renderer/src/index.ts",
-      "sha256": "73bb861cad4824fb2d240696b57a53de3b3769982d83bedea103b993557f7ca5"
+      "sha256": "bd5ed01bdfcb6b227f7cd12d14a1275f0041f8ddc1678b0dd3c9f89b15ef26a1"
     },
     {
       "path": "tools/web-renderer/src/json.ts",
@@ -4419,7 +4419,7 @@
     },
     {
       "path": "tools/web-renderer/test/design-v2.unit.test.mjs",
-      "sha256": "9d707ce7a78d4b2b5d7e0053b4656b87e969093a01005de56a0745d935b307ea"
+      "sha256": "d79348cc10a4b1ef426ae0a2cec8f9a781f9706a3c02f7c3e6ebf0f028b2a027"
     },
     {
       "path": "tools/web-renderer/test/engine.unit.test.mjs",

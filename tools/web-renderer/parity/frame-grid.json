@@ -1,5 +1,5 @@
 {
-  "about": "Design v2 shared frame grid (DESIGN-V2.md: Tokens, Spacing, grid and safe areas; Type; Value chips). Expected values for MGFrameGrid (Swift) and frame-grid.ts (web). Lengths in output pixels.",
+  "about": "Design v2 shared frame grid (DESIGN-V2.md: Tokens, Spacing, grid and safe areas; Type; Value chips; the export caption). Expected values for MGFrameGrid (Swift) and frame-grid.ts (web). Lengths in output pixels.",
   "cases": [
     {
       "width": 1080,
@@ -30,6 +30,7 @@
       "readoutHeight": 62,
       "scopeKeepOut": 26.0,
       "readoutReach": 6.0,
+      "exportCaption": 40.0,
       "readoutLayers": [
         {
           "layer": "ring",
@@ -77,6 +78,7 @@
       "readoutHeight": 56,
       "scopeKeepOut": 26.0,
       "readoutReach": 6.0,
+      "exportCaption": 40.0,
       "readoutLayers": [
         {
           "layer": "ring",
@@ -124,6 +126,7 @@
       "readoutHeight": 59,
       "scopeKeepOut": 26.0,
       "readoutReach": 6.0,
+      "exportCaption": 40.0,
       "readoutLayers": [
         {
           "layer": "ring",
@@ -171,6 +174,7 @@
       "readoutHeight": 59,
       "scopeKeepOut": 26.0,
       "readoutReach": 6.0,
+      "exportCaption": 40.0,
       "readoutLayers": [
         {
           "layer": "ring",
@@ -218,6 +222,7 @@
       "readoutHeight": 56,
       "scopeKeepOut": 26.0,
       "readoutReach": 6.0,
+      "exportCaption": 40.0,
       "readoutLayers": [
         {
           "layer": "ring",
@@ -265,6 +270,7 @@
       "readoutHeight": 31,
       "scopeKeepOut": 13.0,
       "readoutReach": 3.0,
+      "exportCaption": 20.0,
       "readoutLayers": [
         {
           "layer": "ring",
@@ -312,6 +318,7 @@
       "readoutHeight": 31,
       "scopeKeepOut": 13.0,
       "readoutReach": 3.0,
+      "exportCaption": 20.0,
       "readoutLayers": [
         {
           "layer": "ring",
@@ -359,6 +366,7 @@
       "readoutHeight": 117,
       "scopeKeepOut": 52.0,
       "readoutReach": 12.0,
+      "exportCaption": 80.0,
       "readoutLayers": [
         {
           "layer": "ring",

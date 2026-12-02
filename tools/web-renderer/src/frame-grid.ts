@@ -53,6 +53,8 @@ export function frameType(format: FrameFormat, unit: number): FrameType {
   return out;
 }
 
+/** The burned-in caption of a board export's caption bar: 40 u in every format (Swift `MGFrameGrid.exportCaption`). */
+export const exportCaption = (unit: number): number => 40 * unit;
 export const scopeChipHeight = (caption: number): number => Math.ceil(1.85 * caption);
 export const readoutHeight = (value: number): number => Math.ceil(1.62 * value);
 export const scopeKeepOut = (unit: number): number => 24 * unit + 2 * unit;

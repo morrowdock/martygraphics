@@ -13,7 +13,7 @@ final class FrameGridTests: XCTestCase {
         let width: Double, height: Double, presenter: Bool, format: String, unit: Double
         let safe: Rect
         let type: [String: Double]
-        let scopeChipHeight: Double, readoutHeight: Double, scopeKeepOut: Double, readoutReach: Double
+        let scopeChipHeight: Double, readoutHeight: Double, scopeKeepOut: Double, readoutReach: Double, exportCaption: Double
         let readoutLayers: [Layer]
     }
     struct Fixture: Decodable { let cases: [Case] }
@@ -46,6 +46,7 @@ final class FrameGridTests: XCTestCase {
             XCTAssertEqual(MGFrameGrid.readoutHeight(value: t.value), c.readoutHeight, name)
             XCTAssertEqual(MGFrameGrid.scopeKeepOut(unit: u), c.scopeKeepOut, name)
             XCTAssertEqual(MGFrameGrid.readoutReach(unit: u), c.readoutReach, name)
+            XCTAssertEqual(MGFrameGrid.exportCaption(unit: u), c.exportCaption, name)
             let layers = MGFrameGrid.readoutLayers(unit: u)
             XCTAssertEqual(layers.map(\.layer.rawValue), c.readoutLayers.map(\.layer), name)
             XCTAssertEqual(layers.map(\.outset), c.readoutLayers.map(\.outset), name)

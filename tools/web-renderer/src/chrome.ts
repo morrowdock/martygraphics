@@ -5,7 +5,9 @@
 // parity/chrome.json, which FrameChromeTests.swift and BoardExportTests.swift read too. Lengths in output pixels, y down.
 
 import { MGError } from "./errors.js";
-import { type FrameRect, frameFormat, frameSafeArea, frameType, frameUnit, scopeChipHeight } from "./frame-grid.js";
+import {
+  type FrameRect, exportCaption, frameFormat, frameSafeArea, frameType, frameUnit, scopeChipHeight,
+} from "./frame-grid.js";
 import { V2_METRICS, type V2Face, fill, roundedRect, stroke, v2Font } from "./gfx.js";
 import { drawGlyph, scopeIcon, scopeParts } from "./glyphs.js";
 import { type Rect, rect } from "./layout.js";
@@ -284,7 +286,7 @@ export function exportLayout(scene: MGScene, opts: ExportOptions, measure: Expor
   if (!opts.burnCaptions || scene.steps.length === 0) {
     return { ...base, board: full, bar: { x: 0, y: 0, width: 0, height: 0 }, lines: [], lineHeight: 0 };
   }
-  const fontSize = Math.ceil(40 * unit);
+  const fontSize = Math.ceil(exportCaption(unit));
   const lineHeight = Math.ceil(fontSize * 1.25);
   const badgeWidth = portrait ? 0 : 264 * unit;
   const captionWidth = safe.width - badgeWidth - 60 * unit;
@@ -430,7 +432,7 @@ export function drawCaptionBar(ctx: CanvasRenderingContext2D, theme: Theme, layo
   parts.ticks.forEach((t, i) => fill(ctx, roundedRect(rect(t.x, t.y, t.width, t.height), 2 * u), css(i < parts.doneTicks ? theme.ink : rule)));
   drawRuns(ctx, [{ text: "MartyGraphics", face: "mono", weight: 400, color: css(ink3) }], parts.badgeFont,
     parts.wordmarkX, parts.wordmarkY, parts.wordmarkTrailing ? "centre" : "top", parts.wordmarkTrailing);
-  const fontSize = Math.ceil(40 * u);
+  const fontSize = Math.ceil(exportCaption(u));
   (layout.lines[step] ?? []).forEach((line, i) => {
     drawRuns(ctx, [{ text: line, face: "display", weight: 500, color: css(theme.ink) }], fontSize,
       parts.textX, parts.textY + i * layout.lineHeight, "top");
