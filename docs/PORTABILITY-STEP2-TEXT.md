@@ -218,4 +218,11 @@ The 3 skips are not related to this change: a host accessibility check (`BoardTr
 still writers that need an environment variable (`GraphKindTests.testRenderReviewStills`,
 `NativeWebParityFrameTests.testWriteNativeParityFrames`).
 
+After the surrogate fix (ranges that touch U+D800…U+DFFF are refused) and the merge of `origin/main` at 8a167fc,
+one more gated run built the merge commit: 86.6 s, 0 errors, 0 type-check warnings. The same 17 classes ran: 114
+tests, 0 failures, 0 table mismatches. The full suite was not run again.
+
+**Size.** A release object (`swiftc -O -wmo`) of the two table files plus a one-line public user is 32,954 bytes of
+sections (14,508 code, 16,383 table text); a stub baseline is 162. The tables add about 32.8 KB to a release build.
+
 Not run: iOS (no simulator was used), older macOS versions, and the XCTest cases on Linux.
