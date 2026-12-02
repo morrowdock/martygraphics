@@ -202,8 +202,7 @@ public struct MGAnnotationAnchorIssue: Equatable, Sendable {
         switch cause {
         case .offPart:
             if let c = closer { return "lands on \(c), which is nearer than \(p)" }
-            let off: String = Self.repairMillimetres(distance), most: String = Self.repairMillimetres(tolerance)
-            return "is \(off) mm off \(p) (at most \(most) mm)"
+            return "is \(Self.repairMillimetres(distance)) mm off \(p) (at most \(Self.repairMillimetres(tolerance)) mm)"
         case .occluded: return "is hidden behind \(by ?? "another part")"
         case .hidden: return "is on \(p), which this view hides"
         case .ghosted: return "is on \(p), which this view ghosts"

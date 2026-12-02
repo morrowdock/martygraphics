@@ -1219,11 +1219,11 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidAnchorCheck.swift",
-      "sha256": "f00100b2a434b4cc7d76d8e67789cefe9498a23fd5500f4fdceac94f7c91b27b"
+      "sha256": "3517b4d5655aae1c9701f552458f937b380f773d098c9c43c01612d1738a03b4"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidAnchorSuggest.swift",
-      "sha256": "340cda29c3f81587c41b6b98e2677716889782b61b7fd7ce75ba09dc35fa2cc5"
+      "sha256": "d4b4edd9a4fc52691fbd4f023be9ea22a235bfa4e03a5c9ef688eaafb43cedf4"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidAnnotationMotion.swift",
@@ -1291,11 +1291,11 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidOverlayView.swift",
-      "sha256": "b2380497237d255860e3983997221f7df659428678b18d2e338bda65ddd376cb"
+      "sha256": "989b4d31700b1c8bef17c3a2155f145918e662eff234abe67c0a29daa7696915"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidParser.swift",
-      "sha256": "b7a8891082b9aed60378b5203c90c2a0ba640d5e4d5a435d7ca6437a56726c41"
+      "sha256": "c0862e426629607ae27b5eafb8cecaf6ad50c062daf710733317799c94443f45"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPlate.swift",
@@ -1335,7 +1335,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidStillChecks.swift",
-      "sha256": "9fb9660982cc30e73d78a8a2427028540bcf44906d8ca772f4756acd860a6943"
+      "sha256": "2df960bdfa4b8e268782991969f5f853fd1c9ec70ceeae91c688d1ba11783d67"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidTiers.swift",

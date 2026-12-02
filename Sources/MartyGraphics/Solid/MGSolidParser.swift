@@ -1352,8 +1352,7 @@ public enum MGSolidParser {
         guard let keys = shapeKeys[kind] else { throw MGSolidIssue("part.shape.unknown.\(token(kind))") }
         guard case .object(var f) = body else { throw MGSolidIssue("part.\(kind)") }
         let w = "part.\(kind)"
-        let allowed: Set<String> = keys.optional.union(["at", "rot"])
-        try closed(f, keys.required, allowed, w)
+        try closed(f, keys.required, keys.optional.union(["at", "rot"]), w)
         let offset: MGTransform = try transform(f["at"], f["rot"], w)
         f.removeValue(forKey: "at"); f.removeValue(forKey: "rot")
         var s = ShapeFields(f: f, w: w)
@@ -1409,14 +1408,12 @@ public enum MGSolidParser {
         let m: Double = try s.n("module", MGSolidLimits.module)
         let width: Double = try s.n("width")
         let pa: Double = try s.opt("pressureAngle", 14.5...25) ?? 20, backlash: Double = try s.opt("backlash", 0...0.3) ?? 0.06
-        let angle: Double = pa * .pi / 180
-        let g = MGSpurGear(teeth: z, module: m, pressureAngle: angle, backlash: backlash)
+        let g = MGSpurGear(teeth: z, module: m, pressureAngle: pa * .pi / 180, backlash: backlash)
         // The tooth needs a real tip land, and the sampled outline must stay star-shaped (no crossing flanks).
         guard g.halfThicknessAngle(at: g.tipRadius) > 0.01 / Double(z) else { throw MGSolidIssue("\(w).tip") }
         guard MGProfile.isPolarMonotonic(g.outline()) else { throw MGSolidIssue("\(w).profile") }
         let bore: Double = try s.opt("bore", 0...4000) ?? 0
-        let boreLimit: Double = g.rootRadius - 0.5 * m
-        guard bore < boreLimit else { throw MGSolidIssue("\(w).bore") }
+        guard bore < g.rootRadius - 0.5 * m else { throw MGSolidIssue("\(w).bore") }
         var key: (width: Double, depth: Double)?
         if let k = s.f["keyway"] {
             guard case .array(let a) = k, a.count == 2 else { throw MGSolidIssue("\(w).keyway") }
@@ -1438,10 +1435,8 @@ public enum MGSolidParser {
         let width: Double = try s.n("width")
         let pa: Double = try s.opt("pressureAngle", 14.5...25) ?? 20, backlash: Double = try s.opt("backlash", 0...0.3) ?? 0.06
         let outer: Double = try s.n("outer")
-        let angle: Double = pa * .pi / 180
-        let g = MGRingGear(teeth: z, module: m, outerRadius: outer, pressureAngle: angle, backlash: backlash)
-        let outerLimit: Double = g.rootRadius + m
-        guard outer >= outerLimit else { throw MGSolidIssue("\(w).outer") }
+        let g = MGRingGear(teeth: z, module: m, outerRadius: outer, pressureAngle: pa * .pi / 180, backlash: backlash)
+        guard outer >= g.rootRadius + m else { throw MGSolidIssue("\(w).outer") }
         guard g.tipRadius > g.baseRadius else { throw MGSolidIssue("\(w).teeth") }
         // Ring teeth need a tip land at the bore, and tooth spaces must stay open at the root.
         let tipLand: Double = Double.pi / Double(z) - g.halfSpaceAngle(at: g.tipRadius)
@@ -1455,8 +1450,7 @@ public enum MGSolidParser {
     static func shapeShaft(_ s: ShapeFields) throws {
         let r: Double = try s.n("radius"), len: Double = try s.n("length")
         if let c = try s.opt("chamfer", 0...50) {
-            let limit: Double = min(r, len / 2)
-            guard c < limit else { throw MGSolidIssue("\(s.w).chamfer") }
+            guard c < min(r, len / 2) else { throw MGSolidIssue("\(s.w).chamfer") }
         }
     }
 
@@ -1464,8 +1458,7 @@ public enum MGSolidParser {
         let i: Double = try s.n("inner"), o: Double = try s.n("outer"), len: Double = try s.n("length")
         guard o > i else { throw MGSolidIssue("\(s.w).outer") }
         if let c = try s.opt("chamfer", 0...50) {
-            let limit: Double = min((o - i) / 3, len / 2)
-            guard c < limit else { throw MGSolidIssue("\(s.w).chamfer") }
+            guard c < min((o - i) / 3, len / 2) else { throw MGSolidIssue("\(s.w).chamfer") }
         }
     }
 
@@ -1475,16 +1468,14 @@ public enum MGSolidParser {
         let L: ClosedRange<Double> = MGSolidLimits.length
         guard [size.x, size.y, size.z].allSatisfy({ (v: Double) -> Bool in L.contains(v) }) else { throw MGSolidIssue("\(w).size") }
         if let c = try s.opt("chamfer", 0...50) {
-            let limit: Double = min(size.x, size.y, size.z) / 2
-            guard c < limit else { throw MGSolidIssue("\(w).chamfer") }
+            guard c < min(size.x, size.y, size.z) / 2 else { throw MGSolidIssue("\(w).chamfer") }
         }
     }
 
     static func shapeHex(_ s: ShapeFields) throws {
         let a: Double = try s.n("acrossFlats"), len: Double = try s.n("length")
         if let c = try s.opt("chamfer", 0...50) {
-            let limit: Double = min(a / 4, len / 2)
-            guard c < limit else { throw MGSolidIssue("\(s.w).chamfer") }
+            guard c < min(a / 4, len / 2) else { throw MGSolidIssue("\(s.w).chamfer") }
         }
     }
 
@@ -1492,8 +1483,7 @@ public enum MGSolidParser {
         let w: String = s.w
         let r: Double = try s.n("radius"), t: Double = try s.n("thickness")
         let ch: Double = try s.opt("chamfer", 0...50) ?? 0
-        let limit: Double = min(r / 4, t / 2)
-        guard ch < limit else { throw MGSolidIssue("\(w).chamfer") }
+        guard ch < min(r / 4, t / 2) else { throw MGSolidIssue("\(w).chamfer") }
         guard let h = s.f["holes"] else { return }
         guard case .array(let list) = h else { throw MGSolidIssue("\(w).holes") }
         if let l = countDetail("plate.holes", list.count, 0...MGSolidLimits.plateHoles, unit: "holes") { throw MGSolidIssue("\(w).holes", limit: l) }
@@ -1523,8 +1513,7 @@ public enum MGSolidParser {
         _ = try s.opt("blend", 0.1...1000)
         guard aw / 2 < boss, hub < r + boss else { throw MGSolidIssue("\(s.w).armWidth") }
         if let c = try s.opt("chamfer", 0...50) {
-            let limit: Double = min(t / 2, aw / 4)
-            guard c < limit else { throw MGSolidIssue("\(s.w).chamfer") }
+            guard c < min(t / 2, aw / 4) else { throw MGSolidIssue("\(s.w).chamfer") }
         }
     }
 

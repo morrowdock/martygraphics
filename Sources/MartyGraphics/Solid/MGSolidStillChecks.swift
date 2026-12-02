@@ -190,10 +190,8 @@ public struct MGSmallUnit: Equatable, Sendable {
     public var repair: String {
         let best: String = smallBest
         let share: Double = MGSmallUnitRules.minimumShare * 100
-        let plural: String = stills == 1 ? "" : "s"
-        let head: String = "Unit \(unit) covers at most \(pixels) px (\(best)) in the \(stills) still\(plural) that show it, under "
-        let shareText: String = MGSmallUnitRules.format(share)
-        let tail: String = "the \(minimum) px minimum (\(shareText) % of a \(width) × \(height) frame). "
+        let head: String = "Unit \(unit) covers at most \(pixels) px (\(best)) in the \(stills) still\(stills == 1 ? "" : "s") that show it, under "
+        let tail: String = "the \(minimum) px minimum (\(MGSmallUnitRules.format(share)) % of a \(width) × \(height) frame). "
         let prose: String = head + tail
         let focus: String = smallFocus
         let fragment: String = "Show it in \(focus), make it larger (its shape size, or its component's size in \"with\"), or bring the camera closer to it."
@@ -211,9 +209,8 @@ public struct MGSmallUnit: Equatable, Sendable {
 
     /// The focused view the repair proposes: a beat's `view` or a step, focused on the unit.
     private var smallFocus: String {
-        let list: String = MGExactRepair.list([unit])
-        if beat != nil { return "a beat whose \"view\" has \"focus\": \(list)" }
-        return "a step with \"focus\": \(list)"
+        if beat != nil { return "a beat whose \"view\" has \"focus\": \(MGExactRepair.list([unit]))" }
+        return "a step with \"focus\": \(MGExactRepair.list([unit]))"
     }
 
     /// `{"unit", "pixels", "minimum", "stills", "step", "beat", "repair"}` (1-based step and beat, null when absent).

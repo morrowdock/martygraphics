@@ -415,10 +415,10 @@ extension MGSolidDocument {
         // The sample points of one mesh (in the part's frame): nearest points of the `near` triangles nearest to the
         // authored anchor, `spread` centroids spread evenly over the triangles, `caps` cap centroids, the box centre.
         func samples(_ mesh: MGMesh, cut: MGSectionCut?, near nearCount: Int, spread spreadCount: Int, caps capCount: Int) -> [(point: MGVec3, cap: Bool)]? {
-            let n: Int = mesh.triangleCount
+            let n: Int = mesh.triangleCount, pos: [MGVec3] = mesh.positions
             guard n > 0 else { return [] }
             guard spend(n) else { return nil }
-            return Self.anchorSamples(mesh, cut: cut, around: authored, near: nearCount, spread: spreadCount, caps: capCount)
+            return Self.anchorSamples(mesh, pos, cut: cut, around: authored, near: nearCount, spread: spreadCount, caps: capCount)
         }
         /// Adds the candidates of every view that shows the annotation; false when the budget ran out.
         func generate(near: Int, spread: Int, caps: Int, grid g: Int) -> Bool {
@@ -446,8 +446,13 @@ extension MGSolidDocument {
                     return true
                 }
                 // A grid of rays across the part as the camera sees it: it finds slivers that object-space samples miss.
-                for target in Self.anchorGridTargets(mesh, eye: eyeL, placement: t, grid: g) {
-                    guard cast(target) else { return false }
+                if let grid = Self.anchorGrid(mesh, eye: eyeL, placement: t, grid: g) {
+                    for i in 0..<g {
+                        for j in 0..<g {
+                            guard let target = Self.anchorGridTarget(grid, eye: eyeL, i, j, g) else { continue }
+                            guard cast(target) else { return false }
+                        }
+                    }
                 }
                 guard let s = samples(mesh, cut: pv.cut, near: near, spread: spread, caps: caps) else { return false }
                 for q in s {
@@ -549,8 +554,9 @@ extension MGSolidDocument {
                 let c = cands[ci], q = point(c)
                 var ok = true
                 let hardestFirst: [Int] = mine.sorted { (a: Int, b: Int) -> Bool in
-                    let fa: Int = fails[a] ?? 0, fb: Int = fails[b] ?? 0
-                    return (fa, -a) > (fb, -b)
+                    let ka: (Int, Int) = (fails[a] ?? 0, -a)
+                    let kb: (Int, Int) = (fails[b] ?? 0, -b)
+                    return ka > kb
                 }
                 for k in hardestFirst {
                     if let r = viewTest(ci, k) {
@@ -643,8 +649,8 @@ extension MGSolidDocument {
     /// The first hit at `t` along `eye → far`, pushed `inset` further along the ray.
     static func anchorHitPoint(_ eye: MGVec3, _ far: MGVec3, _ t: Double) -> MGVec3 {
         let along: MGVec3 = (far - eye) * t
-        let push: MGVec3 = (far - eye).normalized * MGAnnotationAnchorRules.inset
         let reached: MGVec3 = eye + along
+        let push: MGVec3 = (far - eye).normalized * MGAnnotationAnchorRules.inset
         return reached + push
     }
 
@@ -659,8 +665,8 @@ extension MGSolidDocument {
     static func anchorPastSample(_ eye: MGVec3, _ dir: MGVec3, _ len: Double) -> MGVec3 {
         let grow: Double = 1 + 1e-5
         let scaled: MGVec3 = dir * grow
-        let nudge: MGVec3 = dir * (1e-3 / len)
         let past: MGVec3 = eye + scaled
+        let nudge: MGVec3 = dir * (1e-3 / len)
         return past + nudge
     }
 
@@ -672,31 +678,29 @@ extension MGSolidDocument {
         return q - step
     }
 
-    /// The far ends of a `g` × `g` grid of rays across the part (mesh in the part's frame, `eye` in that frame, `t` the
-    /// part's placement), row by row, leaving out rays that do not point away from the eye. Empty for `g` ≤ 0 or an eye
-    /// at the mesh's centre.
-    static func anchorGridTargets(_ mesh: MGMesh, eye eyeL: MGVec3, placement t: MGTransform, grid g: Int) -> [MGVec3] {
+    /// The ray grid across a part as the camera sees it (mesh in the part's frame, `eye` in that frame, `t` the part's
+    /// placement); nil for `g` ≤ 0 or an eye at the mesh's centre. Rays come from `anchorGridTarget`, one at a time.
+    static func anchorGrid(_ mesh: MGMesh, eye eyeL: MGVec3, placement t: MGTransform, grid g: Int) -> MGAnchorGrid? {
         let c: MGVec3 = mesh.bounds.center, toC: MGVec3 = c - eyeL, dl: Double = toC.length
-        guard g > 0, dl > 1e-9, dl.isFinite else { return [] }
+        guard g > 0, dl > 1e-9, dl.isFinite else { return nil }
         let fwd: MGVec3 = toC * (1 / dl)
         var right: MGVec3 = fwd.cross(t.inverse.applyVector(MGVec3(0, 0, 1)))
         if right.length < 1e-6 { right = fwd.cross(t.inverse.applyVector(MGVec3(1, 0, 0))) }
         right = right.normalized
         let up: MGVec3 = right.cross(fwd), ext: Double = mesh.bounds.size.length / 2
-        let reach: Double = dl + ext + 1
-        var out: [MGVec3] = []
-        for i in 0..<g {
-            for j in 0..<g {
-                let u: Double = anchorGridCoordinate(i, g), w: Double = anchorGridCoordinate(j, g)
-                let across: MGVec3 = c + right * (u * ext)
-                let point: MGVec3 = across + up * (w * ext)
-                let dir: MGVec3 = point - eyeL, along: Double = dir.dot(fwd)
-                guard along > 1e-9 else { continue }
-                let end: MGVec3 = dir * (reach / along)
-                out.append(eyeL + end)
-            }
-        }
-        return out
+        return MGAnchorGrid(c: c, dl: dl, fwd: fwd, right: right, up: up, ext: ext)
+    }
+
+    /// The far end of ray (`i`, `j`) of the `g` × `g` grid; nil when the ray does not point away from the eye.
+    static func anchorGridTarget(_ grid: MGAnchorGrid, eye eyeL: MGVec3, _ i: Int, _ j: Int, _ g: Int) -> MGVec3? {
+        let u: Double = anchorGridCoordinate(i, g), w: Double = anchorGridCoordinate(j, g)
+        let across: MGVec3 = grid.c + grid.right * (u * grid.ext)
+        let point: MGVec3 = across + grid.up * (w * grid.ext)
+        let dir: MGVec3 = point - eyeL, along: Double = dir.dot(grid.fwd)
+        guard along > 1e-9 else { return nil }
+        let reach: Double = grid.dl + grid.ext + 1
+        let end: MGVec3 = dir * (reach / along)
+        return eyeL + end
     }
 
     /// Cell `i` of `g` across [-1, 1], at the cell's centre.
@@ -707,9 +711,9 @@ extension MGSolidDocument {
 
     /// The sample points of one mesh (in the part's frame): nearest points of the `near` triangles nearest to
     /// `authored`, `spread` centroids spread evenly over the triangles, `caps` cap centroids, the box centre.
-    static func anchorSamples(_ mesh: MGMesh, cut: MGSectionCut?, around authored: MGVec3, near nearCount: Int, spread spreadCount: Int,
-                              caps capCount: Int) -> [(point: MGVec3, cap: Bool)] {
-        let n: Int = mesh.triangleCount, pos: [MGVec3] = mesh.positions
+    static func anchorSamples(_ mesh: MGMesh, _ pos: [MGVec3], cut: MGSectionCut?, around authored: MGVec3, near nearCount: Int,
+                              spread spreadCount: Int, caps capCount: Int) -> [(point: MGVec3, cap: Bool)] {
+        let n: Int = mesh.triangleCount
         var near: [(d: Double, i: Int, q: MGVec3)] = []
         near.reserveCapacity(n)
         for i in 0..<n {
@@ -771,10 +775,9 @@ extension MGSolidDocument {
 
     /// Whether `l` lies in `box` grown by `g` on every side.
     static func anchorBoxHolds(_ box: MGBounds, _ l: MGVec3, grow g: Double) -> Bool {
-        let inX: Bool = l.x >= box.min.x - g && l.x <= box.max.x + g
-        let inY: Bool = l.y >= box.min.y - g && l.y <= box.max.y + g
-        let inZ: Bool = l.z >= box.min.z - g && l.z <= box.max.z + g
-        return inX && inY && inZ
+        guard l.x >= box.min.x - g, l.x <= box.max.x + g else { return false }
+        guard l.y >= box.min.y - g, l.y <= box.max.y + g else { return false }
+        return l.z >= box.min.z - g && l.z <= box.max.z + g
     }
 
     /// The anchor source of `id` with `anchor` in place: the label's `at` or the pointer's `to`, in a copy of
@@ -797,6 +800,10 @@ extension MGSolidDocument {
 /// The search's screen of one view (`MGSolidDocument.anchorScreen`): each blocking part's world box and inverse
 /// placement, and the parts the cut exception would exempt.
 struct MGAnchorScreen { let boxes: [MGBounds]; let inverses: [MGTransform]; let exempt: Set<String> }
+
+/// The search's ray grid across one part in one view (`MGSolidDocument.anchorGrid`): the mesh box centre, the eye's
+/// distance to it, the camera-facing axes and half the box diagonal.
+struct MGAnchorGrid { let c: MGVec3; let dl: Double; let fwd: MGVec3; let right: MGVec3; let up: MGVec3; let ext: Double }
 
 /// One full re-check of a document with suggested anchors applied (`MGSolidReport`, `MGExplainerReport`): the copy's
 /// anchor issues (off part and every framed view, with the copy's own framing), the annotations each framed view shows,
