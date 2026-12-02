@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "efb6b691a7587c0467a3eabc2dc0efddc3cfac506a7f4861eab7038d2a9fa365"
+      "sha256": "4907969a64c7809d99a0c9ad1907c5d2d89579c19a8b14bc9a02453641e02148"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1506,6 +1506,10 @@
       "sha256": "804f16fa3f9c302b75a878207b0285a8c8161d442999873b81955a9bafb4bc47"
     },
     {
+      "path": "Tests/MartyGraphicsTests/ChipRasterDeterminismTests.swift",
+      "sha256": "cca193efe304d0e284d0e772970b4d9a14c9197e0e9f9060b8db1bc89b60a3ed"
+    },
+    {
       "path": "Tests/MartyGraphicsTests/ControllerRollbackTests.swift",
       "sha256": "11ff15dd648cc86f29c06484eb9ec122496bc7d87266050b6d3dcf7ae310423c"
     },
@@ -2639,7 +2643,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "02edc95d6d003e33e05a76cda5366a3b0fc9b65d6e2594291af6e8f2899fe676"
+      "sha256": "7b3d751408b90da73922acbf720a9a5d253875dd7a06b00ef57d5ea6b06a29ed"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -4023,7 +4027,7 @@
     },
     {
       "path": "tools/parity/README.md",
-      "sha256": "2b0b5ca08c5514b7aafe18d69ae49a2c801ee3e8d9c0217fdf83ad353e6128f3"
+      "sha256": "6168e888c1dd5434bf04a2a94a61ee5ca6480398da235ef1bd5bed1fef79214f"
     },
     {
       "path": "tools/parity/calibration.json",
@@ -4032,6 +4036,26 @@
     {
       "path": "tools/parity/cases.json",
       "sha256": "9ab5218aab2b0e6f9a26ead8209f119e1b4da39755680fa13026f544e050cf11"
+    },
+    {
+      "path": "tools/parity/chip-states/paper-phone320-short-first.png",
+      "sha256": "1454c7f1a840681d3438a520f94f47a15b376ac36bbdaaa072b4d7b8063631f6"
+    },
+    {
+      "path": "tools/parity/chip-states/paper-phone320-short-repeat.png",
+      "sha256": "b8b196fbb7dda6fd49113f3c23d9c77a7168c4156391435921188f4b9075f002"
+    },
+    {
+      "path": "tools/parity/chip-states/studio-pane170-short-first.png",
+      "sha256": "54dfdd73396ad33811054b2be0660e52dcc161b23313025f8cebaae4337ca362"
+    },
+    {
+      "path": "tools/parity/chip-states/studio-pane170-short-repeat.png",
+      "sha256": "43fc8e225f81c4dd0b0074ad9026e4ff89827c815fdd120f7f61353dc169220f"
+    },
+    {
+      "path": "tools/parity/chip_tolerance.py",
+      "sha256": "03bfc06b4ad02fcfba604fc65d03b5051f0e92acbc56b0a5c7713af9dd0c42d7"
     },
     {
       "path": "tools/parity/compare.py",
@@ -4152,6 +4176,10 @@
     {
       "path": "tools/tests/test_check_dco.py",
       "sha256": "9a9e61b22fb6a6dc1284bc17aa1ca2eef662be7625a23ba72e1b1daca6e82cf3"
+    },
+    {
+      "path": "tools/tests/test_chip_tolerance.py",
+      "sha256": "da6d6e682bd49e559ee03bb13fdfededbf007199e3202c6bea64ad2f88f9d666"
     },
     {
       "path": "tools/tests/test_design_palette.py",

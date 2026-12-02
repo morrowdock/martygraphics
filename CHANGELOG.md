@@ -212,6 +212,12 @@
 - Note in the source why lesson and explainer reasons keep their own unknown-key rule.
 
 ### Added
+- Scope-chip raster tolerance (`tools/parity/chip_tolerance.py`) and its repro (`ChipRasterDeterminismTests`, macOS,
+  only with `MG_CHIP_DETERMINISM_OUT`). `ImageRenderer.cgImage` draws a stroke or text that the process drew before
+  in another raster state than its first draw, so a chip still could change from run to run with no code change (3
+  Studio review stills: up to 114 px, at most 46 apart). The cause is inside SwiftUI, and no `Canvas` or
+  `ImageRenderer` setting we tried removes it; see "Chip raster determinism" in `tools/parity/README.md`. Two frames of one chip match when they differ by at most 1 except on the
+  outline's bottom row (at most 50 apart), calibrated on every state measured on the Mac mini. No pixel changes.
 - Web prototype: the design v2 frame chrome in Studio and Paper. The board draws its scope chip as the Swift board
   does: the `MGScopeChipFit` rule, inside the safe area. `--preset shorts|x|lesson` (`preset` in a render request)
   frames a step as a board export with the title, the scope chip and, with `--captions` (the default for Shorts), the
