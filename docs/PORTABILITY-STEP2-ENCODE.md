@@ -156,6 +156,13 @@ Two hosts were read (read-only) for uses of `canonical`, `canonicalData`, `canon
 | CollinCraig/Morrowdock, `slice/hide-unreviewed` `3d09680c` (`native-study/App/MartyLiveLesson.swift`) | Saves `session.snapshot().canonicalData` under a key that hashes the **raw lesson JSON text**, not canonical bytes; restores by parsing | Yes, the snapshot bytes | None: `restore` parses the text, so member order does not matter, and the key does not depend on the encoder. |
 | the same (`MartyLiveLesson.swift`) | `facts.canonicalString` in a prompt | No | Member order in a prompt. |
 
+**marty's engine revision.** `MartyPin.engineRevision` (`Sources/MartyEngine/JSONOut.swift`) is written by hand, but it
+is the pinned MartyGraphics commit: `MartyEngineTests.testPinMatchesPackageResolved` fails unless `Package.swift` and
+`Package.resolved` name the same commit, and the pull request template says a re-pin updates it. The current pin
+(`8d1ab5e`) does not hold this change. So any re-pin to a MartyGraphics commit that holds it changes
+`engineRevision`, and with it every render key, as FD asked: marty never compares a manifest across this change. No
+marty change is needed beyond the normal re-pin.
+
 Other Morrowdock `canonical` and `fingerprint` names (`WordLedger…`, `PhysicsAnchorWire`, `AILab…`) belong to its own
 JSON types, not `MGJSON`.
 
@@ -183,8 +190,9 @@ JSON types, not `MGJSON`.
    **Decided 2026-12-02: (a), switch with this order.** Reasons: Foundation's order was already not deterministic for
    20-digit runs and some zero-padded keys; the size is exact everywhere, so no limit moves; parsed scene ids and keys
    are ASCII and short. The [host audit](#host-compatibility) found digests of `canonicalData` that marty stores in
-   render manifests; a new engine revision never reads them back (confirmation of (a) with that finding:
-   [STATUS](#status)). Not chosen: (b) keep Foundation's
+   render manifests; a new engine revision never reads them back. FD confirmed (a) with that finding (2026-12-02), on
+   two conditions: the CHANGELOG calls the order of out-of-domain keys a behaviour change and states the in-domain
+   guarantee, and the change ships in an engine revision that changes `MartyPin.engineRevision` (it does, see above). Not chosen: (b) keep Foundation's
    comparator on Apple platforms for objects with such a key (keeps a Foundation dependency and the non-determinism),
    and (c) do not switch.
 
@@ -298,9 +306,8 @@ Not run: iOS (no simulator was used), older macOS versions, and the XCTest cases
 
 ## STATUS
 
-As of 2026-12-02: **switched (decision (a)); after review R1 the key order is a total order and the parity domain is
-per object; re-verification below; push held for confirmation** of decision (a) with the host finding (marty stores
-digests of `canonicalData` in render manifests that a new engine revision never reads back).
+As of 2026-12-02: **switched (decision (a), confirmed by FD with the host finding); after review R1 the key order is a
+total order and the parity domain is per object; verified (r4 below).**
 
 - **Done:** `MGJSONEncode` and the total `MGJSONKeyOrder`; the switch of `canonicalData` and `canonicalByteCount`;
   fixtures (108 values) and the Python model; `JSONEncodeTests`; the standalone check; the Python test; the corrected
@@ -311,4 +318,4 @@ digests of `canonicalData` in render manifests that a new engine revision never 
   all 1,986,838 generated triples; it equals Foundation's comparator on 1,886,150 in-domain ASCII pairs; build,
   `JSONEncodeTests`, `JSONDecodeTests` and 18 parser and model classes pass. The full suite last ran on the switch
   before R1 (1,363 run, 0 failures); R1 changed only the order outside the domain, the tests and the docs.
-- **Decided:** recorded difference 1, option (a) (2026-12-02); to be confirmed with the host finding above.
+- **Decided:** recorded difference 1, option (a) (2026-12-02), confirmed by FD with the marty manifest finding.

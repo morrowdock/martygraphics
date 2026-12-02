@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "810f728b830d6a32c3c50bfe8b5133792d2875a4de2cf995134e2b5ddc984485"
+      "sha256": "957d2d81d4d50dbb286c230b3094b8a763b5977c94d783bb6952c04cca543f5f"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -2679,7 +2679,7 @@
     },
     {
       "path": "docs/PORTABILITY-STEP2-ENCODE.md",
-      "sha256": "1dfb401bad473e81b6fa990ea2a95b7c5987467ebc8c1e291addf291872d251d"
+      "sha256": "d3b162b3a50ad58ead31fe4478fc3e7b51a8c5fa59d5dae510254faeaca5c880"
     },
     {
       "path": "docs/PORTABILITY-STEP2-JSON.md",
