@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "0a0158461c08c790b10fe022f3499d8a1b4df664c6d1e2fd288b9854dbf734d6"
+      "sha256": "3bc5fc087e6cfdaab5859c8615ba3d2e227dec618dea08fef4b5366561a6bd38"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -4099,7 +4099,7 @@
     },
     {
       "path": "tools/tests/test_design_v2_parity.py",
-      "sha256": "e361b0e419536ac04a793b4b4e130a5a1eb366cdda59845cd852604682fbbad8"
+      "sha256": "a72f62eb464d6cda4259cc20e91ac26017a5378e99078f9d1f7bdb5bcb85bfd7"
     },
     {
       "path": "tools/tests/test_mg_expr.py",
@@ -4159,7 +4159,7 @@
     },
     {
       "path": "tools/web-renderer/README.md",
-      "sha256": "09fd7464c98ce69bff29cb72cf40b80f98e4e66db6eb254c5e451b9fb5ea9767"
+      "sha256": "015f16172efa9b6ac1052d7241f26b1fb4a31a4fae12fce73c04049e28c82c87"
     },
     {
       "path": "tools/web-renderer/package-lock.json",
@@ -4263,7 +4263,7 @@
     },
     {
       "path": "tools/web-renderer/src/gfx.ts",
-      "sha256": "c7b9a5a5e0482eee1956eec5973d1546ff3bba52dd0262f816802be9b8b548e3"
+      "sha256": "2cf3fdc676f827ab78d5659e84c246d0ee37d42621f36d782349cb5eb9345123"
     },
     {
       "path": "tools/web-renderer/src/glyphs.ts",
@@ -4311,7 +4311,7 @@
     },
     {
       "path": "tools/web-renderer/src/renderer.ts",
-      "sha256": "dffe7dc933d676bbd642165ab95dfc3bf7b3a912662287ded86fb01c4d198f51"
+      "sha256": "7df797c2b473caa4585b20568dd28f880c949f3bbbaab8efb1d4bb2c95af2399"
     },
     {
       "path": "tools/web-renderer/src/templates-core.ts",
@@ -4323,7 +4323,7 @@
     },
     {
       "path": "tools/web-renderer/src/theme.ts",
-      "sha256": "59dbb855951f5d9fc13866d2386e4dc5f93942948db751c835a62b6f17575b6c"
+      "sha256": "40769ae9c5781143c70698b5099584d497a63a98cb25167c18d657ceb39a845f"
     },
     {
       "path": "tools/web-renderer/src/timeline.ts",
@@ -4419,7 +4419,7 @@
     },
     {
       "path": "tools/web-renderer/test/design-v2.unit.test.mjs",
-      "sha256": "d79348cc10a4b1ef426ae0a2cec8f9a781f9706a3c02f7c3e6ebf0f028b2a027"
+      "sha256": "cb1dd78d3cbac5492c25022123e7092a27444ede60dbd0458bfad0eee162eb62"
     },
     {
       "path": "tools/web-renderer/test/engine.unit.test.mjs",
@@ -4804,6 +4804,10 @@
     {
       "path": "tools/web-renderer/test/swift-parser-cases.mjs",
       "sha256": "e474bd741c542474398964e9d097fa9698c88e77ea3962d44399924b74198088"
+    },
+    {
+      "path": "tools/web-renderer/test/v2-marks.render.test.mjs",
+      "sha256": "e31dfc3ebf6aa7c3b836dd3d807a053f3183613b368157b69749ea5b8e5610d1"
     },
     {
       "path": "tools/web-renderer/tsconfig.json",

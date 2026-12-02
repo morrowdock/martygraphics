@@ -162,6 +162,8 @@ export interface TextStyle {
   size: number;
   weight: Weight;
   design?: Design;
+  /** A design v2 face (Swift `boardFont` in Studio and Paper) instead of the system stacks; `design` is then unused. */
+  face?: V2Face;
 }
 
 const WEIGHTS: Record<Weight, number> = { regular: 400, medium: 500, semibold: 600, bold: 700, heavy: 800 };
@@ -195,9 +197,16 @@ export const v2Font = (face: V2Face, weight: number, size: number): string => `$
 /** SF Pro vertical metrics (hhea ascender 1950, descender 494, line gap 0 per 2048 units). */
 const ASCENT = 1950 / 2048;
 const DESCENT = 494 / 2048;
-export const lineHeight = (size: number) => (ASCENT + DESCENT) * size;
+/** Ascent and descent per em of the style's face: SF Pro's, or the v2 face's (`V2_METRICS`). */
+const faceMetrics = (style: TextStyle) => (style.face ? V2_METRICS[style.face] : { ascent: ASCENT, descent: DESCENT });
+/** One line box of `style`: its face's ascent plus descent. */
+export const lineHeight = (style: TextStyle) => {
+  const m = faceMetrics(style);
+  return (m.ascent + m.descent) * style.size;
+};
 
 export function font(style: TextStyle): string {
+  if (style.face) return v2Font(style.face, WEIGHTS[style.weight], style.size);
   return `${WEIGHTS[style.weight]} ${style.size}px ${FONT_STACKS[style.design ?? "default"]}`;
 }
 
@@ -253,7 +262,7 @@ export function layoutText(ctx: CanvasRenderingContext2D, s: string, style: Text
   }
   const widths = lines.map((l) => ctx.measureText(l.replace(/\s+$/u, "")).width);
   ctx.restore();
-  return { lines, widths, width: ceilToGrid(Math.max(0, ...widths)), height: ceilToGrid(lines.length * lineHeight(style.size)) };
+  return { lines, widths, width: ceilToGrid(Math.max(0, ...widths)), height: ceilToGrid(lines.length * lineHeight(style)) };
 }
 
 export type Anchor = "center" | "leading" | "trailing";
@@ -277,7 +286,8 @@ function drawLines(ctx: CanvasRenderingContext2D, t: TextLayout, style: TextStyl
   ctx.fillStyle = css(color);
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  const lh = lineHeight(style.size);
-  t.lines.forEach((line, i) => ctx.fillText(line, r.x, r.y + i * lh + ASCENT * style.size));
+  const lh = lineHeight(style);
+  const ascent = faceMetrics(style).ascent * style.size;
+  t.lines.forEach((line, i) => ctx.fillText(line, r.x, r.y + i * lh + ascent));
   ctx.restore();
 }

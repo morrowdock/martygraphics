@@ -89,13 +89,34 @@ read it, and so do `test/chrome.unit.test.mjs` and `test/chrome.render.test.mjs`
 package adds no copy. Text is placed with their hhea metrics (Bricolage 930 / −270, DM Mono
 992 / −310 per 1000). A host page that uses `dist/browser.js` declares the two families itself.
 Where a face does not load, the documented fallbacks draw instead: SF Pro, then the system UI
-font; SF Mono, then the system monospace. Board labels and item text still use the classic
-system font stack in every theme.
+font; SF Mono, then the system monospace. The classic theme keeps the system font stack.
 
 Limits: lines break after spaces and at line feeds (CoreText also breaks after hyphens); the
 pills and the bar have circular corners where SwiftUI's default style is continuous; the alpha
 presets (`shorts-alpha`, `lesson-alpha`) are not ported. Swift still renders the reference
 frames: compare a web export with a Swift export of the same scene before you rely on it.
+
+## Design v2 marks and text (Studio and Paper)
+
+In the `studio` and `paper` themes the board draws its marks and text as the Swift board's v2
+branches do (`MGCanvasRenderer`). The classic theme keeps its look; the snapshot tests check it.
+
+- **Text** (`boardFont`): Bricolage Grotesque, or DM Mono for code, at the source size × 2 u,
+  rounded: 28 px item text and 36 px node names at u = 1. Labels use the label size (38 px in
+  16:9 at 1080 px), and plot range ticks DM Mono at max(label floor, 14 × the label scale). Item
+  text and code are `ink`, not the item's hue. Labels keep 12 u clear of text and plots.
+- **Marks:** no glow anywhere. Nodes are `objectFill` with their hue as the outline. Bodies are
+  their hue at 25 % with a 4 u blue outline. Inclines and pulleys have a flat 22 % fill, and
+  bars a flat fill. A highlight draws nothing of its own: its target takes the focus treatment
+  (`resolvedFocus`: the last highlight's target, else the step's focus).
+- **Plots:** no panel fill, border or glow; grid lines on the half-pixel grid in `line`; the
+  first plot in draw order is the blue series, 2.8 u wide; the x ticks sit 16 u below the frame
+  and the y origin tick 8 u further left, or is left out when both ranges start at 0; the axis
+  names sit 44 u below.
+
+The native↔web frame-parity harness (branch `test/native-web-frame-parity`, `tools/parity`)
+compares these frames with native frames from the Mac mini. All 8 cases pass with this port;
+the first baseline, before it, failed all 8.
 
 ## Item kinds
 
@@ -134,7 +155,7 @@ the opt-in geometry pack (`rotate2d`) and host-registered packs.
 | Audio graph playback and caption export | Outside the settled, muted PNG renderer. |
 | Accessibility text (`alt`) | Refused at the scene and step level. |
 | Text validation and repeated object keys | Main's line-feed and separator rules, post-fill length limit, and `scene.key.duplicate.<path>` are enforced. Graph readout placeholders remain unsupported. |
-| Drawing | Draws as engine `5e4952e`. Label leaders, new arrowheads and dash phase, whole-point label sizes, and the new draw-on pop are not ported, so frames differ from main. |
+| Drawing | Draws as engine `5e4952e`, with the design v2 marks and text of main in Studio and Paper. Label leaders and their placement rule, new arrowheads and dash phase, whole-point label sizes, and the new draw-on pop are not ported, so frames differ from main. |
 
 The historical tests require a Git checkout containing `5e4952e` to read the matching Swift
 fixture sources. Parser agreement is scoped to the cases below. Main also sanitizes unknown-key
@@ -307,7 +328,7 @@ Playwright's Chromium only.
 
 ## Tests
 
-`npm test` builds and runs all 658 tests:
+`npm test` builds and runs all 670 tests:
 
 | File | Tests | What |
 | --- | ---: | --- |
@@ -317,10 +338,11 @@ Playwright's Chromium only.
 | `test/render-snapshot.render.test.mjs` | 88 | 86 frames against `test/snapshots` thumbnails (4× reduced; ≤ 0.5% of pixels may change by more than 16) |
 | `test/cli.render.test.mjs` | 7 | Sizes, scale, all steps, packs, patches, themes and export presets, fail-closed refusals, usage errors |
 | `test/parity-metric.render.test.mjs` | 7 | The shared parity metric: unchanged scenes pass, both negative controls fail, missing evidence fails, a shadow override lasts one render |
-| `test/design-v2.unit.test.mjs` | 6 | The shared frame grid, glyph set and focus frame table; the ring draw-on's start and tips (`parity/focus-motion.json`); focus dimming and colours |
+| `test/design-v2.unit.test.mjs` | 8 | The shared frame grid, glyph set and focus frame table; the ring draw-on's start and tips (`parity/focus-motion.json`); focus dimming and colours; v2 text sizes and faces; the line and object fill tokens |
 | `test/design-v2.render.test.mjs` | 7 | The v2 focus in a real canvas: ring colours, the draw-on from mid-right up to its tip, the plot ring, the old ring's fade, a focused vector |
 | `test/chrome.unit.test.mjs` | 7 | The chip fit, the chip's frame, the caption bar and the export layout against `parity/chrome.json`; presets, scope text, line wrapping |
 | `test/chrome.render.test.mjs` | 16 | The fonts load; Studio and Paper exports (title, chip, bar, one tick per step, nothing outside the safe area); the board chip's place; a long scope in a 170 × 278 pane; refused export requests |
+| `test/v2-marks.render.test.mjs` | 10 | The v2 marks in Studio and Paper: node fill, body fill and outline, ink text, a plot with no panel and a blue series, a highlight shown through the focus ring |
 
 `npm run test:unit` skips the browser. After a renderer change, `npm run update-snapshots`
 rewrites the thumbnails for review. `npm run python-results` recaptures the Python

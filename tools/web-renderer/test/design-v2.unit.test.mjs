@@ -17,7 +17,7 @@ import {
 } from "../dist/glyphs.js";
 import { focusMotionAt } from "../dist/focus-motion.js";
 import { ringFor, ringLength, ringPointAt, ringStart, ringTip, traceRing } from "../dist/focus-ring.js";
-import { focusOpacity } from "../dist/renderer.js";
+import { boardType, focusOpacity } from "../dist/renderer.js";
 import { board, color, paper, studio } from "../dist/theme.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -136,6 +136,39 @@ test("focus dimming and ring colours follow the Swift board", () => {
   assert.deepEqual(paper.ring, paper.ink);
   assert.notDeepEqual(paper.ring, paper.focus);
   assert.deepEqual(studio.ring, studio.focus);
+});
+
+test("board text follows Swift boardFont: v2 faces at size × textScale; the classic theme unchanged", () => {
+  // 1920 × 1080: u = 1, textScale 2, label scale 2, label floor 30.
+  const v2 = boardType(true, 1920, 1080);
+  assert.deepEqual(v2.style(14, "medium"), { size: 28, weight: "medium", face: "display" });
+  assert.deepEqual(v2.style(13, "bold"), { size: 26, weight: "bold", face: "display" });
+  assert.deepEqual(v2.style(14, "medium", { mono: true }), { size: 28, weight: "medium", face: "mono" });
+  assert.deepEqual(v2.style(18, "bold", { design: "rounded" }), { size: 36, weight: "bold", face: "display" });
+  assert.deepEqual(v2.label, { size: 38, weight: "semibold", face: "display" });
+  assert.deepEqual(v2.small, { size: 24, weight: "medium", face: "display" });
+  assert.deepEqual(v2.tick, { size: 30, weight: "regular", face: "mono" });
+  // A small board: u floors at 0.5 (textScale 1); no label floor below 1080.
+  const phone = boardType(true, 480, 320);
+  assert.deepEqual(phone.style(14, "medium"), { size: 14, weight: "medium", face: "display" });
+  assert.deepEqual(phone.tick, { size: 8, weight: "regular", face: "mono" });
+  // Classic: the system stacks at the source sizes, as before.
+  const classic = boardType(false, 1920, 1080);
+  assert.deepEqual(classic.style(14, "medium"), { size: 14, weight: "medium" });
+  assert.deepEqual(classic.style(14, "medium", { mono: true }), { size: 14, weight: "medium", design: "monospaced" });
+  assert.deepEqual(classic.style(18, "bold", { design: "rounded" }), { size: 18, weight: "bold", design: "rounded" });
+  assert.deepEqual(classic.label, { size: 13, weight: "semibold" });
+  assert.deepEqual(classic.small, { size: 12, weight: "medium" });
+  assert.deepEqual(classic.tick, classic.small);
+});
+
+test("the v2 themes carry the Swift line and object fill tokens", () => {
+  const hex = (c) => (c.r << 16) | (c.g << 8) | c.b;
+  assert.equal(hex(studio.grid), 0x2b2f38);
+  assert.equal(hex(paper.grid), 0xdcd4cb);
+  assert.equal(hex(studio.objectFill), 0x24354e);
+  assert.equal(hex(paper.objectFill), 0xdee9f6);
+  assert.equal(board.objectFill, undefined);
 });
 
 test("Reject is negative red in both modern themes (Swift MGGlyph.statusRole)", () => {

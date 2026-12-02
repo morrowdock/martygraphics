@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Port of `MGCanvasRenderer.draw` (Sources/MartyGraphics/MGCanvasRenderer.swift) to the HTML canvas: neon-on-dark
-// board, glowing vectors drawn from the body's edge, collision-free labels, pulsing focus. No state; the caller owns
-// time and steps. Geometry, colours, line widths, dash patterns and draw order follow the Swift source line by line.
+// board, glowing vectors drawn from the body's edge, collision-free labels, pulsing focus; in the design v2 themes
+// (Studio, Paper) the flat v2 marks and text of the Swift board. No state; the caller owns time and steps. Geometry,
+// colours, line widths, dash patterns and draw order follow the Swift source line by line.
 
 import { format } from "./format.js";
 import {
-  type Anchor, type Pt, type TextStyle, drawText, drawTextIn, ellipse, fill, layer, layoutText, linearGradient,
-  polyline, radialGradient, rectPath, roundedRect, setPixelGrid, stroke, trimPolyline,
+  type Anchor, type Design, type Pt, type TextStyle, type Weight, drawText, drawTextIn, ellipse, fill, layer, layoutText,
+  linearGradient, polyline, radialGradient, rectPath, roundedRect, setPixelGrid, stroke, trimPolyline,
 } from "./gfx.js";
 import {
   type LabelRequest, type Rect, Viewport, bounds, inset, maxX, maxY, midX, midY, minX, minY, place, rect, shaftStart,
@@ -45,6 +46,21 @@ export interface RenderInput {
   labelBounds?: Rect;
   /** False leaves the background to the caller (an export fills the whole frame first). */
   drawsBackground?: boolean;
+  /** True when `focus` is already the focus to draw (Swift `focusResolved`): no highlight takes it over. */
+  focusResolved?: boolean;
+}
+
+/**
+ * Swift `MGCanvasRenderer.resolvedFocus`: the target of the last highlight (in draw order) that points at an item on the
+ * board, else `focus`. A v2 highlight draws nothing of its own; its target takes the focus treatment.
+ */
+export function resolvedFocus(items: MGItem[], focus: string | undefined): string | undefined {
+  const ids = new Set(items.map((i) => i.id));
+  for (let k = items.length - 1; k >= 0; k--) {
+    const item = items[k];
+    if (item.kind === "highlight" && item.ref !== undefined && ids.has(item.ref)) return item.ref;
+  }
+  return focus;
 }
 
 /** Swift `MGCanvasRenderer.focusOpacity`: structure keeps full strength, other marks go to `dim`, `progress` of the way. */
@@ -131,7 +147,7 @@ const LABEL: TextStyle = { size: 13, weight: "semibold" };
 /** Swift `Int(x.rounded())` on the fan key: schoolbook rounding, half away from zero. */
 const roundHalfAway = (x: number) => (x < 0 ? -Math.round(-x) : Math.round(x));
 
-/** Draws one 2D frame into `ctx` (logical points; `dpr` device pixels per point, already applied as the transform). */
+/** Swift `MGCanvasRenderer.labelPointSize` after `fitBoardTypography`: the v2 label size of a `width` × `height` board. */
 export function modernLabelSize(width: number, height: number): number {
   const shortSide = Math.min(width, height);
   const floor = shortSide >= 1080 ? (width > height ? 30 : 28) : 1;
@@ -139,13 +155,50 @@ export function modernLabelSize(width: number, height: number): number {
   return Math.max(floor, Math.round(roleSize * shortSide / 1080));
 }
 
+/**
+ * The board's text (Swift `MGCanvasRenderer.boardFont`, `labelPointSize` and `axisTick`): in the classic theme the
+ * system font at the source size; in Studio and Paper Bricolage Grotesque, or DM Mono for `mono`, at size × `textScale`
+ * (2 u) rounded, labels at the label size and plot ticks in DM Mono at max(label floor, 14 × label scale).
+ */
+export interface BoardType {
+  modern: boolean;
+  style(size: number, weight: Weight, opts?: { mono?: boolean; design?: Design }): TextStyle;
+  /** Item labels (13 pt semibold in the classic theme). */
+  label: TextStyle;
+  /** Small notes: axis names, bar labels, array indices (12 pt medium in the classic theme). */
+  small: TextStyle;
+  /** Plot range ticks. */
+  tick: TextStyle;
+}
+
+export function boardType(modern: boolean, width: number, height: number): BoardType {
+  const textScale = 2 * Math.max(0.5, Math.min(width, height) / 1080);
+  const shortSide = Math.min(width, height);
+  const labelFloor = shortSide >= 1080 ? (width > height ? 30 : 28) : 0;
+  const style = (size: number, weight: Weight, opts: { mono?: boolean; design?: Design } = {}): TextStyle => {
+    if (modern) return { size: Math.max(1, Math.round(size * textScale)), weight, face: opts.mono ? "mono" : "display" };
+    const design = opts.mono ? "monospaced" : opts.design;
+    return design ? { size, weight, design } : { size, weight };
+  };
+  return {
+    modern,
+    style,
+    label: modern ? { size: modernLabelSize(width, height), weight: "semibold", face: "display" } : LABEL,
+    small: modern ? style(12, "medium") : SMALL,
+    tick: modern ? { size: Math.max(1, labelFloor, Math.round(14 * (2 * shortSide) / 1080)), weight: "regular", face: "mono" } : SMALL,
+  };
+}
+
+/** Draws one 2D frame into `ctx` (logical points; `dpr` device pixels per point, already applied as the transform). */
+
 export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1): void {
   const vp = input.viewport;
   const theme = input.theme ?? board;
   const size = vp.size;
   const modern = theme.focus !== undefined;
   const unit = Math.max(0.5, Math.min(size.width, size.height) / 1080);
-  const labelType: TextStyle = modern ? { ...LABEL, size: modernLabelSize(size.width, size.height) } : LABEL;
+  const bt = boardType(modern, size.width, size.height);
+  const labelType = bt.label;
   const appear = input.appear ?? {};
   const emphasis = input.emphasis ?? new Set<string>();
   const markers = input.markers ?? {};
@@ -187,12 +240,16 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
   const sorted = input.items.map((item, index) => ({ item, index }))
     .sort((a, b) => (LAYER[a.item.kind] ?? 0) - (LAYER[b.item.kind] ?? 0) || a.index - b.index)
     .map((e) => e.item);
+  // Swift v2: the first plot in draw order is the blue series.
+  const firstPlotID = sorted.find((i) => i.kind === "plot")?.id;
 
-  // v2 focus (Swift parity): marks dim as `motion.dim` goes to 1; the ring, the wash and a focused vector start with
+  // v2 focus (Swift parity, `focusFrame`): the focus is the target of the last highlight on the board, else the step's
+  // focus (`resolvedFocus`); marks dim as `motion.dim` goes to 1; the ring, the wash and a focused vector start with
   // the ring.
-  const focusID = modern && input.focus !== undefined && byID.has(input.focus) ? input.focus : undefined;
+  const focusTarget = modern && !input.focusResolved ? resolvedFocus(sorted, input.focus) : input.focus;
+  const focusID = modern && focusTarget !== undefined && byID.has(focusTarget) ? focusTarget : undefined;
   const ringID = motion.ring > 0 ? focusID : undefined;
-  const leavingID = modern && motion.leaving > 0 && input.leavingFocus !== undefined && input.leavingFocus !== focusID
+  const leavingID = modern && motion.leaving > 0 && input.leavingFocus !== undefined && input.leavingFocus !== focusTarget
     && byID.has(input.leavingFocus) ? input.leavingFocus : undefined;
   const baseAlpha = ctx.globalAlpha;
   for (const item of sorted) {
@@ -234,19 +291,26 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
         ctx.rotate((-n(item, "angle") * Math.PI) / 180);
         const r = rect(-side / 2, -side / 2, side, side);
         const shape = ball ? ellipse(r) : roundedRect(r, side * 0.14);
-        layer(ctx, dpr, (l) => {
-          fill(l, shape, ball
-            ? radialGradient(l, [opacity(color, 0.95), opacity(color, 0.55)], { x: -side * 0.18, y: -side * 0.2 }, 1, side * 0.7)
-            : linearGradient(l, [opacity(color, 0.95), opacity(color, 0.6)], { x: 0, y: -side / 2 }, { x: 0, y: side / 2 }));
-        }, { shadow: { color: opacity(color, 0.55), radius: 10 } });
-        stroke(ctx, shape, css({ r: 255, g: 255, b: 255, a: 0.35 }), { width: 1.5 });
+        if (modern) {
+          // Swift v2: the hue at 25 %, a `regular` (4 u) outline in blue, no glow.
+          fill(ctx, shape, css(opacity(color, 0.25)));
+          stroke(ctx, shape, css(roleColor(theme, "blue")), { width: 4 * unit });
+        } else {
+          layer(ctx, dpr, (l) => {
+            fill(l, shape, ball
+              ? radialGradient(l, [opacity(color, 0.95), opacity(color, 0.55)], { x: -side * 0.18, y: -side * 0.2 }, 1, side * 0.7)
+              : linearGradient(l, [opacity(color, 0.95), opacity(color, 0.6)], { x: 0, y: -side / 2 }, { x: 0, y: side / 2 }));
+          }, { shadow: { color: opacity(color, 0.55), radius: 10 } });
+          stroke(ctx, shape, css({ r: 255, g: 255, b: 255, a: 0.35 }), { width: 1.5 });
+        }
         ctx.restore();
         const box = rect(c.x - side / 2, c.y - side / 2, side, side);
         obstacles.push(box);
         if (item.label) {
-          const style: TextStyle = { size: 13, weight: "bold" };
+          const style = bt.style(13, "bold");
           const m = layoutText(ctx, item.label, style, 300);
-          if (m.width < side * (ball ? 0.72 : 0.9) && m.height < side * 0.7) drawText(ctx, item.label, style, { r: 255, g: 255, b: 255, a: 1 }, c);
+          const ink = modern ? theme.ink : { r: 255, g: 255, b: 255, a: 1 };
+          if (m.width < side * (ball ? 0.72 : 0.9) && m.height < side * 0.7) drawText(ctx, item.label, style, ink, c);
           else label(item.label, { x: c.x, y: maxY(box) }, { dx: 0, dy: 1 });
         }
         break;
@@ -257,13 +321,14 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
         const b = n(item, "base");
         const h = b * Math.tan((n(item, "angle") * Math.PI) / 180);
         const tri = polyline([vp.point(o), vp.point(add(o, P(b, 0))), vp.point(add(o, P(b, h)))], true);
-        fill(ctx, tri, linearGradient(ctx, [opacity(color, 0.32), opacity(color, 0.12)], vp.point(add(o, P(b, h))), vp.point(o)));
+        fill(ctx, tri, modern ? css(opacity(color, 0.22))
+          : linearGradient(ctx, [opacity(color, 0.32), opacity(color, 0.12)], vp.point(add(o, P(b, h))), vp.point(o)));
         stroke(ctx, tri, css(opacity(color, 0.85)), { width: 2 });
         if (n(item, "angle") > 1) {
           const c = vp.point(o);
           const arc = new Path2D();
           arc.arc(c.x, c.y, vp.length(Math.min(1.2, b * 0.25)), 0, (-n(item, "angle") * Math.PI) / 180, true);
-          stroke(ctx, arc, css(opacity(roleColor(theme, "yellow"), 0.8)), { width: 1.5 });
+          stroke(ctx, arc, css(opacity(modern ? theme.subtleInk : roleColor(theme, "yellow"), 0.8)), { width: 1.5 });
         }
         label(item.label, vp.point(add(o, P(b * 0.55, h * 0.55))), { dx: -0.6, dy: -1 });
         obstacles.push(bounds(item, input.items, vp));
@@ -329,19 +394,21 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
         arrow(ctx, dpr, origin, xEnd, color, false, 1.5, false);
         arrow(ctx, dpr, origin, yEnd, color, false, 1.5, false);
         if (item.list.length === 2) {
-          small(ctx, item.list[0], { x: xEnd.x - 4, y: xEnd.y + 14 }, theme.subtleInk, "trailing");
-          small(ctx, item.list[1], { x: yEnd.x + 10, y: yEnd.y + 4 }, theme.subtleInk, "leading");
+          small(ctx, bt.small, item.list[0], { x: xEnd.x - 4, y: xEnd.y + 14 }, theme.subtleInk, "trailing");
+          small(ctx, bt.small, item.list[1], { x: yEnd.x + 10, y: yEnd.y + 4 }, theme.subtleInk, "leading");
         }
         break;
       }
-      case "plot":
-        plot(ctx, dpr, item, vp, theme, color, p);
+      case "plot": {
+        plot(ctx, dpr, item, vp, theme, modern && item.id === firstPlotID ? roleColor(theme, "blue") : color, p, bt, unit);
         label(item.label, vp.point(add(item.pts[0], P(n(item, "w") / 2, n(item, "h")))), { dx: 0, dy: -1 });
-        obstacles.push(bounds(item, input.items, vp));
+        const gap = modern ? 12 * unit : 0;
+        obstacles.push(inset(bounds(item, input.items, vp), -gap, -gap));
         break;
+      }
       case "spring": {
         if (item.pts.length !== 2) continue;
-        coil(ctx, dpr, vp.point(item.pts[0]), vp.point(item.pts[1]), Math.trunc(n(item, "coils", 8)), vp.length(0.28), color);
+        coil(ctx, dpr, vp.point(item.pts[0]), vp.point(item.pts[1]), Math.trunc(n(item, "coils", 8)), vp.length(0.28), color, !modern);
         obstacles.push(inset(bounds(item, input.items, vp), 0, -vp.length(0.3)));
         const mid = vp.point(lerp(item.pts[0], item.pts[1], 0.5));
         label(item.label, { x: mid.x, y: mid.y - vp.length(0.3) }, { dx: 0, dy: -1 });
@@ -353,7 +420,7 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
         const c = vp.point(at);
         const r = vp.length(n(item, "r"));
         const disc = ellipse(rect(c.x - r, c.y - r, 2 * r, 2 * r));
-        fill(ctx, disc, radialGradient(ctx, [opacity(color, 0.5), opacity(color, 0.15)], c, 0, r));
+        fill(ctx, disc, modern ? css(opacity(color, 0.22)) : radialGradient(ctx, [opacity(color, 0.5), opacity(color, 0.15)], c, 0, r));
         stroke(ctx, disc, css(color), { width: 2.5 });
         fill(ctx, ellipse(rect(c.x - 4, c.y - 4, 8, 8)), css(theme.ink));
         break;
@@ -375,7 +442,7 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
         const pts = trimPolyline(item.pts.map((q) => vp.point(q)), p);
         layer(ctx, dpr, (l) => {
           stroke(l, polyline(pts), css(opacity(color, 0.9)), { width: 2.5, cap: "round", join: "round", dash: item.flags.has("dashed") ? [6, 6] : [] });
-        }, { shadow: { color: opacity(color, 0.6), radius: 5 } });
+        }, modern ? {} : { shadow: { color: opacity(color, 0.6), radius: 5 } });
         break;
       }
       case "text": {
@@ -383,26 +450,30 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
         const s = item.text;
         if (!atW || s === undefined) continue;
         const at = vp.point(atW);
+        // Swift v2: text is ink, and labels keep 12 u clear of it.
+        const ink = modern ? theme.ink : color;
+        const gap = modern ? 12 * unit : 0;
         ctx.save();
         ctx.globalAlpha = p;
         if (item.flags.has("callout")) {
-          const style: TextStyle = { size: 15, weight: "semibold" };
+          const style = bt.style(15, "semibold");
           const m = layoutText(ctx, s, style, vp.size.width * 0.8);
           const box = rect(at.x - m.width / 2 - 12, at.y - m.height / 2 - 7, m.width + 24, m.height + 14);
           fill(ctx, roundedRect(box, 12), css(theme.labelFill));
           stroke(ctx, roundedRect(box, 12), css(opacity(color, 0.9)), { width: 1.5 });
           fill(ctx, rectPath(rect(box.x + 6, box.y + 7, 3, box.h - 14)), css(color));
           drawTextIn(ctx, s, style, theme.ink, rect(at.x - m.width / 2 + 2, at.y - m.height / 2, m.width + 2, m.height));
-          obstacles.push(box);
+          obstacles.push(inset(box, -gap, -gap));
         } else if (item.flags.has("code")) {
           // Monospaced and left-aligned at `at`, so indented lines stack into a readable listing.
-          const style: TextStyle = { size: 14, weight: "medium", design: "monospaced" };
-          const m = drawText(ctx, s, style, color, at, "leading");
-          obstacles.push(rect(at.x, at.y - m.height / 2, m.width, m.height));
+          const style = bt.style(14, "medium", { mono: true });
+          const m = drawText(ctx, s, style, ink, at, "leading");
+          obstacles.push(inset(rect(at.x, at.y - m.height / 2, m.width, m.height), -gap, -gap));
         } else {
-          const style: TextStyle = { size: item.flags.has("title") ? 20 : 14, weight: item.flags.has("title") ? "bold" : "medium" };
-          const m = drawText(ctx, s, style, color, at);
-          obstacles.push(rect(at.x - m.width / 2, at.y - m.height / 2, m.width, m.height));
+          const title = item.flags.has("title");
+          const style = bt.style(title ? 20 : 14, title ? "bold" : "medium");
+          const m = drawText(ctx, s, style, ink, at);
+          obstacles.push(inset(rect(at.x - m.width / 2, at.y - m.height / 2, m.width, m.height), -gap, -gap));
         }
         ctx.restore();
         break;
@@ -412,21 +483,24 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
         const r = target ? bounds(target, input.items, vp) : null;
         if (!target || !r) continue;
         const pulse = 0.55 + 0.45 * Math.sin(input.time * 4);
-        const box = inset(r, -10, -10)!;
-        const shape = target.kind === "node" || target.flags.has("ball") ? ellipse(box) : roundedRect(box, 12);
-        layer(ctx, dpr, (l) => {
-          if (target.kind !== "node") fill(l, shape, css(opacity(color, 0.1)));
-          stroke(l, shape, css(opacity(color, pulse)), { width: 2.5 });
-        }, { shadow: { color: opacity(color, 0.9), radius: 12 }, opacity: p });
+        const pad = modern ? 10 * unit : 10;
+        const box = inset(r, -pad, -pad)!;
+        if (!modern) {
+          const shape = target.kind === "node" || target.flags.has("ball") ? ellipse(box) : roundedRect(box, 12);
+          layer(ctx, dpr, (l) => {
+            if (target.kind !== "node") fill(l, shape, css(opacity(color, 0.1)));
+            stroke(l, shape, css(opacity(color, pulse)), { width: 2.5 });
+          }, { shadow: { color: opacity(color, 0.9), radius: 12 }, opacity: p });
+        }
         label(item.label, { x: midX(box), y: minY(box) }, { dx: 0, dy: -1 });
         break;
       }
       case "bars":
-        bars(ctx, dpr, item, vp, theme, p);
+        bars(ctx, dpr, item, vp, theme, p, bt);
         obstacles.push(bounds(item, input.items, vp));
         break;
       case "array": {
-        array(ctx, dpr, item, vp, theme, color, p);
+        array(ctx, dpr, item, vp, theme, color, p, bt);
         obstacles.push(bounds(item, input.items, vp));
         const c = item.pts[0];
         if (item.label && c) label(item.label, vp.point(add(c, P(0, n(item, "cell", 1) / 2))), { dx: 0, dy: -1 });
@@ -447,7 +521,7 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
       case "table": {
         // A table with no data row is not drawn: no header-only grid before its first fill.
         if (isEmptyTable(item)) continue;
-        table(ctx, dpr, item, vp, theme, color, p, input.tableRows?.[item.id] ?? new Set(), input.tableCells?.[item.id] ?? new Set());
+        table(ctx, dpr, item, vp, theme, color, p, input.tableRows?.[item.id] ?? new Set(), input.tableCells?.[item.id] ?? new Set(), bt);
         const r = bounds(item, input.items, vp);
         if (r) {
           obstacles.push(r);
@@ -455,7 +529,7 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
             // The caption fades in with the grid instead of appearing before any row.
             ctx.save();
             ctx.globalAlpha = p;
-            drawText(ctx, item.label, { size: 13, weight: "bold" }, theme.ink, { x: minX(r) + 2, y: minY(r) - 12 }, "leading");
+            drawText(ctx, item.label, bt.style(13, "bold"), theme.ink, { x: minX(r) + 2, y: minY(r) - 12 }, "leading");
             ctx.restore();
           }
         }
@@ -467,11 +541,14 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
         const c = vp.point(at);
         const r = vp.length(n(item, "r", 0.5)) * spring(p * 0.9);
         const disc = ellipse(rect(c.x - r, c.y - r, 2 * r, 2 * r));
-        layer(ctx, dpr, (l) => {
-          fill(l, disc, radialGradient(l, [opacity(color, 0.55), opacity(color, 0.22)], c, 0, r));
-        }, { shadow: { color: opacity(color, 0.5), radius: 8 } });
+        if (modern && theme.objectFill) fill(ctx, disc, css(theme.objectFill));
+        else {
+          layer(ctx, dpr, (l) => {
+            fill(l, disc, radialGradient(l, [opacity(color, 0.55), opacity(color, 0.22)], c, 0, r));
+          }, { shadow: { color: opacity(color, 0.5), radius: 8 } });
+        }
         stroke(ctx, disc, css(color), { width: 2 });
-        if (item.text !== undefined) drawText(ctx, item.text, { size: Math.max(10, Math.min(18, r * 0.8)), weight: "bold", design: "rounded" }, theme.ink, c);
+        if (item.text !== undefined) drawText(ctx, item.text, bt.style(Math.max(10, Math.min(18, r * 0.8)), "bold", { design: "rounded" }), theme.ink, c);
         obstacles.push(rect(c.x - r, c.y - r, 2 * r, 2 * r));
         break;
       }
@@ -521,10 +598,10 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
     const c = markerSpot(target, r, vp, target.ref !== undefined ? byID.get(target.ref) : undefined);
     obstacles.push(rect(c.x - 12, c.y - 12, 24, 24));
     const disc = ellipse(rect(c.x - 10, c.y - 10, 20, 20));
-    const ring = emphasis.has(id) ? roleColor(theme, "yellow") : theme.subtleInk;
+    const ring = !modern && emphasis.has(id) ? roleColor(theme, "yellow") : theme.subtleInk;
     fill(ctx, disc, css(theme.labelFill));
     stroke(ctx, disc, css(ring), { width: 1.5 });
-    drawText(ctx, String(num), { size: 11, weight: "bold", design: "rounded" }, theme.ink, c);
+    drawText(ctx, String(num), bt.style(11, "bold", { design: "rounded" }), theme.ink, c);
   }
   // Focus rings (step focus), drawn under labels so text stays readable. v2: the old ring fades out while the new one
   // draws on (Swift `drawOverlayMarks`).
@@ -618,12 +695,12 @@ function arrow(ctx: CanvasRenderingContext2D, dpr: number, a: Pt, b: Pt, color: 
   else layer(ctx, dpr, body);
 }
 
-function small(ctx: CanvasRenderingContext2D, s: string, at: Pt, color: RGBA, anchor: Anchor = "center"): void {
+function small(ctx: CanvasRenderingContext2D, style: TextStyle, s: string, at: Pt, color: RGBA, anchor: Anchor = "center"): void {
   if (s === "") return;
-  drawText(ctx, s, SMALL, color, at, anchor);
+  drawText(ctx, s, style, color, at, anchor);
 }
 
-function coil(ctx: CanvasRenderingContext2D, dpr: number, a: Pt, b: Pt, coils: number, amplitude: number, color: RGBA): void {
+function coil(ctx: CanvasRenderingContext2D, dpr: number, a: Pt, b: Pt, coils: number, amplitude: number, color: RGBA, glow = true): void {
   const d = Math.hypot(b.x - a.x, b.y - a.y);
   if (!(d > 1)) return;
   const ux = (b.x - a.x) / d;
@@ -640,7 +717,8 @@ function coil(ctx: CanvasRenderingContext2D, dpr: number, a: Pt, b: Pt, coils: n
     pts.push({ x: a.x + ux * s + nx * amplitude * side, y: a.y + uy * s + ny * amplitude * side });
   }
   pts.push({ x: b.x - ux * lead, y: b.y - uy * lead }, b);
-  layer(ctx, dpr, (l) => stroke(l, polyline(pts), css(color), { width: 2.5, cap: "round", join: "round" }), { shadow: { color: opacity(color, 0.5), radius: 4 } });
+  layer(ctx, dpr, (l) => stroke(l, polyline(pts), css(color), { width: 2.5, cap: "round", join: "round" }),
+    glow ? { shadow: { color: opacity(color, 0.5), radius: 4 } } : {});
 }
 
 /** The plot's frame in view coordinates. */
@@ -665,25 +743,33 @@ function plotPoints(item: MGItem, vp: Viewport): Pt[] {
   }));
 }
 
-function plot(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: Viewport, theme: Theme, color: RGBA, p: number): void {
+/**
+ * Swift `plot`. In Studio and Paper: no panel fill, border or glow, grid lines on the half-pixel grid in `line`, a
+ * 2.8 u line, the range ticks in DM Mono 16 u below the frame with the y origin tick 8 u further left (and left out when
+ * both ranges start at 0), and the axis names 44 u below.
+ */
+function plot(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: Viewport, theme: Theme, color: RGBA, p: number,
+  bt: BoardType, unit: number): void {
   const o = item.pts[0];
   if (!o) return;
+  const v2 = bt.modern;
   const w = n(item, "w");
   const h = n(item, "h");
   const tl = vp.point(add(o, P(0, h)));
   const frame = rect(tl.x, tl.y, vp.length(w), vp.length(h));
-  fill(ctx, roundedRect(frame, 6), css(opacity(theme.labelFill, 0.5)));
+  if (!v2) fill(ctx, roundedRect(frame, 6), css(opacity(theme.labelFill, 0.5)));
   const g = new Path2D();
   for (let k = 1; k < 4; k++) {
-    const fx = minX(frame) + (frame.w * k) / 4;
-    const fy = minY(frame) + (frame.h * k) / 4;
+    // v2: 1-point lines on the half-point grid, so they cover whole pixels (Swift).
+    const fx = v2 ? Math.floor(minX(frame) + (frame.w * k) / 4) + 0.5 : minX(frame) + (frame.w * k) / 4;
+    const fy = v2 ? Math.floor(minY(frame) + (frame.h * k) / 4) + 0.5 : minY(frame) + (frame.h * k) / 4;
     g.moveTo(fx, minY(frame));
     g.lineTo(fx, maxY(frame));
     g.moveTo(minX(frame), fy);
     g.lineTo(maxX(frame), fy);
   }
   stroke(ctx, g, css(opacity(theme.grid, 1.5)), { width: 1 });
-  stroke(ctx, roundedRect(frame, 6), css(opacity(theme.subtleInk, 0.5)), { width: 1 });
+  if (!v2) stroke(ctx, roundedRect(frame, 6), css(opacity(theme.subtleInk, 0.5)), { width: 1 });
   const x0 = n(item, "x0");
   const x1 = n(item, "x1");
   const y0 = n(item, "y0");
@@ -694,21 +780,23 @@ function plot(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: View
   ctx.beginPath();
   ctx.rect(clip.x, clip.y, clip.w, clip.h);
   ctx.clip();
-  layer(ctx, dpr, (l) => stroke(l, polyline(trimPolyline(mapped, p)), css(color), { width: 2.8, cap: "round", join: "round" }),
-    { shadow: { color: opacity(color, 0.7), radius: 5 } });
+  layer(ctx, dpr, (l) => stroke(l, polyline(trimPolyline(mapped, p)), css(color), { width: v2 ? 2.8 * unit : 2.8, cap: "round", join: "round" }),
+    v2 ? {} : { shadow: { color: opacity(color, 0.7), radius: 5 } });
   ctx.restore();
   const f = (v: number) => format(v, "");
-  small(ctx, f(x0), { x: minX(frame), y: maxY(frame) + 9 }, theme.subtleInk, "leading");
-  small(ctx, f(x1), { x: maxX(frame), y: maxY(frame) + 9 }, theme.subtleInk, "trailing");
-  small(ctx, f(y1), { x: minX(frame) - 4, y: minY(frame) + 6 }, theme.subtleInk, "trailing");
-  small(ctx, f(y0), { x: minX(frame) - 4, y: maxY(frame) - 6 }, theme.subtleInk, "trailing");
+  const tickY = maxY(frame) + (v2 ? 16 * unit : 9);
+  small(ctx, bt.tick, f(x0), { x: minX(frame), y: tickY }, theme.subtleInk, "leading");
+  small(ctx, bt.tick, f(x1), { x: maxX(frame), y: tickY }, theme.subtleInk, "trailing");
+  small(ctx, bt.tick, f(y1), { x: minX(frame) - 4, y: minY(frame) + 6 }, theme.subtleInk, "trailing");
+  const originGap = v2 ? 8 * unit : 0; // space.xs
+  if (!v2 || x0 !== 0 || y0 !== 0) small(ctx, bt.tick, f(y0), { x: minX(frame) - 4 - originGap, y: maxY(frame) - 6 }, theme.subtleInk, "trailing");
   if (item.list.length === 2) {
-    small(ctx, item.list[0], { x: midX(frame), y: maxY(frame) + 22 }, theme.subtleInk);
-    small(ctx, item.list[1], { x: minX(frame) + 6, y: minY(frame) - 10 }, theme.subtleInk, "leading");
+    small(ctx, bt.small, item.list[0], { x: midX(frame), y: maxY(frame) + (v2 ? 44 * unit : 22) }, theme.subtleInk);
+    small(ctx, bt.small, item.list[1], { x: minX(frame) + 6, y: minY(frame) - 10 }, theme.subtleInk, "leading");
   }
 }
 
-function bars(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: Viewport, theme: Theme, p: number): void {
+function bars(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: Viewport, theme: Theme, p: number, bt: BoardType): void {
   const o = item.pts[0];
   if (!o || item.bars.length === 0) return;
   const w = vp.length(n(item, "w"));
@@ -729,17 +817,20 @@ function bars(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: View
     const x = minX(frame) + slot * k + (slot - bw) / 2;
     const bh = Math.max(0, usable * (Math.abs(b.value) / top) * p);
     const r = rect(x, baseline - bh, bw, bh);
-    layer(ctx, dpr, (l) => fill(l, roundedRect(r, Math.min(6, bw / 3)), linearGradient(l, [c, opacity(c, 0.55)], { x: 0, y: minY(r) }, { x: 0, y: maxY(r) })),
-      { shadow: { color: opacity(c, 0.55), radius: 6 } });
-    small(ctx, b.label, { x: x + bw / 2, y: baseline + 10 }, theme.subtleInk);
-    small(ctx, format(b.value, item.text ?? ""), { x: x + bw / 2, y: baseline - bh - 9 }, theme.ink);
+    if (bt.modern) fill(ctx, roundedRect(r, Math.min(6, bw / 3)), css(c));
+    else {
+      layer(ctx, dpr, (l) => fill(l, roundedRect(r, Math.min(6, bw / 3)), linearGradient(l, [c, opacity(c, 0.55)], { x: 0, y: minY(r) }, { x: 0, y: maxY(r) })),
+        { shadow: { color: opacity(c, 0.55), radius: 6 } });
+    }
+    small(ctx, bt.small, b.label, { x: x + bw / 2, y: baseline + 10 }, theme.subtleInk);
+    small(ctx, bt.small, format(b.value, item.text ?? ""), { x: x + bw / 2, y: baseline - bh - 9 }, theme.ink);
   });
-  if (item.label !== undefined) drawText(ctx, item.label, { size: 13, weight: "bold" }, theme.ink, { x: minX(frame) + 2, y: minY(frame) + 6 }, "leading");
+  if (item.label !== undefined) drawText(ctx, item.label, bt.style(13, "bold"), theme.ink, { x: minX(frame) + 2, y: minY(frame) + 6 }, "leading");
 }
 
 /** Equal-size cells from the top-left corner, each row fading in after the one above. */
 function table(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: Viewport, theme: Theme, color: RGBA, p: number,
-  emphasisRows: Set<number>, emphasisCells: Set<number>): void {
+  emphasisRows: Set<number>, emphasisCells: Set<number>, bt: BoardType): void {
   const c = item.pts[0];
   if (!c) return;
   const rawRows = n(item, "rows", 1);
@@ -767,23 +858,24 @@ function table(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: Vie
       fill(ctx, rectPath(inset(cell, 1, 1) ?? cell), css(fillColor));
       stroke(ctx, rectPath(cell), css(opacity(theme.subtleInk, 0.45)), { width: 1 });
       const size = Math.max(10, Math.min(16, h * 0.42));
-      drawText(ctx, item.list[i], { size, weight: header ? "bold" : "medium", design: "rounded" }, theme.ink, { x: midX(cell), y: midY(cell) });
+      drawText(ctx, item.list[i], bt.style(size, header ? "bold" : "medium", { design: "rounded" }), theme.ink, { x: midX(cell), y: midY(cell) });
     }
     ctx.restore();
   }
   // One rounded border around the whole grid, faded with the draw-on progress.
   stroke(ctx, roundedRect(rect(topLeft.x, topLeft.y, w * cols, h * rows), 4), css(opacity(color, 0.8 * p)), { width: 1.5 });
-  const glow = roleColor(theme, "yellow");
+  const glow = bt.modern ? theme.subtleInk : roleColor(theme, "yellow");
   const boxes: Rect[] = [...emphasisRows].sort((a, b) => a - b).filter((r) => r < rows).map((r) => rect(topLeft.x, topLeft.y + h * r, w * cols, h));
   boxes.push(...[...emphasisCells].sort((a, b) => a - b).filter((i) => i < rows * cols)
     .map((i) => rect(topLeft.x + w * (i % cols), topLeft.y + h * Math.trunc(i / cols), w, h)));
   for (const box of boxes) {
     layer(ctx, dpr, (l) => stroke(l, roundedRect(inset(box, -2, -2)!, 5), css(opacity(glow, 0.95 * p)), { width: 2.5 }),
-      { shadow: { color: opacity(glow, 0.9), radius: 8 } });
+      bt.modern ? {} : { shadow: { color: opacity(glow, 0.9), radius: 8 } });
   }
 }
 
-function array(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: Viewport, theme: Theme, color: RGBA, p: number): void {
+function array(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: Viewport, theme: Theme, color: RGBA, p: number,
+  bt: BoardType): void {
   const c = item.pts[0];
   if (!c) return;
   const cell = n(item, "cell", 1);
@@ -800,13 +892,13 @@ function array(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: Vie
     ctx.globalAlpha = appearCell;
     fill(ctx, roundedRect(r, 8), css(opacity(f, marked.has(k) ? 0.45 : 0.18)));
     stroke(ctx, roundedRect(r, 8), css(opacity(f, 0.9)), { width: 1.8 });
-    drawText(ctx, v, { size: Math.max(11, Math.min(20, side * 0.38)), weight: "bold", design: "rounded" }, theme.ink, { x: midX(r), y: midY(r) });
-    small(ctx, String(k), { x: midX(r), y: minY(r) - 9 }, opacity(theme.subtleInk, 0.8));
+    drawText(ctx, v, bt.style(Math.max(11, Math.min(20, side * 0.38)), "bold", { design: "rounded" }), theme.ink, { x: midX(r), y: midY(r) });
+    small(ctx, bt.small, String(k), { x: midX(r), y: minY(r) - 9 }, opacity(theme.subtleInk, 0.8));
     ctx.restore();
   });
   // Pointers below their cell; several on one cell stack downward.
   const stack = new Map<number, number>();
-  const accent = roleColor(theme, "yellow");
+  const accent = bt.modern ? theme.ink : roleColor(theme, "yellow");
   for (const ptr of item.pointers) {
     const slot = Math.round(ptr.index);
     const level = stack.get(slot) ?? 0;
@@ -814,8 +906,8 @@ function array(ctx: CanvasRenderingContext2D, dpr: number, item: MGItem, vp: Vie
     const x = left.x + side * (ptr.index + 0.5);
     const y = left.y + side / 2 + 6 + level * 22;
     const tri = polyline([{ x, y }, { x: x - 7, y: y + 10 }, { x: x + 7, y: y + 10 }], true);
-    layer(ctx, dpr, (l) => fill(l, tri, css(accent)), { shadow: { color: opacity(accent, 0.8), radius: 5 } });
-    drawText(ctx, ptr.label, { size: 12, weight: "heavy", design: "rounded" }, accent, { x: x + 14, y: y + 6 }, "leading");
+    layer(ctx, dpr, (l) => fill(l, tri, css(accent)), bt.modern ? {} : { shadow: { color: opacity(accent, 0.8), radius: 5 } });
+    drawText(ctx, ptr.label, bt.style(12, "heavy", { design: "rounded" }), accent, { x: x + 14, y: y + 6 }, "leading");
   }
 }
 
