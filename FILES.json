@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "72a4f724411d049df92041486b7f3bd3b85029e471db72e2ac87d1db774150c9"
+      "sha256": "efb6b691a7587c0467a3eabc2dc0efddc3cfac506a7f4861eab7038d2a9fa365"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1075,7 +1075,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGParser.swift",
-      "sha256": "1ea24a007696e0f43e7d76564f7dcecb52791db51220eda1f61a1abd492260c0"
+      "sha256": "6606e9aeb7de70769538ca2d203f1004bdabac29a61ceef17118e967b9828a0a"
     },
     {
       "path": "Sources/MartyGraphics/MGPatch.swift",
@@ -1132,6 +1132,14 @@
     {
       "path": "Sources/MartyGraphics/MGTemplates.swift",
       "sha256": "f5313eff185e09b382123ef942a0653157eae5883328e1efadf6f4e49572f8d9"
+    },
+    {
+      "path": "Sources/MartyGraphics/MGTextClass.swift",
+      "sha256": "f89637b35c2f1b69de9c45479e23899a16cfac95962a771a45734a5504c67e66"
+    },
+    {
+      "path": "Sources/MartyGraphics/MGTextClassTables.swift",
+      "sha256": "3e4b7fb85eac11864409a724e1eef32613decaabeb4a0864e315a451b4251de9"
     },
     {
       "path": "Sources/MartyGraphics/MGTheme.swift",
@@ -1287,7 +1295,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidParser.swift",
-      "sha256": "d7224019db18f8938e87f4374589e89fd5c5be704bdc05d0b69c3cb49c44bafc"
+      "sha256": "7d3ffc34d33c88dff1e16c3f1b6ca02ee91f40f9622b806026828cfce5bd2561"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPlate.swift",
@@ -1904,6 +1912,10 @@
     {
       "path": "Tests/MartyGraphicsTests/TemplateExtensionTests.swift",
       "sha256": "4a3019787cd49fb004d1293c93c4cd865b5b7e7dc5996f93721ab2f041a8d2b1"
+    },
+    {
+      "path": "Tests/MartyGraphicsTests/TextClassTests.swift",
+      "sha256": "a965e19a751ee52caa267064915b158dc8ab2592b952caafb04e5e5ba4b1edcb"
     },
     {
       "path": "Tests/MartyGraphicsTests/TimelineRegressionTests.swift",
@@ -2627,11 +2639,15 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "04024dbf4542647a22cb56cd2b4cdb6a8c08471e95d0cdfdd67726b01aa51402"
+      "sha256": "02edc95d6d003e33e05a76cda5366a3b0fc9b65d6e2594291af6e8f2899fe676"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
-      "sha256": "9db929ea6794cc476d4be6730383966ec8be6a30906e3399cda88cf5007983c0"
+      "sha256": "3a780ed7613afae785c483bf786d3022386e2939fc79b4f9185d995de92b9e85"
+    },
+    {
+      "path": "docs/PORTABILITY-STEP2-TEXT.md",
+      "sha256": "915f8e915c46f8d867dba1f0574c7c567d2f3db73202bf531800bb1f9d432e8a"
     },
     {
       "path": "docs/PROTOCOL.md",
@@ -3099,7 +3115,7 @@
     },
     {
       "path": "docs/fixtures/semantics/README.md",
-      "sha256": "72f6d2ad35637e112e563c577f8f5041ca487aef5fa07bf886bc55c533546ab0"
+      "sha256": "8c6afdcda77568a623a2c2fc976a0ba722c221effb70f2cd2610eb7264687ff4"
     },
     {
       "path": "docs/fixtures/semantics/numeric/array-cells.expected.json",
@@ -3638,6 +3654,14 @@
       "sha256": "6d8b6b4b1d2748e31ea959078b573ddf833f3c796c07decd334a3c8af7a27a9c"
     },
     {
+      "path": "docs/fixtures/semantics/text/apple-character-sets.json",
+      "sha256": "0d1c8c75e651310fe6aa4afd25ac0214f7dcd1e1b0ee1e2e2f70b7b9f8094c0e"
+    },
+    {
+      "path": "docs/fixtures/semantics/text/cases.json",
+      "sha256": "12825583c5ebb57758917f87fdfa1a8167d4f5ef2993d1cbc027704264983e38"
+    },
+    {
       "path": "docs/fixtures/semantics/timeline/blend.expected.json",
       "sha256": "31ebd651abd870376996b79659fc77bca22c59f06a959b11e4dac9b2aac4ca69"
     },
@@ -4115,7 +4139,7 @@
     },
     {
       "path": "tools/semantic_fixtures.py",
-      "sha256": "79c6eebd0242397a012f80b530aa4f6ca25b385ebc49f5a0ee25a0a536159e2d"
+      "sha256": "1818bac721d150ee20291015c429e6e974f106f1ac63ef02ccb1be4fbaef0264"
     },
     {
       "path": "tools/showcase.sh",
@@ -4182,12 +4206,28 @@
       "sha256": "1980cdb90b03e7163c2867a945c81dfddabdc57508894b081e5a7ab2232aa439"
     },
     {
+      "path": "tools/tests/test_text_classes.py",
+      "sha256": "585dc05f00f0973648cab4b99d55734fe8835a332dc92a426134c7f07a66e856"
+    },
+    {
       "path": "tools/tests/test_typecheck_guard.py",
       "sha256": "983e0174e0c225b0014b5a986434fda54cc921bc03d8f526909431074f13db2d"
     },
     {
       "path": "tools/tests/test_validate_local.py",
       "sha256": "1215576d02321f63a96fd5d08884f0e3ce7dc59e3538ad1ebce1eb4a8208935d"
+    },
+    {
+      "path": "tools/text-classes/DumpAppleCharacterSets.swift",
+      "sha256": "a8e7236027c9059e4712b350899cfcfd0a73dff80f25e9fc5dc801785b8c6699"
+    },
+    {
+      "path": "tools/text-classes/snapshot-check/main.swift",
+      "sha256": "d21b3d6a501bc307ff05faebfc16a2c52bd5eb9f67bbd591895b5b744f23b8ce"
+    },
+    {
+      "path": "tools/text_classes.py",
+      "sha256": "56c88dc21cccd3286ff82ff8f26fe798b4ff211bb5bca3b59ca996f5e042ab13"
     },
     {
       "path": "tools/validate_local.py",

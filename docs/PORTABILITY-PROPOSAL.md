@@ -4,6 +4,8 @@ Status: architecture proposal. **Portability implementation is planned-not-start
 No Windows, browser or Linux support is claimed. No blanket rewrite is selected.
 Step 1 (inventory and semantic fixtures, no file moves) is recorded in the
 [portability map](PORTABILITY-MAP.md); its Swift expectations still need a Mac run.
+Step 2 has started with one seam: [text classification](PORTABILITY-STEP2-TEXT.md) (fixed tables in place of
+`CharacterSet` in the parser). No other seam is implemented.
 
 ## Current dependency boundary
 

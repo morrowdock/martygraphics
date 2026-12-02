@@ -1706,7 +1706,7 @@ public enum MGSolidParser {
     /// refused with the field's own reason.
     static func text(_ v: MGJSON, _ max: Int, _ what: String, field: String? = nil, part: String? = nil) throws -> String {
         guard case .string(let s) = v else { throw MGSolidIssue(what, part: part) }
-        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        let t = MGTextClass.trimming(s, MGTextClass.whitespaceOrNewline)
         if t.isEmpty || s.unicodeScalars.count > max {
             throw MGSolidIssue(what, part: part, limit: MGSolidLimitDetail(field: field ?? what, actual: t.isEmpty ? 0 : s.unicodeScalars.count,
                                                                            limit: max, unit: "characters", minimum: 1))
@@ -1716,9 +1716,10 @@ public enum MGSolidParser {
         return t
     }
 
-    /// A scalar that plain text never holds: a control character (Cc, Cf) or U+2028 / U+2029 (Zl, Zp).
+    /// A scalar that plain text never holds: a control character (Cc, Cf, from the fixed `MGTextClass.control` table)
+    /// or U+2028 / U+2029 (Zl, Zp).
     static func isRefusedScalar(_ u: Unicode.Scalar) -> Bool {
-        if CharacterSet.controlCharacters.contains(u) { return true }
+        if MGTextClass.control.contains(u) { return true }
         return u.value == 0x2028 || u.value == 0x2029
     }
 

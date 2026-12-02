@@ -35,6 +35,9 @@ PATCH_OPS = {"params": {"params"}, "add": {"item"}, "remove": {"id"}, "set": {"i
              "steps": {"steps"}, "step": {"index"}, "camera": {"camera"}, "title": {"title"}, "dim": {"dim"}}
 PATCH_BYTES = 4 * 1024
 STEPS = 8
+# Folders that carry their own manifest and tests instead of `*.expected.json` files: `text/` (portability step 2) is
+# checked by tools/tests/test_text_classes.py and the Swift TextClassTests.
+OWN_MANIFEST = {"text"}
 
 
 class Mismatch(AssertionError):
@@ -270,10 +273,15 @@ def validate_shape(doc):
             raise Mismatch("observed is required exactly when python is 'observed' and expect is 'undetermined'")
 
 
+def own_manifest(path):
+    folder = path.relative_to(FIXTURES).parts[0]
+    return folder if folder in OWN_MANIFEST else None
+
+
 def run(verbose=False):
     totals = {"fixtures": 0, "checked": 0, "model": 0, "observed": 0, "pending": 0, "swift-pending": 0}
     failures, referenced = [], set()
-    expected_files = sorted(FIXTURES.rglob("*.expected.json"))
+    expected_files = sorted(p for p in FIXTURES.rglob("*.expected.json") if own_manifest(p) is None)
     if not expected_files:
         return totals, ["no expected-result files found"]
     for path in expected_files:
@@ -297,7 +305,8 @@ def run(verbose=False):
                 print("ok  ", name)
         except (Mismatch, ValueError, KeyError, TypeError) as error:
             failures.append(f"{name}: {error}")
-    inputs = {p.resolve() for p in FIXTURES.rglob("*") if p.is_file() and p.suffix == ".json" and not p.name.endswith(".expected.json")}
+    inputs = {p.resolve() for p in FIXTURES.rglob("*")
+              if p.is_file() and p.suffix == ".json" and not p.name.endswith(".expected.json") and own_manifest(p) is None}
     for orphan in sorted(inputs - referenced):
         failures.append(f"{orphan.relative_to(FIXTURES).as_posix()}: input without an expected-result file")
     return totals, failures

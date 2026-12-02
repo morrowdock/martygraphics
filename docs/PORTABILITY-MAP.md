@@ -42,7 +42,7 @@ row names the exact symbol that pulls the file toward platform code.
 | Candidate | Blocking symbols (the edge into platform code) | Seams inside the file (not hard blockers) |
 | --- | --- | --- |
 | `MGModel.swift` | `MGScene.layer2d: MGCheckedVideoPlan?` → `MGProgrammaticVideo.swift` (CoreGraphics, CoreText). `MGJSON.number(of:)` uses `MGSolidLimitDetail.exactLimit` → `Solid/MGSolidParser.swift`, which brings in the Solid graph. | `JSONSerialization` encode for `canonicalData` and `canonicalByteCount`, so the byte limits depend on its number spelling. `NSNumber`, `NSNull`, `CFGetTypeID`, `CFBooleanGetTypeID` and `CFNumberIsFloatType` for bool and exact-integer detection. `init?(any:)` and `any` take and return `Any`. |
-| `MGParser.swift` | `MGProgrammaticVideo.parse` for opt-in `layer2d`. It checks layout with CoreText font measurement (`MGVideoDrawing.textBounds`, `captionHeight` and `textSize`) and `CGRect` geometry, and loads its schema through `Bundle.module`. `MGParseEnvironment` (explainer placeholder filling) → `Explainer/MGExplainerHonesty.swift` → `MGExplainer` → `MGExplainerState` → `MGExplainerLayout` (`CGRect`, `CGSize`) → `MGLayout`. `MGError.limit: MGSolidLimitDetail?` and `MGSolidFacts.nameLength`/`modifiers` → Solid. | `JSONSerialization` decode, with duplicate-key and BOM policy unmeasured. `CharacterSet` classes in `identifier`, `text` and trimming. `scene(object: Any)` entry points. |
+| `MGParser.swift` | `MGProgrammaticVideo.parse` for opt-in `layer2d`. It checks layout with CoreText font measurement (`MGVideoDrawing.textBounds`, `captionHeight` and `textSize`) and `CGRect` geometry, and loads its schema through `Bundle.module`. `MGParseEnvironment` (explainer placeholder filling) → `Explainer/MGExplainerHonesty.swift` → `MGExplainer` → `MGExplainerState` → `MGExplainerLayout` (`CGRect`, `CGSize`) → `MGLayout`. `MGError.limit: MGSolidLimitDetail?` and `MGSolidFacts.nameLength`/`modifiers` → Solid. | `JSONSerialization` decode, with duplicate-key and BOM policy unmeasured. Text classes and trimming use the fixed `MGTextClass` tables ([step 2](PORTABILITY-STEP2-TEXT.md)). `scene(object: Any)` entry points. |
 | `MGGrammar.swift` | Through `MGParser`/`MGModel` only. | `document()` returns `[String: Any]`. |
 | `MGPatch.swift` | `MGParseEnvironment` (explainer re-parse), and through `MGParser`/`MGModel`. | `JSONSerialization` decode; `parse(object: Any)`. |
 | `MGStream.swift` | Through `MGParser`/`MGModel` only. | `JSONSerialization` with `.fragmentsAllowed` for partial members. |
@@ -78,6 +78,8 @@ and rollback path.
 3. **Text classification.** `CharacterSet.controlCharacters`, `whitespacesAndNewlines`,
    `letters` and `alphanumerics`. Use explicit tables with fixtures. Plain text also refuses
    U+2028 and U+2029 (`reject-line-separator`), which `controlCharacters` does not hold.
+   **Done for the parser and the Solid text rule** in [step 2](PORTABILITY-STEP2-TEXT.md): fixed tables taken
+   from Apple `CharacterSet`, shared fixtures, and a list of the call sites that still use `CharacterSet`.
 4. **Number formatting.** `MGPhysics.format`, plus `%.4g` with `en_US_POSIX` in
    `MGVideoDrawing`. Use one formatter with the fixture cases (ties, negative zero, ≥ 1e21).
 5. **Programmatic video split.** Move the wire and plan value types (`MGVideoElement`,
@@ -121,16 +123,16 @@ The second count is every file importing the group at all.
 
 | Group | Sources (primary) | Sources (any import) | tools (primary) | tools (any import) |
 | --- | ---: | ---: | ---: | ---: |
-| Foundation-only | 87 | 104 | 0 | 5 |
+| Foundation-only | 87 | 104 | 2 | 7 |
 | CoreGraphics | 16 | 21 | 0 | 0 |
 | SwiftUI | 9 | 11 | 0 | 0 |
 | SceneKit | 1 | 3 | 0 | 0 |
 | AppKit/UIKit | 2 | 2 | 0 | 0 |
 | simd | 4 | 6 | 0 | 0 |
 | Combine | 0 | 3 | 0 | 0 |
-| other | 5 | 17 | 6 | 6 |
+| other | 7 | 17 | 6 | 6 |
 
-Swift files scanned: 124 under `Sources/`, 6 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
+Swift files scanned: 126 under `Sources/`, 8 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
 
 ### Core candidates
 
@@ -142,7 +144,7 @@ most of them, with behavior that has not been compared here.
 | File | Role | Direct hard symbols | Foundation / CF / lock seams | Reaches platform code via |
 | --- | --- | --- | --- | --- |
 | `MGModel.swift` | model, limits-adjacent JSON value | none | CoreFoundation bridge: `CFBooleanGetTypeID`, `CFGetTypeID`, `CFNumberIsFloatType`; Foundation bridge: `JSONSerialization`, `NSNull`, `NSNumber` | `MGProgrammaticVideo.swift` (`MGCheckedVideoPlan`; MGModel → MGProgrammaticVideo)<br>`MGExplainerLayout.swift` (`MGExplainerFrame`; MGModel → MGLesson → MGExplainerHonesty → MGExplainer → MGExplainerState → MGExplainerLayout) |
-| `MGParser.swift` | parser, limits, validation | none | Foundation bridge: `CharacterSet`, `JSONSerialization` | `MGProgrammaticVideo.swift` (`MGProgrammaticVideo`; MGParser → MGProgrammaticVideo)<br>`MGExplainerLayout.swift` (`MGExplainerFrame`; MGParser → MGExplainerHonesty → MGExplainer → MGExplainerState → MGExplainerLayout) |
+| `MGParser.swift` | parser, limits, validation | none | Foundation bridge: `JSONSerialization` | `MGProgrammaticVideo.swift` (`MGProgrammaticVideo`; MGParser → MGProgrammaticVideo)<br>`MGExplainerLayout.swift` (`MGExplainerFrame`; MGParser → MGExplainerHonesty → MGExplainer → MGExplainerState → MGExplainerLayout) |
 | `MGGrammar.swift` | grammar document | none | none | `MGProgrammaticVideo.swift` (`MGCheckedVideoPlan`; MGGrammar → MGModel → MGProgrammaticVideo)<br>`MGExplainerLayout.swift` (`MGExplainerFrame`; MGGrammar → MGParser → MGExplainerHonesty → MGExplainer → MGExplainerState → MGExplainerLayout) |
 | `MGPatch.swift` | patch transactions | none | Foundation bridge: `JSONSerialization` | `MGProgrammaticVideo.swift` (`MGCheckedVideoPlan`; MGPatch → MGModel → MGProgrammaticVideo)<br>`MGExplainerLayout.swift` (`MGExplainerFrame`; MGPatch → MGExplainerHonesty → MGExplainer → MGExplainerState → MGExplainerLayout) |
 | `MGStream.swift` | stream preview and finalization | none | Foundation bridge: `JSONSerialization` | `MGProgrammaticVideo.swift` (`MGCheckedVideoPlan`; MGStream → MGModel → MGProgrammaticVideo)<br>`MGExplainerLayout.swift` (`MGExplainerFrame`; MGStream → MGParser → MGExplainerHonesty → MGExplainer → MGExplainerState → MGExplainerLayout) |
@@ -289,6 +291,8 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphics/MGStoryShots.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGStream.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGTemplates.swift` | Foundation-only | Foundation | — | — |
+| `Sources/MartyGraphics/MGTextClass.swift` | other | — | — | — |
+| `Sources/MartyGraphics/MGTextClassTables.swift` | other | — | — | — |
 | `Sources/MartyGraphics/MGTheme.swift` | SwiftUI | SwiftUI | — | CoreGraphics: `CGFloat`, `CGRect`, `CGSize`; SwiftUI: `Color` |
 | `Sources/MartyGraphics/MGTimeline.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGTween.swift` | Foundation-only | Foundation | — | — |
@@ -364,6 +368,8 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `tools/SceneValidator/Sources/SceneValidatorCore/SceneValidator.swift` | other | Darwin, Foundation, MartyGraphics, MartyGraphicsMLKit | — | — |
 | `tools/SceneValidator/Tests/SceneValidatorCoreTests/MLKitValidatorTests.swift` | other | Foundation, MartyGraphicsMLKit, SceneValidatorCore, XCTest | — | — |
 | `tools/SceneValidator/Tests/SceneValidatorCoreTests/SceneValidatorTests.swift` | other | Darwin, Foundation, MartyGraphics, SceneValidatorCore, XCTest | — | — |
+| `tools/text-classes/DumpAppleCharacterSets.swift` | Foundation-only | Foundation | — | — |
+| `tools/text-classes/snapshot-check/main.swift` | Foundation-only | Foundation | — | — |
 
 ### Python tooling imports
 
@@ -407,8 +413,10 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/tests/test_repair_hints.py` | importlib, json, pathlib, re, sys, unittest |
 | `tools/tests/test_scene_lint.py` | json, pathlib, re, scene_lint, scene_v1_check, sys, unittest |
 | `tools/tests/test_scene_v1_schema.py` | json, os, subprocess, sys, tools, unittest |
+| `tools/tests/test_text_classes.py` | json, pathlib, re, scene_v1_check, sys, text_classes, unicodedata, unittest |
 | `tools/tests/test_typecheck_guard.py` | os, pathlib, subprocess, sys, tempfile, textwrap, unittest |
 | `tools/tests/test_validate_local.py` | contextlib, hashlib, importlib, io, json, os, pathlib, re, shlex, subprocess, sys, tempfile, unittest |
+| `tools/text_classes.py` | argparse, bisect, hashlib, json, pathlib, re, sys |
 | `tools/validate_local.py` | argparse, datetime, hashlib, json, pathlib, platform, posixpath, re, socket, subprocess, sys, urllib |
 | `tools/verify_release_install.py` | argparse, dataclasses, datetime, hashlib, json, os, pathlib, platform, re, socket, subprocess, sys |
 | `tools/web-renderer/scripts/python_checker_driver.py` | importlib, json, pathlib, sys |

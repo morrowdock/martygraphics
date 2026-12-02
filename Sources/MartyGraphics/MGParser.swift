@@ -1037,7 +1037,7 @@ public enum MGParser {
         keys.prefix(4).map { key in
             let scalars = key.unicodeScalars
             guard (1...24).contains(scalars.count), scalars.allSatisfy({
-                $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "_")
+                $0.isASCII && (MGTextClass.alphanumeric.contains($0) || $0 == "_")
             }) else { return "?" }
             return key
         }.joined(separator: ",")
@@ -1048,8 +1048,8 @@ public enum MGParser {
     }
     static func identifier(_ v: MGJSON, _ what: String) throws -> String {
         guard case .string(let s) = v, (1...24).contains(s.count), let f = s.unicodeScalars.first,
-              CharacterSet.letters.contains(f), f.isASCII,
-              s.unicodeScalars.allSatisfy({ $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "_") }) else { throw MGError(what) }
+              MGTextClass.letter.contains(f), f.isASCII,
+              s.unicodeScalars.allSatisfy({ $0.isASCII && (MGTextClass.alphanumeric.contains($0) || $0 == "_") }) else { throw MGError(what) }
         return s
     }
     static func point(_ v: MGJSON?, _ ctx: MGContext, _ what: String) throws -> MGPoint {
@@ -1079,10 +1079,11 @@ public enum MGParser {
     /// Short plain text with `{name}` placeholders filled from locally computed values. Rejects markup, code fences,
     /// URLs, control characters and unknown placeholders. `code` text (text style `code`) keeps leading spaces and may
     /// hold `<` and `>` as long as nothing looks like a markup tag. Text items and narration may contain line feeds.
+    /// Trimming and control characters use the fixed `MGTextClass` tables, not the host's Unicode data.
     static func text(_ v: MGJSON?, _ max: Int, _ ctx: MGContext, _ what: String, code: Bool = false,
                      multiline: Bool = false) throws -> String {
         guard case .string(let s)? = v else { throw MGError(what) }
-        let t = s.trimmingCharacters(in: code ? .newlines : .whitespacesAndNewlines)
+        let t = MGTextClass.trimming(s, code ? MGTextClass.newline : MGTextClass.whitespaceOrNewline)
         // Explainers allow longer placeholder names. Filled text uses the same limit in every scene.
         let rawLimit = ctx.env == nil ? max : 4 * max
         guard !t.isEmpty, !(code && t.allSatisfy(\.isWhitespace)), s.unicodeScalars.count <= rawLimit,
@@ -1090,7 +1091,7 @@ public enum MGParser {
               s.range(of: "```", options: .literal) == nil, s.range(of: "://", options: .literal) == nil,
               !s.unicodeScalars.contains(where: { scalar in
                   if multiline && scalar == "\n" { return false }
-                  return CharacterSet.controlCharacters.contains(scalar) || scalar.value == 0x2028 || scalar.value == 0x2029
+                  return MGTextClass.control.contains(scalar) || scalar.value == 0x2028 || scalar.value == 0x2029
               }) else { throw MGError(what) }
         let filled = try fill(t, ctx.values, what, env: ctx.env)
         guard filled.unicodeScalars.count <= max else { throw MGError(what) }
@@ -1138,11 +1139,11 @@ public enum MGParser {
                     }
                     name = ""; inside = false
                 } else if env != nil {
-                    guard ch.isASCII, CharacterSet.alphanumerics.contains(ch) || ch == "." || ch == "|" || ch == "_",
+                    guard ch.isASCII, MGTextClass.alphanumeric.contains(ch) || ch == "." || ch == "|" || ch == "_",
                           name.count < MGSolidFacts.nameLength + 8 * MGSolidFacts.modifiers else { throw MGError("\(what).placeholder") }
                     name.unicodeScalars.append(ch)
                 } else {
-                    guard ch.isASCII, CharacterSet.alphanumerics.contains(ch), name.count < 16 else { throw MGError("\(what).placeholder") }
+                    guard ch.isASCII, MGTextClass.alphanumeric.contains(ch), name.count < 16 else { throw MGError("\(what).placeholder") }
                     name.unicodeScalars.append(ch)
                 }
             } else if ch == "{" { inside = true } else if ch == "}" { throw MGError("\(what).brace") } else { out.unicodeScalars.append(ch) }

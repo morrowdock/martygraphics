@@ -1,0 +1,859 @@
+{
+  "format": "mg-text-cases/1",
+  "about": "Shared text-class fixtures (portability step 2). `classes`: a scalar and the snapshot classes that hold it; no other class may hold it. `scenes`: scene bytes and the reason code (null = accepted). `reason` is the Python checker's; an `expectedDifference` records Swift's reason where it differs.",
+  "classes": [
+    {
+      "scalar": "U+0000",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "first C0 control"
+    },
+    {
+      "scalar": "U+0009",
+      "in": [
+        "controlCharacters",
+        "whitespacesAndNewlines"
+      ],
+      "about": "tab: whitespace, not a newline"
+    },
+    {
+      "scalar": "U+000A",
+      "in": [
+        "controlCharacters",
+        "whitespacesAndNewlines",
+        "newlines"
+      ],
+      "about": "line feed"
+    },
+    {
+      "scalar": "U+000D",
+      "in": [
+        "controlCharacters",
+        "whitespacesAndNewlines",
+        "newlines"
+      ],
+      "about": "carriage return"
+    },
+    {
+      "scalar": "U+001F",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "last C0 control"
+    },
+    {
+      "scalar": "U+0020",
+      "in": [
+        "whitespacesAndNewlines"
+      ],
+      "about": "space"
+    },
+    {
+      "scalar": "U+0030",
+      "in": [
+        "alphanumerics"
+      ],
+      "about": "digit zero"
+    },
+    {
+      "scalar": "U+0039",
+      "in": [
+        "alphanumerics"
+      ],
+      "about": "digit nine"
+    },
+    {
+      "scalar": "U+003A",
+      "in": [],
+      "about": "colon, after the digits"
+    },
+    {
+      "scalar": "U+0040",
+      "in": [],
+      "about": "before A"
+    },
+    {
+      "scalar": "U+0041",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "A"
+    },
+    {
+      "scalar": "U+005A",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "Z"
+    },
+    {
+      "scalar": "U+005B",
+      "in": [],
+      "about": "after Z"
+    },
+    {
+      "scalar": "U+005F",
+      "in": [],
+      "about": "low line: never alphanumeric"
+    },
+    {
+      "scalar": "U+0061",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "a"
+    },
+    {
+      "scalar": "U+007A",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "z"
+    },
+    {
+      "scalar": "U+007E",
+      "in": [],
+      "about": "last printable ASCII"
+    },
+    {
+      "scalar": "U+007F",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "delete"
+    },
+    {
+      "scalar": "U+0085",
+      "in": [
+        "controlCharacters",
+        "whitespacesAndNewlines",
+        "newlines"
+      ],
+      "about": "next line (Cc and a newline)"
+    },
+    {
+      "scalar": "U+009F",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "last C1 control"
+    },
+    {
+      "scalar": "U+00A0",
+      "in": [
+        "whitespacesAndNewlines"
+      ],
+      "about": "no-break space"
+    },
+    {
+      "scalar": "U+00AA",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "feminine ordinal (Lo)"
+    },
+    {
+      "scalar": "U+00AD",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "soft hyphen (Cf)"
+    },
+    {
+      "scalar": "U+00B2",
+      "in": [
+        "alphanumerics"
+      ],
+      "about": "superscript two (No)"
+    },
+    {
+      "scalar": "U+00D7",
+      "in": [],
+      "about": "multiplication sign (Sm)"
+    },
+    {
+      "scalar": "U+0300",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "combining grave (Mn)"
+    },
+    {
+      "scalar": "U+0600",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "Arabic number sign (Cf)"
+    },
+    {
+      "scalar": "U+0606",
+      "in": [],
+      "about": "after the Arabic Cf run"
+    },
+    {
+      "scalar": "U+061C",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "Arabic letter mark (Cf)"
+    },
+    {
+      "scalar": "U+0660",
+      "in": [
+        "alphanumerics"
+      ],
+      "about": "Arabic-Indic zero (Nd)"
+    },
+    {
+      "scalar": "U+0890",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "Arabic pound mark above (Cf, Unicode 14)"
+    },
+    {
+      "scalar": "U+0903",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "Devanagari visarga (Mc)"
+    },
+    {
+      "scalar": "U+1680",
+      "in": [
+        "whitespacesAndNewlines"
+      ],
+      "about": "Ogham space mark"
+    },
+    {
+      "scalar": "U+180E",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "Mongolian vowel separator (Cf, not whitespace)"
+    },
+    {
+      "scalar": "U+2000",
+      "in": [
+        "whitespacesAndNewlines"
+      ],
+      "about": "en quad"
+    },
+    {
+      "scalar": "U+200A",
+      "in": [
+        "whitespacesAndNewlines"
+      ],
+      "about": "hair space"
+    },
+    {
+      "scalar": "U+200B",
+      "in": [
+        "controlCharacters",
+        "whitespacesAndNewlines"
+      ],
+      "about": "zero width space: Cf and, in Apple's set, whitespace"
+    },
+    {
+      "scalar": "U+200D",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "zero width joiner"
+    },
+    {
+      "scalar": "U+200F",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "right-to-left mark"
+    },
+    {
+      "scalar": "U+2010",
+      "in": [],
+      "about": "hyphen, after the run"
+    },
+    {
+      "scalar": "U+2028",
+      "in": [
+        "whitespacesAndNewlines",
+        "newlines"
+      ],
+      "about": "line separator (Zl)"
+    },
+    {
+      "scalar": "U+2029",
+      "in": [
+        "whitespacesAndNewlines",
+        "newlines"
+      ],
+      "about": "paragraph separator (Zp)"
+    },
+    {
+      "scalar": "U+202A",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "left-to-right embedding"
+    },
+    {
+      "scalar": "U+202E",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "right-to-left override"
+    },
+    {
+      "scalar": "U+202F",
+      "in": [
+        "whitespacesAndNewlines"
+      ],
+      "about": "narrow no-break space"
+    },
+    {
+      "scalar": "U+205F",
+      "in": [
+        "whitespacesAndNewlines"
+      ],
+      "about": "medium mathematical space"
+    },
+    {
+      "scalar": "U+2060",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "word joiner"
+    },
+    {
+      "scalar": "U+2064",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "invisible plus"
+    },
+    {
+      "scalar": "U+2065",
+      "in": [],
+      "about": "unassigned, between format runs"
+    },
+    {
+      "scalar": "U+2066",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "left-to-right isolate"
+    },
+    {
+      "scalar": "U+206F",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "nominal digit shapes"
+    },
+    {
+      "scalar": "U+20DD",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "combining enclosing circle (Me)"
+    },
+    {
+      "scalar": "U+2160",
+      "in": [
+        "alphanumerics"
+      ],
+      "about": "Roman numeral one (Nl)"
+    },
+    {
+      "scalar": "U+3000",
+      "in": [
+        "whitespacesAndNewlines"
+      ],
+      "about": "ideographic space"
+    },
+    {
+      "scalar": "U+FEFF",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "zero width no-break space / BOM (Cf)"
+    },
+    {
+      "scalar": "U+FFF9",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "interlinear annotation anchor"
+    },
+    {
+      "scalar": "U+FFFB",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "interlinear annotation terminator"
+    },
+    {
+      "scalar": "U+FFFC",
+      "in": [],
+      "about": "object replacement character (So)"
+    },
+    {
+      "scalar": "U+10000",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "Linear B syllable (non-BMP Lo)"
+    },
+    {
+      "scalar": "U+105C0",
+      "in": [],
+      "about": "Todhri letter (Lo): not in Apple's letters"
+    },
+    {
+      "scalar": "U+110BD",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "Kaithi number sign (non-BMP Cf)"
+    },
+    {
+      "scalar": "U+13430",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "Egyptian hieroglyph format control"
+    },
+    {
+      "scalar": "U+1343F",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "last Egyptian format control"
+    },
+    {
+      "scalar": "U+17000",
+      "in": [],
+      "about": "Tangut ideograph (Lo): not in Apple's letters"
+    },
+    {
+      "scalar": "U+1D173",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "musical symbol begin beam (Cf)"
+    },
+    {
+      "scalar": "U+1D400",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "mathematical bold A (Lu)"
+    },
+    {
+      "scalar": "U+1D7CE",
+      "in": [
+        "alphanumerics"
+      ],
+      "about": "mathematical bold zero (Nd)"
+    },
+    {
+      "scalar": "U+1F600",
+      "in": [],
+      "about": "emoji (So)"
+    },
+    {
+      "scalar": "U+20000",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "CJK extension B ideograph"
+    },
+    {
+      "scalar": "U+E0001",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "language tag"
+    },
+    {
+      "scalar": "U+E0020",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "tag space"
+    },
+    {
+      "scalar": "U+E007F",
+      "in": [
+        "controlCharacters"
+      ],
+      "about": "cancel tag"
+    },
+    {
+      "scalar": "U+E0080",
+      "in": [],
+      "about": "unassigned, after the tags"
+    },
+    {
+      "scalar": "U+10FFFF",
+      "in": [],
+      "about": "last scalar (noncharacter)"
+    }
+  ],
+  "scenes": [
+    {
+      "name": "title-ascii",
+      "utf8": "{\"v\":1,\"title\":\"Ab cd\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "plain ASCII title"
+    },
+    {
+      "name": "title-nul",
+      "utf8": "{\"v\":1,\"title\":\"a\\u0000b\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+0000 (escaped in JSON)"
+    },
+    {
+      "name": "title-unit-separator",
+      "utf8": "{\"v\":1,\"title\":\"a\\u001fb\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+001F, the last C0 control"
+    },
+    {
+      "name": "title-delete",
+      "utf8": "{\"v\":1,\"title\":\"a\\u007fb\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+007F"
+    },
+    {
+      "name": "title-c1-last",
+      "utf8": "{\"v\":1,\"title\":\"a\\u009fb\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+009F, the last C1 control"
+    },
+    {
+      "name": "title-nbsp-inside",
+      "utf8": "{\"v\":1,\"title\":\"a\\u00a0b\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "a no-break space between words is kept"
+    },
+    {
+      "name": "title-soft-hyphen",
+      "utf8": "{\"v\":1,\"title\":\"a\\u00adb\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+00AD is Cf"
+    },
+    {
+      "name": "title-arabic-number-sign",
+      "utf8": "{\"v\":1,\"title\":\"\\u06001\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+0600 is Cf"
+    },
+    {
+      "name": "title-mongolian-vowel-separator",
+      "utf8": "{\"v\":1,\"title\":\"a\\u180eb\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+180E is Cf"
+    },
+    {
+      "name": "title-zero-width-space",
+      "utf8": "{\"v\":1,\"title\":\"a\\u200bb\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+200B is Cf"
+    },
+    {
+      "name": "title-only-zero-width-space",
+      "utf8": "{\"v\":1,\"title\":\"\\u200b\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+200B alone: whitespace in Apple's set and Cf"
+    },
+    {
+      "name": "title-zero-width-joiner",
+      "utf8": "{\"v\":1,\"title\":\"\\ud83d\\udc69\\u200d\\ud83d\\udc67\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "an emoji ZWJ sequence: U+200D is Cf, so it is refused"
+    },
+    {
+      "name": "title-paragraph-separator",
+      "utf8": "{\"v\":1,\"title\":\"a\\u2029b\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+2029 (Zp)"
+    },
+    {
+      "name": "title-rtl-override",
+      "utf8": "{\"v\":1,\"title\":\"a\\u202eb\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+202E is Cf"
+    },
+    {
+      "name": "title-word-joiner",
+      "utf8": "{\"v\":1,\"title\":\"a\\u2060b\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+2060 is Cf"
+    },
+    {
+      "name": "title-unassigned-2065",
+      "utf8": "{\"v\":1,\"title\":\"a\\u2065b\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "U+2065 is unassigned (Cn), not Cf"
+    },
+    {
+      "name": "title-interlinear-anchor",
+      "utf8": "{\"v\":1,\"title\":\"a\\ufff9b\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+FFF9 is Cf"
+    },
+    {
+      "name": "title-object-replacement",
+      "utf8": "{\"v\":1,\"title\":\"a\\ufffcb\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "U+FFFC is So"
+    },
+    {
+      "name": "title-egyptian-format",
+      "utf8": "{\"v\":1,\"title\":\"a\\ud80d\\udc30b\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+13430 is a non-BMP Cf"
+    },
+    {
+      "name": "title-tag-letter",
+      "utf8": "{\"v\":1,\"title\":\"a\\udb40\\udc41b\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+E0041 is a non-BMP Cf (surrogate-pair escape)"
+    },
+    {
+      "name": "title-cancel-tag",
+      "utf8": "{\"v\":1,\"title\":\"a\\udb40\\udc7fb\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "U+E007F, the last tag"
+    },
+    {
+      "name": "title-after-tags",
+      "utf8": "{\"v\":1,\"title\":\"a\\udb40\\udc80b\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "U+E0080 is unassigned, not Cf"
+    },
+    {
+      "name": "title-newline",
+      "utf8": "{\"v\":1,\"title\":\"a\\nb\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "a title is not multiline"
+    },
+    {
+      "name": "title-only-ideographic-space",
+      "utf8": "{\"v\":1,\"title\":\"\\u3000\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "blank after trimming"
+    },
+    {
+      "name": "title-only-nbsp",
+      "utf8": "{\"v\":1,\"title\":\"\\u00a0\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "blank after trimming"
+    },
+    {
+      "name": "title-only-ogham-space",
+      "utf8": "{\"v\":1,\"title\":\"\\u1680\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "blank after trimming"
+    },
+    {
+      "name": "title-only-narrow-nbsp",
+      "utf8": "{\"v\":1,\"title\":\"\\u202f\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title",
+      "about": "blank after trimming"
+    },
+    {
+      "name": "title-padded",
+      "utf8": "{\"v\":1,\"title\":\"\\u3000Ab\\u2003\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "leading and trailing Zs are trimmed"
+    },
+    {
+      "name": "title-combining-mark",
+      "utf8": "{\"v\":1,\"title\":\"e\\u0301\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "a combining mark (Mn) is text"
+    },
+    {
+      "name": "title-lone-combining-mark",
+      "utf8": "{\"v\":1,\"title\":\"\\u0301\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "a lone combining mark is not blank"
+    },
+    {
+      "name": "title-space-then-combining-mark",
+      "utf8": "{\"v\":1,\"title\":\" \\u0301\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "trimming drops the space and keeps the mark"
+    },
+    {
+      "name": "title-non-bmp-letter",
+      "utf8": "{\"v\":1,\"title\":\"\\ud835\\udc00 b\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "a non-BMP letter (surrogate-pair escape)"
+    },
+    {
+      "name": "title-tangut",
+      "utf8": "{\"v\":1,\"title\":\"\\ud81c\\udc00\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "Tangut is not in Apple's letters, which plain text never asks"
+    },
+    {
+      "name": "say-line-feed",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}],\"steps\":[{\"say\":\"a\\nb\"}]}",
+      "reason": null,
+      "about": "narration may hold a line feed"
+    },
+    {
+      "name": "say-crlf",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}],\"steps\":[{\"say\":\"a\\r\\nb\"}]}",
+      "reason": "step.say",
+      "about": "U+000D is Cc"
+    },
+    {
+      "name": "say-next-line",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}],\"steps\":[{\"say\":\"a\\u0085b\"}]}",
+      "reason": "step.say",
+      "about": "U+0085 is Cc and a newline"
+    },
+    {
+      "name": "say-line-separator",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}],\"steps\":[{\"say\":\"a\\u2028b\"}]}",
+      "reason": "step.say",
+      "about": "U+2028 is refused even where a line feed is allowed"
+    },
+    {
+      "name": "code-indented",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"code\",\"k\":\"text\",\"at\":[1,4],\"text\":\"  x = 1\",\"style\":\"code\"}]}",
+      "reason": null,
+      "about": "code keeps leading spaces"
+    },
+    {
+      "name": "code-only-ideographic-space",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"code\",\"k\":\"text\",\"at\":[1,4],\"text\":\"\\u3000\",\"style\":\"code\"}]}",
+      "reason": "text.text",
+      "about": "code trims only newlines, then refuses all-whitespace text"
+    },
+    {
+      "name": "code-only-nbsp",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"code\",\"k\":\"text\",\"at\":[1,4],\"text\":\"\\u00a0\\u00a0\",\"style\":\"code\"}]}",
+      "reason": "text.text",
+      "about": "all-whitespace code"
+    },
+    {
+      "name": "code-spaces-and-line-feed",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"code\",\"k\":\"text\",\"at\":[1,4],\"text\":\"  \\n  \",\"style\":\"code\"}]}",
+      "reason": "text.text",
+      "about": "all-whitespace code"
+    },
+    {
+      "name": "code-zero-width-space",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"code\",\"k\":\"text\",\"at\":[1,4],\"text\":\"x\\u200b\",\"style\":\"code\"}]}",
+      "reason": "text.text",
+      "about": "U+200B is Cf in code too"
+    },
+    {
+      "name": "id-ascii",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"a_1\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "letter, then letters, digits or _"
+    },
+    {
+      "name": "id-leading-underscore",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"_a\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "item.id",
+      "about": "the first scalar must be an ASCII letter"
+    },
+    {
+      "name": "id-leading-digit",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"1a\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "item.id",
+      "about": "the first scalar must be an ASCII letter"
+    },
+    {
+      "name": "id-latin-small-e-acute",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"\\u00e9\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "item.id",
+      "about": "a non-ASCII letter"
+    },
+    {
+      "name": "id-combining-mark",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"a\\u0301\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "item.id",
+      "about": "one character, two scalars; U+0301 is not ASCII"
+    },
+    {
+      "name": "id-non-bmp-letter",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"\\ud835\\udc00\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "item.id",
+      "about": "a non-BMP letter"
+    },
+    {
+      "name": "id-arabic-indic-digit",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"a\\u0660\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "item.id",
+      "about": "a non-ASCII digit"
+    },
+    {
+      "name": "id-superscript-two",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"a\\u00b2\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "item.id",
+      "about": "U+00B2 is alphanumeric but not ASCII"
+    },
+    {
+      "name": "id-trailing-line-feed",
+      "utf8": "{\"v\":1,\"items\":[{\"id\":\"ab\\n\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "item.id",
+      "about": "a trailing line feed"
+    },
+    {
+      "name": "placeholder-non-ascii-letter",
+      "utf8": "{\"v\":1,\"title\":\"{\\u00e9}\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title.placeholder",
+      "about": "placeholder names are ASCII letters and digits"
+    },
+    {
+      "name": "placeholder-superscript",
+      "utf8": "{\"v\":1,\"title\":\"{a\\u00b2}\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title.placeholder",
+      "about": "U+00B2 is not ASCII"
+    },
+    {
+      "name": "placeholder-arabic-indic-digit",
+      "utf8": "{\"v\":1,\"title\":\"{a\\u0660}\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "title.placeholder",
+      "about": "a non-ASCII digit"
+    },
+    {
+      "name": "key-non-ascii",
+      "utf8": "{\"v\":1,\"\\u00fc\":1,\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "scene.unknown.?",
+      "about": "a reason names a non-ASCII key as ?"
+    },
+    {
+      "name": "key-arabic-indic-digit",
+      "utf8": "{\"v\":1,\"a\\u0660\":1,\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "scene.unknown.?",
+      "about": "a reason names a non-ASCII key as ?"
+    },
+    {
+      "name": "key-ascii",
+      "utf8": "{\"v\":1,\"zz\":1,\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": "scene.unknown.zz",
+      "about": "an ASCII key is named"
+    }
+  ]
+}
