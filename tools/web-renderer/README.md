@@ -16,7 +16,8 @@ It is a TypeScript port of the 2D scene path:
 | [MGPatch.swift](../../Sources/MartyGraphics/MGPatch.swift) | `src/patch.ts` | Patch parsing, revisions, whole-scene revalidation |
 | [MGTimeline.swift](../../Sources/MartyGraphics/MGTimeline.swift) | `src/timeline.ts`, `src/frame.ts` | Step visibility and edits, `move` motion, settled frame of a step |
 | [MGLayout.swift](../../Sources/MartyGraphics/MGLayout.swift), [MGTheme.swift](../../Sources/MartyGraphics/MGTheme.swift), [MGPhysics.swift](../../Sources/MartyGraphics/MGPhysics.swift) | `src/layout.ts`, `src/theme.ts`, `src/format.ts` | Viewport, footprints, label placement, board theme, number format |
-| [MGCanvasRenderer.swift](../../Sources/MartyGraphics/MGCanvasRenderer.swift) | `src/renderer.ts`, `src/gfx.ts` | The original 19 2D kinds, focus ring, labels; emphasis rings, markers and table emphasis as API inputs |
+| [MGCanvasRenderer.swift](../../Sources/MartyGraphics/MGCanvasRenderer.swift) | `src/renderer.ts`, `src/gfx.ts`, `src/focus-ring.ts` | The original 19 2D kinds, focus ring, labels; emphasis rings, markers and table emphasis as API inputs; the design v2 focus, its ring draw-on and the board scope chip |
+| [MGFrameGrid.swift](../../Sources/MartyGraphics/MGFrameGrid.swift), [MGScopeChipFit.swift](../../Sources/MartyGraphics/MGScopeChipFit.swift), [MGBoardExport.swift](../../Sources/MartyGraphics/MGBoardExport.swift) | `src/frame-grid.ts`, `src/chrome.ts`, `src/export.ts` | Design v2 safe area and type table; the scope chip fit; a board export's title, scope chip and step caption bar (`--preset`) |
 | [SceneValidator.swift](../SceneValidator/Sources/SceneValidatorCore/SceneValidator.swift) | `src/validator.ts` | The 16 KiB raw bound (`input.too-large`) before the parser |
 
 No runtime dependencies. TypeScript and Playwright are dev dependencies; PNG output
@@ -31,6 +32,7 @@ npm run build
 node render.mjs ../../Examples/Showcase/Sources/MartyShowcase/Scenes/handoff.json --step last --out handoff.png
 node render.mjs ../../docs/fixtures/v1/shortest-path.scene.json --pack graphs --all-steps --size 1080x1920 --scale 2 --out frames/route.png
 node render.mjs ../../docs/fixtures/v1/highlight-cycle.scene.json --check   # {"status":"invalid","reason":"highlight.cycle"}, exit 1
+node render.mjs ../../Examples/Showcase/Sources/MartyShowcase/Scenes/tree.json --step 2 --theme paper --preset shorts --out tree-shorts.png
 ```
 
 `node render.mjs SCENE.json [options]` checks the scene against the prototype grammar in Node first. A refused scene prints `{"status":"invalid","reason":…}`, exits 1 and
@@ -45,12 +47,55 @@ writes nothing. Options:
 | `--scale S` | Device pixels per point (default 1). The board is laid out at W/S × H/S points, as SwiftUI lays out a view of that size. Use 2 or 3 for video frames, so labels keep their point size. |
 | `--pack graphs` | Enable the opt-in graph pack, as Showcase does. |
 | `--patch FILE` | Apply a v1 patch first (repeatable, in order). |
+| `--theme NAME` | `classic` (default), or the design v2 `studio` or `paper`. |
+| `--preset NAME` | Frame the step as a board export (`MGBoardExport`): `shorts` (1080×1920), `x` (1080×1080) or `lesson` (1920×1080), with the title, the scope chip and, with captions, the step caption bar. Sets the size at one pixel per point; not with `--size` or `--scale`. The theme defaults to `studio`, as Swift's export does. |
+| `--captions` / `--no-captions` | Burn the step caption into the export, or leave it out. Default: on for `shorts` only, as Swift. |
 | `--check` | Validate only and print the outcome. |
 
 A frame is the settled state of a step, as `MartyGraphicsView` shows it once its
 transitions end: step edits and visibility from `MGTimeline.items`, motion at
 `--time` from `MGTimeline.frame`, the step camera (else the scene camera), the step
 focus ring, and no draw-on in progress.
+
+## Design v2 chrome (Studio and Paper)
+
+The opt-in `studio` and `paper` themes draw the design v2 frame parts that Swift draws:
+
+- **Board scope chip** (`MGCanvasRenderer.drawScopeChip`): when the scene simplifies or samples
+  (a `bst` template: "Simplified · binary search tree"; a plot: "Sampled · supplied points"),
+  a pill in the board's safe area, at its left in 9:16 and at its right otherwise. The icon,
+  then the kind in Bricolage Grotesque 600 and " · detail" in DM Mono, fitted to the band by
+  the `MGScopeChipFit` rule: 16 u side padding, then 8 u, then the detail shortened with "…",
+  then the detail and the icon left out, and the kind clipped only as a last resort. The 2 u
+  outline stays inside the safe area. Labels keep 25 u clear of it. A render input's `scope`
+  overrides the text; an empty string hides the chip.
+- **Board export** (`--preset`, `MGBoardExport.layout` and `frame`): the title (Bricolage 700
+  at the `title` size, up to 2 lines in 9:16 and 1 line otherwise), the scope chip under the
+  title in 9:16 and right of it otherwise, the board fitted between the title and the caption
+  bar, and the caption bar at the bottom of the safe area: the step badge (`3/4`), one tick
+  per step (done and current in `ink`, the rest in `rule`), the "MartyGraphics" wordmark and
+  the step's `say` text in Bricolage 500 at 40 u. Shorts also keep clear of the platform's
+  action rail. Nothing is drawn outside the safe area.
+
+Every length comes from the shared grid (`MGFrameGrid`, `src/frame-grid.ts`). The chip fit,
+the chip's place in its band, the caption bar's parts and the export layout are pure functions,
+checked on both sides against one fixture, [parity/chrome.json](parity/chrome.json):
+`FrameChromeTests.swift` (Foundation only, so it runs on Linux too) and `BoardExportTests.swift`
+read it, and so do `test/chrome.unit.test.mjs` and `test/chrome.render.test.mjs`.
+
+**Fonts.** Bricolage Grotesque and DM Mono are SIL OFL 1.1 fonts, which allows bundling them.
+`web/render.html` loads the files the Swift package already ships
+(`Sources/MartyGraphics/Resources`, 408 KB and 50 KB, with their licence texts), so this
+package adds no copy. Text is placed with their hhea metrics (Bricolage 930 / −270, DM Mono
+992 / −310 per 1000). A host page that uses `dist/browser.js` declares the two families itself.
+Where a face does not load, the documented fallbacks draw instead: SF Pro, then the system UI
+font; SF Mono, then the system monospace. Board labels and item text still use the classic
+system font stack in every theme.
+
+Limits: lines break after spaces and at line feeds (CoreText also breaks after hyphens); the
+pills and the bar have circular corners where SwiftUI's default style is continuous; the alpha
+presets (`shorts-alpha`, `lesson-alpha`) are not ported. Swift still renders the reference
+frames: compare a web export with a Swift export of the same scene before you rely on it.
 
 ## Item kinds
 
@@ -249,9 +294,12 @@ Playwright's Chromium only.
   `1920x1080 --scale 2`) for video-sized frames.
 - **Motion:** `move` animations are pure functions of time. Render `--time` samples
   (for example 30 per second) and assemble them with an encoder Studio already runs.
+- **Framed stills:** `--theme studio --preset shorts` (or `lesson`, `x`) renders a step
+  as a board export with its title, scope chip and caption bar, for storyboards and review
+  sheets.
 - **In a page:** `dist/browser.js` exports `render(canvas, request)`, which validates
-  and draws one frame. Parsing alone (`parseSceneBytes`, `checkSceneBytes`,
-  `applyPatch`) runs in Node without a browser.
+  and draws one frame (with `preset`, an export frame). Parsing alone (`parseSceneBytes`,
+  `checkSceneBytes`, `applyPatch`) runs in Node without a browser.
 - **Limits:** treat the output as a preview. Anything published as MartyGraphics output
   should still be rendered and checked natively ([VERIFY-ON-MAC](../../docs/VERIFY-ON-MAC.md)).
   Snapshot PNGs are specific to the platform's fonts: run `npm run update-snapshots`
@@ -259,16 +307,20 @@ Playwright's Chromium only.
 
 ## Tests
 
-`npm test` builds and runs all 619 tests:
+`npm test` builds and runs all 658 tests:
 
 | File | Tests | What |
 | --- | ---: | --- |
 | `test/parser-swift.unit.test.mjs` | 248 | Every corpus input with a Swift expectation: 40 recorded results, 199 from the Swift test sources, 7 from reading the source |
 | `test/parser-python.unit.test.mjs` | 252 | Python preflight verdicts captured in `test/expected/python-checker.json`; each of the 20 documented differences must give the Swift expectation |
-| `test/engine.unit.test.mjs` | 19 | Number format, JSON front door, step playback, template narration, patches, wire round trip, Dijkstra oracle, a refused render keeps the shadow calibration, explicit refusals for current scene features |
+| `test/engine.unit.test.mjs` | 20 | Number format, JSON front door, step playback, template narration, patches, wire round trip, Dijkstra oracle, a refused render keeps the shadow calibration, explicit refusals for current scene features |
 | `test/render-snapshot.render.test.mjs` | 88 | 86 frames against `test/snapshots` thumbnails (4× reduced; ≤ 0.5% of pixels may change by more than 16) |
-| `test/cli.render.test.mjs` | 5 | Sizes, scale, all steps, packs, patches, fail-closed refusals, usage errors |
+| `test/cli.render.test.mjs` | 7 | Sizes, scale, all steps, packs, patches, themes and export presets, fail-closed refusals, usage errors |
 | `test/parity-metric.render.test.mjs` | 7 | The shared parity metric: unchanged scenes pass, both negative controls fail, missing evidence fails, a shadow override lasts one render |
+| `test/design-v2.unit.test.mjs` | 6 | The shared frame grid, glyph set and focus frame table; the ring draw-on's start and tips (`parity/focus-motion.json`); focus dimming and colours |
+| `test/design-v2.render.test.mjs` | 7 | The v2 focus in a real canvas: ring colours, the draw-on from mid-right up to its tip, the plot ring, the old ring's fade, a focused vector |
+| `test/chrome.unit.test.mjs` | 7 | The chip fit, the chip's frame, the caption bar and the export layout against `parity/chrome.json`; presets, scope text, line wrapping |
+| `test/chrome.render.test.mjs` | 16 | The fonts load; Studio and Paper exports (title, chip, bar, one tick per step, nothing outside the safe area); the board chip's place; a long scope in a 170 × 278 pane; refused export requests |
 
 `npm run test:unit` skips the browser. After a renderer change, `npm run update-snapshots`
 rewrites the thumbnails for review. `npm run python-results` recaptures the Python

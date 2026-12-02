@@ -282,12 +282,11 @@ public enum MGCanvasRenderer {
         let portrait: Bool = size.height > size.width
         let safe: CGRect = safeArea ?? MGTheme.boardSafeArea(size: size, unit: unit)
         // The 2 u outline is centred on the pill's edge, so 1 u of it lies outside the fill: the fill fits a band 1 u
-        // inside the safe area's sides and top. Edges, not `insetBy`: a short pane's safe area can be 0 tall (9:16 at
-        // 170 × 278), and `insetBy` would then give `CGRect.null`, which places the chip at infinity.
-        let bandMinX: CGFloat = safe.minX + unit
-        let bandMaxX: CGFloat = safe.maxX - unit
-        let bandTop: CGFloat = safe.minY + unit
-        let bandWidth: CGFloat = max(0, bandMaxX - bandMinX)
+        // inside the safe area's sides and top, on whole pixels (`MGScopeChipFit.band` and `frame`, which the web port
+        // shares through tools/web-renderer/parity/chrome.json).
+        let grid = MGAnnotationRect(x: Double(safe.minX), y: Double(safe.minY), width: Double(safe.width),
+                                    height: Double(safe.height))
+        let bandWidth: Double = MGScopeChipFit.band(safe: grid, unit: Double(unit))
         // The plate's chip metrics (`MGFrameGrid`): 1.85 × the `caption` size tall, the icon at the caption size and a
         // 10 u gap before the words. The width follows `MGScopeChipFit`: 16 u side padding when it fits, then 8 u,
         // then a shortened detail; the kind is never shortened and the chip never leaves the safe area.
@@ -295,17 +294,14 @@ public enum MGCanvasRenderer {
         let caption: CGFloat = max(1, (15 * theme.textScale).rounded())
         let iconGap: CGFloat = 10 * unit
         let words = ScopeChipWords(ctx: ctx, theme: theme, kind: parts.kind, unit: unit)
-        let fit: MGScopeChipFit = MGScopeChipFit.fit(detail: parts.detail, band: Double(bandWidth), unit: Double(unit),
+        let fit: MGScopeChipFit = MGScopeChipFit.fit(detail: parts.detail, band: bandWidth, unit: Double(unit),
                                                      iconSize: Double(caption), iconGap: Double(iconGap),
                                                      measure: { Double(words.width(words.resolve($0))) })
-        let left: CGFloat = bandMinX.rounded(.up)
-        let snapped: CGFloat = bandMaxX.rounded(.down) - left // whole pixels inside the band
-        let width: CGFloat = min(CGFloat(fit.width), max(0, snapped))
-        let height = CGFloat(MGFrameGrid.scopeChipHeight(caption: Double(caption)))
-        let right: CGFloat = (bandMaxX - width).rounded(.down)
-        let x: CGFloat = portrait ? left : max(left, right)
-        let chip = CGRect(x: x, y: bandTop.rounded(.up), width: width, height: height)
-        let pill = Path(roundedRect: chip, cornerRadius: height / 2)
+        let height: Double = MGFrameGrid.scopeChipHeight(caption: Double(caption))
+        let placed: MGAnnotationRect = MGScopeChipFit.frame(width: fit.width, height: height, safe: grid,
+                                                            unit: Double(unit), leading: portrait)
+        let chip = CGRect(x: placed.x, y: placed.y, width: placed.width, height: placed.height)
+        let pill = Path(roundedRect: chip, cornerRadius: chip.height / 2)
         ctx.fill(pill, with: .color(style.surface))
         ctx.stroke(pill, with: .color(style.rule), lineWidth: 2 * unit)
         let padding = CGFloat(fit.padding)

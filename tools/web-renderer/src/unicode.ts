@@ -49,6 +49,12 @@ export function isWhitespaceOrNewlineScalar(ch: string): boolean {
   return whitespaceAndNewlineRE.test(ch);
 }
 
+const whitespaceRE = /^[\p{Zs}\t]$/u;
+/** `CharacterSet.whitespaces`: Zs and U+0009. */
+export function isWhitespaceScalar(ch: string): boolean {
+  return whitespaceRE.test(ch);
+}
+
 /** `CharacterSet.newlines`: U+000A–U+000D, U+0085, U+2028, U+2029. */
 export function isNewlineScalar(ch: string): boolean {
   const c = ch.codePointAt(0) ?? -1;

@@ -14,6 +14,42 @@ final class BoardExportTests: XCTestCase {
         XCTAssertEqual(layout.board, CGRect(x: 96, y: 161, width: 1728, height: 855))
     }
 
+    /// The export's chrome layout against the fixture the web port also checks (tools/web-renderer/parity/chrome.json,
+    /// `export`): scenes whose title and captions take a known number of lines in any font ("One.", a caption with a
+    /// line feed, a one-word title), so the safe area, title band, scope band, caption bar and board are fixed numbers.
+    func testExportLayoutMatchesTheSharedFixture() throws {
+        struct Rect: Decodable { let x: Double, y: Double, width: Double, height: Double }
+        struct Layout: Decodable { let safe: Rect, title: Rect, scopeSafe: Rect, bar: Rect, board: Rect, lineHeight: Double }
+        struct Case: Decodable {
+            let name: String, preset: String, theme: String, burnCaptions: Bool, scene: String
+            let lineCounts: [Int], titleLines: Int, layout: Layout
+        }
+        struct Table: Decodable { let cases: [Case] }
+        struct Fixture: Decodable { let export: Table }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("tools/web-renderer/parity/chrome.json"))
+        let cases: [Case] = try JSONDecoder().decode(Fixture.self, from: data).export.cases
+        XCTAssertGreaterThanOrEqual(cases.count, 5)
+        for c in cases {
+            let scene = try MGParser.scene(data: Data(c.scene.utf8)).get()
+            let preset = try XCTUnwrap(MGExportPreset.named(c.preset), c.name)
+            let theme: MGTheme = c.theme == "classic" ? .classic : (c.theme == "paper" ? .paper : .studio)
+            let layout = try MGBoardExport(scene: scene, preset: preset, burnCaptions: c.burnCaptions).layout(theme: theme)
+            let pairs: [(CGRect, Rect, String)] = [(layout.safe, c.layout.safe, "safe"), (layout.title, c.layout.title, "title"),
+                                                   (layout.scopeSafe, c.layout.scopeSafe, "scopeSafe"),
+                                                   (layout.bar, c.layout.bar, "bar"), (layout.board, c.layout.board, "board")]
+            for (got, want, what) in pairs {
+                XCTAssertEqual(Double(got.minX), want.x, accuracy: 1e-9, "\(c.name) \(what) x")
+                XCTAssertEqual(Double(got.minY), want.y, accuracy: 1e-9, "\(c.name) \(what) y")
+                XCTAssertEqual(Double(got.width), want.width, accuracy: 1e-9, "\(c.name) \(what) width")
+                XCTAssertEqual(Double(got.height), want.height, accuracy: 1e-9, "\(c.name) \(what) height")
+            }
+            XCTAssertEqual(Double(layout.lineHeight), c.layout.lineHeight, accuracy: 1e-9, c.name)
+            XCTAssertEqual(layout.lines.map(\.count), c.lineCounts, c.name)
+            XCTAssertEqual(layout.titleLines.count, c.titleLines, c.name)
+        }
+    }
+
     @MainActor func testPhaseFiveFullChromeReview() throws {
         let json = """
         {"v":1,"title":"Compare two measurements","world":{"w":12,"h":8},

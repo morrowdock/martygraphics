@@ -268,43 +268,35 @@ public struct MGBoardExport {
         let style = theme.boardV2 ?? MGTheme.studio.boardV2
         context.fill(path, with: .color(style?.surface ?? theme.backgroundTop))
         context.stroke(path, with: .color(style?.rule ?? theme.subtleInk), lineWidth: 2 * unit)
-        let left = rect.minX + 28 * unit
-        let top = rect.minY + 28 * unit
-        let portrait = layout.size.height > layout.size.width
-        let mono = Font.custom(MGCanvasRenderer.boardFonts.mono, fixedSize: ceil((layout.size.width > layout.size.height ? 30 : 28) * unit))
+        // The badge, then one 8 u tick per step from 12 u after the pill: done and current ticks in `ink`, the rest in
+        // `rule`. No other mark (DESIGN-V2.md, "Caption bar"). `MGFrameGrid.captionBar` places them, shared with the
+        // web port through tools/web-renderer/parity/chrome.json.
+        let bar = MGAnnotationRect(x: Double(rect.minX), y: Double(rect.minY), width: Double(rect.width),
+                                   height: Double(rect.height))
+        let parts: MGFrameGrid.CaptionBar = MGFrameGrid.captionBar(bar, unit: Double(unit), width: Double(layout.size.width),
+                                                                  height: Double(layout.size.height), step: step,
+                                                                  steps: stepFrames.count)
+        let mono = Font.custom(MGCanvasRenderer.boardFonts.mono, fixedSize: CGFloat(parts.badgeFont))
         let captionPoints = CGFloat(MGFrameGrid.exportCaption(unit: Double(unit)))
         let font = Font.custom(MGCanvasRenderer.boardFonts.display, fixedSize: ceil(captionPoints)).weight(.medium)
-        let pill = CGRect(x: left, y: top, width: 152 * unit, height: 40 * unit)
+        let pill = CGRect(x: parts.pill.x, y: parts.pill.y, width: parts.pill.width, height: parts.pill.height)
         context.fill(Path(roundedRect: pill, cornerRadius: 18 * unit), with: .color(theme.ink))
         let current = Text(verbatim: "\(step + 1)").foregroundColor(theme.backgroundTop)
         let total = Text(verbatim: "/\(stepFrames.count)").foregroundColor(theme.backgroundTop.opacity(0.60))
         let badge = (current + total).font(mono)
         context.draw(badge, at: CGPoint(x: pill.midX, y: pill.midY))
-        // The badge, then one 8 u tick per step from 12 u after the pill: done and current ticks in `ink`, the rest in
-        // `rule`. No other mark (DESIGN-V2.md, "Caption bar").
-        let firstTick: CGFloat = pill.maxX + 12 * unit
-        let tickEnd: CGFloat = portrait ? rect.maxX - 230 * unit : left + 256 * unit
-        let tickRoom: CGFloat = tickEnd - firstTick
-        let stride: CGFloat = min(12 * unit, tickRoom / CGFloat(max(1, stepFrames.count)))
-        if stride > 0 {
-            let width: CGFloat = min(8 * unit, stride * 0.70)
-            for tick in stepFrames.indices {
-                let x: CGFloat = firstTick + CGFloat(tick) * stride
-                let box = CGRect(x: x, y: pill.midY - 4 * unit, width: width, height: 8 * unit)
-                let color: Color = tick <= step ? theme.ink : (style?.rule ?? theme.subtleInk)
-                context.fill(Path(roundedRect: box, cornerRadius: 2 * unit), with: .color(color))
-            }
+        let rest: Color = style?.rule ?? theme.subtleInk
+        for (index, tick) in parts.ticks.enumerated() {
+            let box = CGRect(x: tick.x, y: tick.y, width: tick.width, height: tick.height)
+            let color: Color = index < parts.doneTicks ? theme.ink : rest
+            context.fill(Path(roundedRect: box, cornerRadius: 2 * unit), with: .color(color))
         }
         let wordmark = Text("MartyGraphics").font(mono).foregroundColor(style?.ink3 ?? theme.subtleInk)
-        if portrait {
-            context.draw(wordmark, at: CGPoint(x: rect.maxX - 28 * unit, y: pill.midY), anchor: .trailing)
-        } else {
-            context.draw(wordmark, at: CGPoint(x: left, y: top + 48 * unit), anchor: .topLeading)
-        }
-        let x: CGFloat = left + (portrait ? 0 : 264 * unit)
-        let y: CGFloat = top + (portrait ? 56 * unit : 0)
+        let mark = CGPoint(x: parts.wordmarkX, y: parts.wordmarkY)
+        context.draw(wordmark, at: mark, anchor: parts.wordmarkTrailing ? .trailing : .topLeading)
         for (index, line) in layout.lines[step].enumerated() {
-            let point = CGPoint(x: x, y: y + CGFloat(index) * layout.lineHeight)
+            let y: Double = parts.textY + Double(index) * Double(layout.lineHeight)
+            let point = CGPoint(x: parts.textX, y: y)
             context.draw(Text(verbatim: line).font(font).foregroundColor(theme.ink), at: point, anchor: .topLeading)
         }
     }

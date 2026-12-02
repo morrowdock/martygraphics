@@ -15,6 +15,8 @@ import { MGLimits } from "./limits.js";
 import { type MGItem, type MGKind, type MGPoint, type MGScene, P, add, isEmptyTable, lerp, n, polar, sub } from "./model.js";
 import { type FocusMotion, SETTLED } from "./focus-motion.js";
 import { type RingShape, ringFor, traceRing } from "./focus-ring.js";
+import { drawScopeChip, scopeText } from "./chrome.js";
+import { frameSafeArea } from "./frame-grid.js";
 import { type RGBA, type Theme, board, color as roleColor, css, opacity } from "./theme.js";
 import { spring } from "./timeline.js";
 
@@ -37,6 +39,12 @@ export interface RenderInput {
   focusMotion?: FocusMotion;
   /** The focus of the step being left, whose ring and wash fade out. */
   leavingFocus?: string;
+  /** v2 scope chip text (Swift `MGRenderInput.scope`): missing means `scopeText(scene)`; "" hides the chip. */
+  scope?: string;
+  /** Where labels are placed (an export's board rectangle); missing means the whole frame. */
+  labelBounds?: Rect;
+  /** False leaves the background to the caller (an export fills the whole frame first). */
+  drawsBackground?: boolean;
 }
 
 /** Swift `MGCanvasRenderer.focusOpacity`: structure keeps full strength, other marks go to `dim`, `progress` of the way. */
@@ -146,14 +154,22 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
 
   // Board.
   const full = rect(0, 0, size.width, size.height);
-  fill(ctx, rectPath(full), linearGradient(ctx, [theme.backgroundTop, theme.backgroundBottom], { x: 0, y: 0 }, { x: 0, y: size.height }));
-  if (!modern && !input.scene.is3D) grid(ctx, vp, input.scene, theme);
+  if (input.drawsBackground !== false) {
+    fill(ctx, rectPath(full), linearGradient(ctx, [theme.backgroundTop, theme.backgroundBottom], { x: 0, y: 0 }, { x: 0, y: size.height }));
+    if (!modern && !input.scene.is3D) grid(ctx, vp, input.scene, theme);
+  }
 
   const byID = new Map<string, MGItem>();
   for (const i of input.items) if (!byID.has(i.id)) byID.set(i.id, i);
   const labels: LabelRequest[] = [];
   const labelStyle = new Map<string, { text: string; color: RGBA; alpha: number }>();
   const obstacles: Array<Rect | null> = [];
+  // v2 scope chip (Swift `drawScopeChip`), under the items, in the board's safe area; labels keep clear of it.
+  if (modern) {
+    const scope = input.scope ?? scopeText(input.scene);
+    const chip = scope ? drawScopeChip(ctx, theme, scope, frameSafeArea(size.width, size.height, unit), size, unit) : null;
+    if (chip) obstacles.push(chip.keepOut);
+  }
 
   // Parallel arrows on one body fan out sideways so they never hide each other.
   const fan = new Map<string, number>();
@@ -529,7 +545,8 @@ export function draw(input: RenderInput, ctx: CanvasRenderingContext2D, dpr = 1)
     }
   }
 
-  const placed = place(labels, obstacles.filter((o): o is Rect => o !== null), inset(full, 4, 4) ?? full);
+  const area = input.labelBounds ?? full;
+  const placed = place(labels, obstacles.filter((o): o is Rect => o !== null), inset(area, 4, 4) ?? area);
   for (const r of labels) {
     const box = placed.get(r.id);
     const st = labelStyle.get(r.id);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// The command-line contract of render.mjs: output size, --scale, --all-steps, --check, --patch and fail-closed
-// refusals (exit 1, a JSON reason, nothing written).
+// The command-line contract of render.mjs: output size, --scale, --all-steps, --check, --patch, --theme, --preset and
+// fail-closed refusals (exit 1, a JSON reason, nothing written).
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -69,4 +69,36 @@ test("usage errors exit 2", () => {
   assert.equal(run().status, 2);
   assert.equal(run(fixture("scene.json"), "--size", "big").status, 2);
   assert.equal(run(fixture("scene.json"), "--step", "-1").status, 2);
+});
+
+test("--preset renders a board export with its chrome; --theme picks Studio or Paper", () => {
+  const shorts = path.join(tmp, "tree-shorts.png");
+  let r = run(showcase("tree.json"), "--step", "2", "--preset", "shorts", "--theme", "paper", "--out", shorts);
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.deepEqual(pngSize(shorts), [1080, 1920]);
+  let out = JSON.parse(r.stdout.trim());
+  assert.deepEqual([out.preset, out.captions, out.theme, out.step, out.steps], ["shorts", true, "paper", 2, 4]);
+  const lesson = path.join(tmp, "function-lesson.png");
+  r = run(showcase("function.json"), "--preset", "lesson", "--out", lesson);
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.deepEqual(pngSize(lesson), [1920, 1080]);
+  out = JSON.parse(r.stdout.trim());
+  assert.deepEqual([out.preset, out.captions], ["lesson", false]);
+  r = run(showcase("function.json"), "--preset", "x", "--captions", "--out", path.join(tmp, "function-x.png"));
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.deepEqual(pngSize(path.join(tmp, "function-x.png")), [1080, 1080]);
+  const board = path.join(tmp, "function-studio.png");
+  r = run(showcase("function.json"), "--theme", "studio", "--size", "1080x1920", "--out", board);
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.deepEqual(pngSize(board), [1080, 1920]);
+});
+
+test("export options are checked before anything is drawn", () => {
+  for (const args of [["--preset", "tiktok"], ["--preset", "x", "--size", "100x100"], ["--preset", "x", "--scale", "2"],
+    ["--theme", "neon"], ["--captions"], ["--no-captions"]]) {
+    const out = path.join(tmp, "refused-option.png");
+    const r = run(showcase("function.json"), ...args, "--out", out);
+    assert.equal(r.status, 2, args.join(" "));
+    assert.ok(!fs.existsSync(out), args.join(" "));
+  }
 });

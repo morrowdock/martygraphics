@@ -17,6 +17,13 @@ export { frameFormat, frameSafeArea, frameType, frameUnit, readoutHeight, readou
 export { drawGlyph, glyphShape, glyphSpokenName, glyphStrokeWidth, scopeIcon, scopeParts, statusRole } from "./glyphs.js";
 export { EASING, SETTLED as settledFocus, bezierAt, focusMotionAt } from "./focus-motion.js";
 export { ringFor, ringLength, ringPointAt, ringStart, ringTip } from "./focus-ring.js";
+export {
+  EXPORT_PRESETS, captionBar, drawCaptionBar, drawExportTitle, drawScopeChip, exportLayout, exportPreset, fitScopeChip,
+  scopeChipBand, scopeChipFrame, scopeText, titlePoints, wrapLines,
+} from "./chrome.js";
+export { drawExportFrame, fittedViewport } from "./export.js";
+export { V2_FACES, V2_METRICS } from "./gfx.js";
+export { themeNamed } from "./frame.js";
 export { board as boardTheme } from "./theme.js";
 export { knownPacks } from "./templates.js";
 export { COLOR_ROLES, KINDS } from "./model.js";

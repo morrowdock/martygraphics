@@ -1,0 +1,833 @@
+{
+  "about": "Design v2 frame chrome geometry (DESIGN-V2.md: The scope chip, The step caption bar, Layout), the expected values for Swift (MGScopeChipFit, MGFrameGrid.captionBar, MGBoardExport.layout) and the web port (chrome.ts). Lengths in output pixels, y down. Computed from the Swift formulas.",
+  "chipFit": {
+    "about": "MGScopeChipFit.fit for the kind \"Sampled\", unit 1, a 30 px icon and a 10 px gap, with a fixed measure: 10 px per character of the kind, \" · \" and the detail (ScopeChipFitTests).",
+    "kind": "Sampled",
+    "unit": 1,
+    "iconSize": 30,
+    "iconGap": 10,
+    "cases": [
+      {
+        "band": 322,
+        "detail": "supplied points",
+        "fit": {
+          "padding": 16.0,
+          "showsIcon": true,
+          "detail": "supplied points",
+          "wordsWidth": 250.0,
+          "width": 322.0,
+          "clipsKind": false
+        }
+      },
+      {
+        "band": 321,
+        "detail": "supplied points",
+        "fit": {
+          "padding": 8.0,
+          "showsIcon": true,
+          "detail": "supplied points",
+          "wordsWidth": 250.0,
+          "width": 306.0,
+          "clipsKind": false
+        }
+      },
+      {
+        "band": 306,
+        "detail": "supplied points",
+        "fit": {
+          "padding": 8.0,
+          "showsIcon": true,
+          "detail": "supplied points",
+          "wordsWidth": 250.0,
+          "width": 306.0,
+          "clipsKind": false
+        }
+      },
+      {
+        "band": 305,
+        "detail": "supplied points",
+        "fit": {
+          "padding": 8.0,
+          "showsIcon": true,
+          "detail": "supplied poin…",
+          "wordsWidth": 240.0,
+          "width": 296.0,
+          "clipsKind": false
+        }
+      },
+      {
+        "band": 246,
+        "detail": "supplied points",
+        "fit": {
+          "padding": 8.0,
+          "showsIcon": true,
+          "detail": "supplied…",
+          "wordsWidth": 190.0,
+          "width": 246.0,
+          "clipsKind": false
+        }
+      },
+      {
+        "band": 176,
+        "detail": "supplied points",
+        "fit": {
+          "padding": 8.0,
+          "showsIcon": true,
+          "detail": "s…",
+          "wordsWidth": 120.0,
+          "width": 176.0,
+          "clipsKind": false
+        }
+      },
+      {
+        "band": 170,
+        "detail": "supplied points",
+        "fit": {
+          "padding": 8.0,
+          "showsIcon": true,
+          "detail": "…",
+          "wordsWidth": 110.0,
+          "width": 166.0,
+          "clipsKind": false
+        }
+      },
+      {
+        "band": 150,
+        "detail": "supplied points",
+        "fit": {
+          "padding": 8.0,
+          "showsIcon": true,
+          "detail": null,
+          "wordsWidth": 70.0,
+          "width": 126.0,
+          "clipsKind": false
+        }
+      },
+      {
+        "band": 100,
+        "detail": "supplied points",
+        "fit": {
+          "padding": 8.0,
+          "showsIcon": false,
+          "detail": null,
+          "wordsWidth": 70.0,
+          "width": 86.0,
+          "clipsKind": false
+        }
+      },
+      {
+        "band": 60,
+        "detail": "supplied points",
+        "fit": {
+          "padding": 8.0,
+          "showsIcon": false,
+          "detail": null,
+          "wordsWidth": 70.0,
+          "width": 60.0,
+          "clipsKind": true
+        }
+      },
+      {
+        "band": -5,
+        "detail": "supplied points",
+        "fit": {
+          "padding": 8.0,
+          "showsIcon": false,
+          "detail": null,
+          "wordsWidth": 70.0,
+          "width": 0.0,
+          "clipsKind": true
+        }
+      },
+      {
+        "band": 400,
+        "detail": null,
+        "fit": {
+          "padding": 16.0,
+          "showsIcon": true,
+          "detail": null,
+          "wordsWidth": 70.0,
+          "width": 142.0,
+          "clipsKind": false
+        }
+      }
+    ]
+  },
+  "chipFrame": {
+    "about": "MGScopeChipFit.band and frame: the chip of a fit width, 1.85 x the caption size tall (caption = round(30 u), u = max(0.5, short side / 1080)), on whole pixels 1 u inside the safe area's sides and top; leading in 9:16, else at the right.",
+    "cases": [
+      {
+        "name": "9:16 board 1080 x 1920",
+        "size": {
+          "width": 1080,
+          "height": 1920
+        },
+        "unit": 1.0,
+        "safe": {
+          "x": 64.0,
+          "y": 220.0,
+          "width": 952.0,
+          "height": 1280.0
+        },
+        "caption": 30.0,
+        "leading": true,
+        "fitWidth": 322.0,
+        "band": 950.0,
+        "frame": {
+          "x": 65.0,
+          "y": 221.0,
+          "width": 322.0,
+          "height": 56.0
+        }
+      },
+      {
+        "name": "16:9 board 1920 x 1080",
+        "size": {
+          "width": 1920,
+          "height": 1080
+        },
+        "unit": 1.0,
+        "safe": {
+          "x": 96.0,
+          "y": 64.0,
+          "width": 1728.0,
+          "height": 952.0
+        },
+        "caption": 30.0,
+        "leading": false,
+        "fitWidth": 322.0,
+        "band": 1726.0,
+        "frame": {
+          "x": 1501.0,
+          "y": 65.0,
+          "width": 322.0,
+          "height": 56.0
+        }
+      },
+      {
+        "name": "9:16 pane 170 x 278 (0-tall safe area): the band, clamped to whole pixels",
+        "size": {
+          "width": 170,
+          "height": 278
+        },
+        "unit": 0.5,
+        "safe": {
+          "x": 32.0,
+          "y": 110.0,
+          "width": 106.0,
+          "height": 0.0
+        },
+        "caption": 15.0,
+        "leading": true,
+        "fitWidth": 105.0,
+        "band": 105.0,
+        "frame": {
+          "x": 33.0,
+          "y": 111.0,
+          "width": 104.0,
+          "height": 28.0
+        }
+      },
+      {
+        "name": "16:9 phone 568 x 320",
+        "size": {
+          "width": 568,
+          "height": 320
+        },
+        "unit": 0.5,
+        "safe": {
+          "x": 48.0,
+          "y": 32.0,
+          "width": 472.0,
+          "height": 256.0
+        },
+        "caption": 15.0,
+        "leading": false,
+        "fitWidth": 251.0,
+        "band": 471.0,
+        "frame": {
+          "x": 268.0,
+          "y": 33.0,
+          "width": 251.0,
+          "height": 28.0
+        }
+      },
+      {
+        "name": "lesson export scope band beside the title",
+        "size": {
+          "width": 1920,
+          "height": 1080
+        },
+        "unit": 1.0,
+        "safe": {
+          "x": 1041.12,
+          "y": 64.0,
+          "width": 782.88,
+          "height": 952.0
+        },
+        "caption": 30.0,
+        "leading": false,
+        "fitWidth": 322.0,
+        "band": 780.8800000000001,
+        "frame": {
+          "x": 1501.0,
+          "y": 65.0,
+          "width": 322.0,
+          "height": 56.0
+        }
+      },
+      {
+        "name": "shorts export scope band under the title",
+        "size": {
+          "width": 1080,
+          "height": 1920
+        },
+        "unit": 1.0,
+        "safe": {
+          "x": 65.0,
+          "y": 420.0,
+          "width": 820.0,
+          "height": 1280.0
+        },
+        "caption": 30.0,
+        "leading": true,
+        "fitWidth": 322.0,
+        "band": 818.0,
+        "frame": {
+          "x": 66.0,
+          "y": 421.0,
+          "width": 322.0,
+          "height": 56.0
+        }
+      }
+    ]
+  },
+  "captionBar": {
+    "about": "MGFrameGrid.captionBar: the badge pill, one tick per step (doneTicks in ink), the wordmark's point and the first caption line's top left.",
+    "cases": [
+      {
+        "name": "shorts, title, scope, 1 and 2 caption lines, step 2",
+        "bar": {
+          "x": 65.0,
+          "y": 1288.0,
+          "width": 820.0,
+          "height": 212.0
+        },
+        "unit": 1.0,
+        "width": 1080,
+        "height": 1920,
+        "step": 1,
+        "steps": 2,
+        "parts": {
+          "pill": {
+            "x": 93.0,
+            "y": 1316.0,
+            "width": 152.0,
+            "height": 40.0
+          },
+          "badgeFont": 28.0,
+          "ticks": [
+            {
+              "x": 257.0,
+              "y": 1332.0,
+              "width": 8.0,
+              "height": 8.0
+            },
+            {
+              "x": 269.0,
+              "y": 1332.0,
+              "width": 8.0,
+              "height": 8.0
+            }
+          ],
+          "doneTicks": 2,
+          "wordmarkX": 857.0,
+          "wordmarkY": 1336.0,
+          "wordmarkTrailing": true,
+          "textX": 93.0,
+          "textY": 1372.0
+        }
+      },
+      {
+        "name": "lesson, title, scope, 1 and 2 caption lines, step 1",
+        "bar": {
+          "x": 96.0,
+          "y": 860.0,
+          "width": 1728.0,
+          "height": 156.0
+        },
+        "unit": 1.0,
+        "width": 1920,
+        "height": 1080,
+        "step": 0,
+        "steps": 2,
+        "parts": {
+          "pill": {
+            "x": 124.0,
+            "y": 888.0,
+            "width": 152.0,
+            "height": 40.0
+          },
+          "badgeFont": 30.0,
+          "ticks": [
+            {
+              "x": 288.0,
+              "y": 904.0,
+              "width": 8.0,
+              "height": 8.0
+            },
+            {
+              "x": 300.0,
+              "y": 904.0,
+              "width": 8.0,
+              "height": 8.0
+            }
+          ],
+          "doneTicks": 1,
+          "wordmarkX": 124.0,
+          "wordmarkY": 936.0,
+          "wordmarkTrailing": false,
+          "textX": 388.0,
+          "textY": 888.0
+        }
+      },
+      {
+        "name": "x, no title, no scope, 1 caption line, step 1",
+        "bar": {
+          "x": 64.0,
+          "y": 888.0,
+          "width": 952.0,
+          "height": 128.0
+        },
+        "unit": 1.0,
+        "width": 1080,
+        "height": 1080,
+        "step": 0,
+        "steps": 1,
+        "parts": {
+          "pill": {
+            "x": 92.0,
+            "y": 916.0,
+            "width": 152.0,
+            "height": 40.0
+          },
+          "badgeFont": 28.0,
+          "ticks": [
+            {
+              "x": 256.0,
+              "y": 932.0,
+              "width": 8.0,
+              "height": 8.0
+            }
+          ],
+          "doneTicks": 1,
+          "wordmarkX": 92.0,
+          "wordmarkY": 964.0,
+          "wordmarkTrailing": false,
+          "textX": 356.0,
+          "textY": 916.0
+        }
+      },
+      {
+        "name": "lesson, 12 steps: the ticks narrow to fit, step 6",
+        "bar": {
+          "x": 96.0,
+          "y": 860.0,
+          "width": 1728.0,
+          "height": 156.0
+        },
+        "unit": 1.0,
+        "width": 1920,
+        "height": 1080,
+        "step": 5,
+        "steps": 12,
+        "parts": {
+          "pill": {
+            "x": 124.0,
+            "y": 888.0,
+            "width": 152.0,
+            "height": 40.0
+          },
+          "badgeFont": 30.0,
+          "ticks": [
+            {
+              "x": 288.0,
+              "y": 904.0,
+              "width": 5.366666666666666,
+              "height": 8.0
+            },
+            {
+              "x": 295.6666666666667,
+              "y": 904.0,
+              "width": 5.366666666666666,
+              "height": 8.0
+            },
+            {
+              "x": 303.3333333333333,
+              "y": 904.0,
+              "width": 5.366666666666666,
+              "height": 8.0
+            },
+            {
+              "x": 311.0,
+              "y": 904.0,
+              "width": 5.366666666666666,
+              "height": 8.0
+            },
+            {
+              "x": 318.6666666666667,
+              "y": 904.0,
+              "width": 5.366666666666666,
+              "height": 8.0
+            },
+            {
+              "x": 326.3333333333333,
+              "y": 904.0,
+              "width": 5.366666666666666,
+              "height": 8.0
+            },
+            {
+              "x": 334.0,
+              "y": 904.0,
+              "width": 5.366666666666666,
+              "height": 8.0
+            },
+            {
+              "x": 341.6666666666667,
+              "y": 904.0,
+              "width": 5.366666666666666,
+              "height": 8.0
+            },
+            {
+              "x": 349.3333333333333,
+              "y": 904.0,
+              "width": 5.366666666666666,
+              "height": 8.0
+            },
+            {
+              "x": 357.0,
+              "y": 904.0,
+              "width": 5.366666666666666,
+              "height": 8.0
+            },
+            {
+              "x": 364.6666666666667,
+              "y": 904.0,
+              "width": 5.366666666666666,
+              "height": 8.0
+            },
+            {
+              "x": 372.33333333333337,
+              "y": 904.0,
+              "width": 5.366666666666666,
+              "height": 8.0
+            }
+          ],
+          "doneTicks": 6,
+          "wordmarkX": 124.0,
+          "wordmarkY": 936.0,
+          "wordmarkTrailing": false,
+          "textX": 388.0,
+          "textY": 888.0
+        }
+      },
+      {
+        "name": "754 x 466 at u = 466/1080, step 1 of 3",
+        "bar": {
+          "x": 41.42222222222222,
+          "y": 300.0,
+          "width": 671.1555555555556,
+          "height": 120.0
+        },
+        "unit": 0.43148148148148147,
+        "width": 754,
+        "height": 466,
+        "step": 0,
+        "steps": 3,
+        "parts": {
+          "pill": {
+            "x": 53.5037037037037,
+            "y": 312.0814814814815,
+            "width": 65.58518518518518,
+            "height": 17.25925925925926
+          },
+          "badgeFont": 13.0,
+          "ticks": [
+            {
+              "x": 124.26666666666665,
+              "y": 318.9851851851852,
+              "width": 3.4518518518518517,
+              "height": 3.4518518518518517
+            },
+            {
+              "x": 129.44444444444443,
+              "y": 318.9851851851852,
+              "width": 3.4518518518518517,
+              "height": 3.4518518518518517
+            },
+            {
+              "x": 134.6222222222222,
+              "y": 318.9851851851852,
+              "width": 3.4518518518518517,
+              "height": 3.4518518518518517
+            }
+          ],
+          "doneTicks": 1,
+          "wordmarkX": 53.5037037037037,
+          "wordmarkY": 332.7925925925926,
+          "wordmarkTrailing": false,
+          "textX": 167.4148148148148,
+          "textY": 312.0814814814815
+        }
+      }
+    ]
+  },
+  "export": {
+    "about": "MGBoardExport.layout(theme:) for scenes whose title and step captions take a known number of lines (lineCounts, titleLines): the safe area (Shorts keep clear of the action rail), title band, scope chip band, caption bar and board.",
+    "cases": [
+      {
+        "name": "shorts, title, scope, 1 and 2 caption lines",
+        "preset": "shorts",
+        "theme": "studio",
+        "burnCaptions": true,
+        "scene": "{\"v\": 1, \"title\": \"Samples\", \"world\": {\"w\": 12, \"h\": 8}, \"items\": [{\"id\": \"p\", \"k\": \"plot\", \"at\": [2, 2], \"w\": 8, \"h\": 4, \"xr\": [0, 4], \"yr\": [0, 4], \"pts\": [[0, 0], [2, 2], [4, 3]]}], \"steps\": [{\"say\": \"One.\", \"focus\": \"p\"}, {\"say\": \"First line.\\nSecond line.\"}]}",
+        "lineCounts": [
+          1,
+          2
+        ],
+        "titleLines": 1,
+        "layout": {
+          "size": {
+            "width": 1080,
+            "height": 1920
+          },
+          "unit": 1.0,
+          "safe": {
+            "x": 65.0,
+            "y": 220.0,
+            "width": 820.0,
+            "height": 1280.0
+          },
+          "title": {
+            "x": 65.0,
+            "y": 220.0,
+            "width": 820.0,
+            "height": 184.0
+          },
+          "scopeSafe": {
+            "x": 65.0,
+            "y": 420.0,
+            "width": 820.0,
+            "height": 1280.0
+          },
+          "board": {
+            "x": 65.0,
+            "y": 517.0,
+            "width": 820.0,
+            "height": 746.0
+          },
+          "bar": {
+            "x": 65.0,
+            "y": 1288.0,
+            "width": 820.0,
+            "height": 212.0
+          },
+          "lineHeight": 50.0
+        }
+      },
+      {
+        "name": "lesson, title, scope, 1 and 2 caption lines",
+        "preset": "lesson",
+        "theme": "studio",
+        "burnCaptions": true,
+        "scene": "{\"v\": 1, \"title\": \"Samples\", \"world\": {\"w\": 12, \"h\": 8}, \"items\": [{\"id\": \"p\", \"k\": \"plot\", \"at\": [2, 2], \"w\": 8, \"h\": 4, \"xr\": [0, 4], \"yr\": [0, 4], \"pts\": [[0, 0], [2, 2], [4, 3]]}], \"steps\": [{\"say\": \"One.\", \"focus\": \"p\"}, {\"say\": \"First line.\\nSecond line.\"}]}",
+        "lineCounts": [
+          1,
+          2
+        ],
+        "titleLines": 1,
+        "layout": {
+          "size": {
+            "width": 1920,
+            "height": 1080
+          },
+          "unit": 1.0,
+          "safe": {
+            "x": 96.0,
+            "y": 64.0,
+            "width": 1728.0,
+            "height": 952.0
+          },
+          "title": {
+            "x": 96.0,
+            "y": 64.0,
+            "width": 933.1200000000001,
+            "height": 96.0
+          },
+          "scopeSafe": {
+            "x": 1041.1200000000001,
+            "y": 64.0,
+            "width": 782.8799999999999,
+            "height": 952.0
+          },
+          "board": {
+            "x": 96.0,
+            "y": 161.0,
+            "width": 1728.0,
+            "height": 674.0
+          },
+          "bar": {
+            "x": 96.0,
+            "y": 860.0,
+            "width": 1728.0,
+            "height": 156.0
+          },
+          "lineHeight": 50.0
+        }
+      },
+      {
+        "name": "x, no title, no scope, 1 caption line",
+        "preset": "x",
+        "theme": "studio",
+        "burnCaptions": true,
+        "scene": "{\"v\": 1, \"world\": {\"w\": 12, \"h\": 8}, \"items\": [{\"id\": \"a\", \"k\": \"body\", \"at\": [6, 4], \"size\": 1}], \"steps\": [{\"say\": \"One.\"}]}",
+        "lineCounts": [
+          1
+        ],
+        "titleLines": 0,
+        "layout": {
+          "size": {
+            "width": 1080,
+            "height": 1080
+          },
+          "unit": 1.0,
+          "safe": {
+            "x": 64.0,
+            "y": 64.0,
+            "width": 952.0,
+            "height": 952.0
+          },
+          "title": {
+            "x": 64.0,
+            "y": 64.0,
+            "width": 952.0,
+            "height": 0.0
+          },
+          "scopeSafe": {
+            "x": 64.0,
+            "y": 64.0,
+            "width": 952.0,
+            "height": 952.0
+          },
+          "board": {
+            "x": 64.0,
+            "y": 64.0,
+            "width": 952.0,
+            "height": 799.0
+          },
+          "bar": {
+            "x": 64.0,
+            "y": 888.0,
+            "width": 952.0,
+            "height": 128.0
+          },
+          "lineHeight": 50.0
+        }
+      },
+      {
+        "name": "shorts, no burned-in captions",
+        "preset": "shorts",
+        "theme": "studio",
+        "burnCaptions": false,
+        "scene": "{\"v\": 1, \"title\": \"Samples\", \"world\": {\"w\": 12, \"h\": 8}, \"items\": [{\"id\": \"p\", \"k\": \"plot\", \"at\": [2, 2], \"w\": 8, \"h\": 4, \"xr\": [0, 4], \"yr\": [0, 4], \"pts\": [[0, 0], [2, 2], [4, 3]]}], \"steps\": [{\"say\": \"One.\", \"focus\": \"p\"}, {\"say\": \"First line.\\nSecond line.\"}]}",
+        "lineCounts": [],
+        "titleLines": 1,
+        "layout": {
+          "size": {
+            "width": 1080,
+            "height": 1920
+          },
+          "unit": 1.0,
+          "safe": {
+            "x": 65.0,
+            "y": 220.0,
+            "width": 820.0,
+            "height": 1280.0
+          },
+          "title": {
+            "x": 65.0,
+            "y": 220.0,
+            "width": 820.0,
+            "height": 184.0
+          },
+          "scopeSafe": {
+            "x": 65.0,
+            "y": 420.0,
+            "width": 820.0,
+            "height": 1280.0
+          },
+          "board": {
+            "x": 65.0,
+            "y": 517.0,
+            "width": 820.0,
+            "height": 983.0
+          },
+          "bar": {
+            "x": 0.0,
+            "y": 0.0,
+            "width": 0.0,
+            "height": 0.0
+          },
+          "lineHeight": 0.0
+        }
+      },
+      {
+        "name": "lesson, classic theme: no title band",
+        "preset": "lesson",
+        "theme": "classic",
+        "burnCaptions": false,
+        "scene": "{\"v\": 1, \"title\": \"Samples\", \"world\": {\"w\": 12, \"h\": 8}, \"items\": [{\"id\": \"p\", \"k\": \"plot\", \"at\": [2, 2], \"w\": 8, \"h\": 4, \"xr\": [0, 4], \"yr\": [0, 4], \"pts\": [[0, 0], [2, 2], [4, 3]]}], \"steps\": [{\"say\": \"One.\", \"focus\": \"p\"}, {\"say\": \"First line.\\nSecond line.\"}]}",
+        "lineCounts": [],
+        "titleLines": 0,
+        "layout": {
+          "size": {
+            "width": 1920,
+            "height": 1080
+          },
+          "unit": 1.0,
+          "safe": {
+            "x": 96.0,
+            "y": 64.0,
+            "width": 1728.0,
+            "height": 952.0
+          },
+          "title": {
+            "x": 96.0,
+            "y": 64.0,
+            "width": 933.1200000000001,
+            "height": 0.0
+          },
+          "scopeSafe": {
+            "x": 96.0,
+            "y": 64.0,
+            "width": 1728.0,
+            "height": 952.0
+          },
+          "board": {
+            "x": 96.0,
+            "y": 161.0,
+            "width": 1728.0,
+            "height": 855.0
+          },
+          "bar": {
+            "x": 0.0,
+            "y": 0.0,
+            "width": 0.0,
+            "height": 0.0
+          },
+          "lineHeight": 0.0
+        }
+      }
+    ]
+  }
+}

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Shared headless-Chromium session for the CLI, the parity script, the contact sheet and the snapshot tests.
 // The page is served from this package through request interception (no server, no network): every request to
-// http://localhost:9/ is answered from disk, anything else is aborted. Audio is muted.
+// http://localhost:9/ is answered from disk (this package, the native reference images and the Swift package's .ttf
+// fonts), anything else is aborted. Audio is muted.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -12,16 +13,20 @@ export const REPO_ROOT = path.resolve(PACKAGE_ROOT, "..", "..");
 export const ORIGIN = "http://localhost:9";
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json",
-  ".png": "image/png", ".gif": "image/gif", ".css": "text/css" };
+  ".png": "image/png", ".gif": "image/gif", ".css": "text/css", ".ttf": "font/ttf" };
 
-/** Files the page may load, relative to the repository root (the package, plus reference images for parity). */
+/** The design v2 font files the Swift package ships (SIL OFL 1.1); only `.ttf` files are served from there. */
+const FONTS = path.join(REPO_ROOT, "Sources", "MartyGraphics", "Resources");
+
+/** Files the page may load, relative to the repository root (the package, reference images for parity, the fonts). */
 function resolveRequest(url) {
   const u = new URL(url);
   if (u.origin !== ORIGIN) return null;
   const rel = decodeURIComponent(u.pathname).replace(/^\/+/, "");
   const file = path.resolve(REPO_ROOT, rel);
+  const font = file.startsWith(FONTS + path.sep) && path.extname(file) === ".ttf";
   const allowed = [PACKAGE_ROOT, path.join(REPO_ROOT, "docs", "assets", "native")];
-  if (!allowed.some((dir) => file === dir || file.startsWith(dir + path.sep))) return null;
+  if (!font && !allowed.some((dir) => file === dir || file.startsWith(dir + path.sep))) return null;
   if (file.includes(`${path.sep}node_modules${path.sep}`)) return null;
   return fs.existsSync(file) && fs.statSync(file).isFile() ? file : null;
 }

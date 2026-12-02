@@ -196,6 +196,15 @@
 - Note in the source why lesson and explainer reasons keep their own unknown-key rule.
 
 ### Added
+- Web prototype: the design v2 frame chrome in Studio and Paper. The board draws its scope chip as the Swift board
+  does: the `MGScopeChipFit` rule, inside the safe area. `--preset shorts|x|lesson` (`preset` in a render request)
+  frames a step as a board export with the title, the scope chip and, with `--captions` (the default for Shorts), the
+  step caption bar: the badge, one tick per step, the wordmark and the step's caption. `--theme` picks Studio or
+  Paper. The page loads the Bricolage Grotesque and DM Mono files the Swift package ships (SIL OFL 1.1), with the
+  documented fallbacks. `MGScopeChipFit.band` and `frame` and `MGFrameGrid.captionBar` (SPI `Experimental`) now hold
+  the chip placement and the caption bar geometry; `drawScopeChip` and `drawCaption` call them with the same
+  arithmetic as before. Swift (`FrameChromeTests`, `BoardExportTests`) and the web tests check one fixture,
+  `tools/web-renderer/parity/chrome.json`. The SwiftUI call sites and `BoardExportTests` are pending Mac verification.
 - Shared Swift and Python scene parser fixtures cover the UTF-8 BOM, duplicate keys and the depth-64 boundary.
 - Tests only: `SolidGearRefusalTests` pins the gear-mesh refusals `constraint.gearMesh.gear`, `constraint.gearMesh.axis`,
   `constraint.gearMesh.motion`, `constraint.ratio` and `constraint.conflict.drive` (reason, part and catalog meaning, one

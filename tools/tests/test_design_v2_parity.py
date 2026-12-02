@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """Design v2 parity between the Swift board (MGTheme.swift) and the web prototype (theme.ts): the same tokens for
-Studio and Paper, and the Paper focus ring stays ink (DESIGN-V2.md, "Highlight (reserved)")."""
+Studio and Paper (the chrome's surface, rule and ink3 too), and the Paper focus ring stays ink (DESIGN-V2.md,
+"Highlight (reserved)")."""
 from pathlib import Path
 import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-WEB_ORDER = ("stage", "ink", "secondary", "surface2", "focus", "dim", "hues", "muted", "ring", "wash")
+WEB_ORDER = ("stage", "ink", "secondary", "surface2", "focus", "dim", "hues", "muted", "ring", "wash", "surface", "rule",
+             "ink3")
 
 
 def swift_themes():
@@ -43,7 +45,8 @@ class DesignV2ParityTests(unittest.TestCase):
         self.assertEqual(set(swift), {"studio", "paper"})
         self.assertEqual(set(web), {"studio", "paper"})
         pairs = {"stage": "stage", "ink": "ink", "secondary": "secondary", "surface2": "surface2", "focus": "focus",
-                 "dim": "dim", "muted": "muted", "ring": "ring", "wash": "wash"}
+                 "dim": "dim", "muted": "muted", "ring": "ring", "wash": "wash", "surface": "surface", "rule": "rule",
+                 "ink3": "ink3"}
         for theme in ("studio", "paper"):
             for web_key, swift_key in pairs.items():
                 with self.subTest(theme=theme, token=web_key):

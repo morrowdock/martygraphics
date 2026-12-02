@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 // Prototype, not supported. Renders one settled frame of a MartyGraphics 2D scene (protocol v1) to a PNG with
-// headless, muted Chromium. The scene is validated with the Swift rules first; an invalid scene is never drawn.
+// headless, muted Chromium: a board, or with --preset a board export with its title, scope chip and caption bar. The
+// scene is validated with the Swift rules first; an invalid scene is never drawn.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -23,6 +24,13 @@ Options:
                   (W/S) x (H/S) points, as SwiftUI lays out a view of that size.
   --pack NAME     Enable an opt-in template pack (graphs). Repeatable.
   --patch FILE    Apply a v1 patch before rendering. Repeatable, in order.
+  --theme NAME    classic (default), or the design v2 studio or paper.
+  --preset NAME   Frame the step as a board export: shorts (1080x1920), x (1080x1080)
+                  or lesson (1920x1080), with the title, the scope chip and, with
+                  captions, the step caption bar. Sets the size; the theme defaults
+                  to studio. Not with --size or --scale.
+  --captions      Burn the step caption into the export (default for shorts).
+  --no-captions   Leave it out (default for x and lesson).
   --check         Validate only; print the validator outcome as JSON.
   -h, --help      Show this help.
 
@@ -35,7 +43,8 @@ function usage(message) {
 }
 
 function parseArgs(argv) {
-  const opts = { packs: [], patches: [], size: "1920x1080", scale: 1, time: 0, step: undefined, allSteps: false, check: false };
+  const opts = { packs: [], patches: [], size: undefined, scale: undefined, time: 0, step: undefined, allSteps: false, check: false,
+    theme: undefined, preset: undefined, captions: undefined };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -54,6 +63,10 @@ function parseArgs(argv) {
     else if (a === "--scale") opts.scale = Number(value());
     else if (a === "--pack") opts.packs.push(value());
     else if (a === "--patch") opts.patches.push(value());
+    else if (a === "--theme") opts.theme = value();
+    else if (a === "--preset") opts.preset = value();
+    else if (a === "--captions") opts.captions = true;
+    else if (a === "--no-captions") opts.captions = false;
     else if (a === "--check") opts.check = true;
     else if (a === "--") rest.push(...argv.slice(i + 1)), (i = argv.length);
     else if (a.startsWith("-")) usage(`unknown option ${a}`);
@@ -61,6 +74,15 @@ function parseArgs(argv) {
   }
   if (rest.length !== 1) usage("give exactly one scene file");
   opts.scenePath = rest[0];
+  if (opts.theme !== undefined && !["classic", "studio", "paper"].includes(opts.theme)) usage("--theme must be classic, studio or paper");
+  if (opts.preset !== undefined) {
+    const sizes = { shorts: "1080x1920", x: "1080x1080", lesson: "1920x1080" };
+    if (!Object.hasOwn(sizes, opts.preset)) usage("--preset must be shorts, x or lesson");
+    if (opts.size !== undefined || opts.scale !== undefined) usage("--preset sets the size; leave out --size and --scale");
+    opts.size = sizes[opts.preset];
+  } else if (opts.captions !== undefined) usage("--captions and --no-captions need --preset");
+  opts.size ??= "1920x1080";
+  opts.scale ??= 1;
   const m = /^(\d{1,5})x(\d{1,5})$/.exec(opts.size);
   if (!m) usage("--size must look like 1920x1080");
   opts.width = Number(m[1]);
@@ -134,6 +156,9 @@ try {
       width: opts.width / opts.scale,
       height: opts.height / opts.scale,
       scale: opts.scale,
+      theme: opts.theme,
+      preset: opts.preset,
+      captions: opts.captions,
     });
     if (!r.ok) {
       console.log(JSON.stringify({ status: "invalid", reason: r.reason }));
@@ -142,7 +167,8 @@ try {
     }
     fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
     fs.writeFileSync(out, r.png);
-    console.log(JSON.stringify({ status: "rendered", out, step: r.step, steps: r.steps, items: r.items, size: `${opts.width}x${opts.height}`, scale: opts.scale, time: opts.time }));
+    console.log(JSON.stringify({ status: "rendered", out, step: r.step, steps: r.steps, items: r.items, size: `${opts.width}x${opts.height}`, scale: opts.scale, time: opts.time,
+      ...(opts.theme ? { theme: opts.theme } : {}), ...(opts.preset ? { preset: opts.preset, captions: opts.captions ?? opts.preset === "shorts" } : {}) }));
   }
   if (session.errors.length) {
     console.error(session.errors.join("\n"));

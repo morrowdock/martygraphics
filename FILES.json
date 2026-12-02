@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "eb8bbf50e7d34c60498249a171af532540d0e12e39838fc898a812fd9eda49ac"
+      "sha256": "699720a14f6e9e6dff4546c8229db09137bb69150c26861ea46a51b0ad994551"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -963,7 +963,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGBoardExport.swift",
-      "sha256": "7222e653f7c4c88f327a10dd448fbf35e5852d533ba0686d1638a707aac02861"
+      "sha256": "de071e1b4ea56580611669249f1942b5b151cbeaef663283e4bbdce62ea5c015"
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasLayers.swift",
@@ -971,7 +971,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGCanvasRenderer.swift",
-      "sha256": "13a7d50d7c51457fdafddd92f1307acd0ee9289b99780fea06d340648a8ec8c0"
+      "sha256": "c1d4a0f4685a6cf9ec30b720905f20a15ce45b94d681577191484a29a213bb30"
     },
     {
       "path": "Sources/MartyGraphics/MGCaptionExport.swift",
@@ -1011,7 +1011,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGFrameGrid.swift",
-      "sha256": "5e1918ea6aed38afc5ae4c2e3efb0ef159bbc5af57e4bcbcd87a9a4a0c2f550d"
+      "sha256": "602f3334641d787529ba8917ce3cdd7ea32d0a27fedd95a7011ea8b507a79d3f"
     },
     {
       "path": "Sources/MartyGraphics/MGGeometryPack.swift",
@@ -1111,7 +1111,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGScopeChipFit.swift",
-      "sha256": "7523273e578b4dba4f47a071679c90d84a62f875664b52bc89ef9fd2b429df77"
+      "sha256": "534f825a3c42bc1fd88dfd2d32262873963d6648d8ea7e50cf1c9fd8c2eb9731"
     },
     {
       "path": "Sources/MartyGraphics/MGSliders.swift",
@@ -1487,7 +1487,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardExportTests.swift",
-      "sha256": "f07273d2b7e790749ca23ade4413c20167012c21170c30d2b5488d6aadf2b8db"
+      "sha256": "f733cc0129412b6688f77488842fe733248a047aefe706b6e4710d09ca7e36eb"
     },
     {
       "path": "Tests/MartyGraphicsTests/BoardTransitionTests.swift",
@@ -1612,6 +1612,10 @@
     {
       "path": "Tests/MartyGraphicsTests/FocusMotionTests.swift",
       "sha256": "1a6f6e7049ae95e28233aa20cce4f17880e5f8cd85a1398dde6ae91fe30e392c"
+    },
+    {
+      "path": "Tests/MartyGraphicsTests/FrameChromeTests.swift",
+      "sha256": "4d8f0a991f768261941adbf949031e1529accd2d51f59ed62da62cf6fd3cc34e"
     },
     {
       "path": "Tests/MartyGraphicsTests/FrameGridTests.swift",
@@ -2619,7 +2623,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "411ddbcc05cab1dc073ecdb4669beef08ed8b9e70399d0db98d896facadfe100"
+      "sha256": "4fea1a29d5d4fa759161c3d994d31010a4a995bd775ee4b59055efee8b31227e"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -4095,7 +4099,7 @@
     },
     {
       "path": "tools/tests/test_design_v2_parity.py",
-      "sha256": "862bff2d8b3eb6c5d26e2ed822ca264f1162c8581c546fbbcd43f1cb292c82bd"
+      "sha256": "e361b0e419536ac04a793b4b4e130a5a1eb366cdda59845cd852604682fbbad8"
     },
     {
       "path": "tools/tests/test_mg_expr.py",
@@ -4155,7 +4159,7 @@
     },
     {
       "path": "tools/web-renderer/README.md",
-      "sha256": "6bd1c5a91a47897a81b4ca1e60f50ec4847cec7d91bf24afef5af7e2dffd6375"
+      "sha256": "09fd7464c98ce69bff29cb72cf40b80f98e4e66db6eb254c5e451b9fb5ea9767"
     },
     {
       "path": "tools/web-renderer/package-lock.json",
@@ -4164,6 +4168,10 @@
     {
       "path": "tools/web-renderer/package.json",
       "sha256": "ec910d65980ab1a726d186ac7bae10c8d529774340d782d0b36f40abd45f6576"
+    },
+    {
+      "path": "tools/web-renderer/parity/chrome.json",
+      "sha256": "2e634572feaf4e77cbbd5f2d24617ab60edf104390630801a2a686545fac6455"
     },
     {
       "path": "tools/web-renderer/parity/focus-motion.json",
@@ -4187,11 +4195,11 @@
     },
     {
       "path": "tools/web-renderer/render.mjs",
-      "sha256": "e56475eb1bfb2bc7916485f991b100cfedd4385582fe43a81029640f8957d8bb"
+      "sha256": "bf2b843d2c2cb2b0ada9e4226cf4babd6e80e1e05d39276cbcd1e65582cedc3a"
     },
     {
       "path": "tools/web-renderer/scripts/browser.mjs",
-      "sha256": "0e9938165f5baf5b9e763fc0ec0813ae188f5e1dfbbed5e564f40b4895d0f407"
+      "sha256": "0117b5f7bc18a612e7c5be5673ce8b4d2f41ef834aa1e0834c6a7276dc26a0dc"
     },
     {
       "path": "tools/web-renderer/scripts/capture-python-results.mjs",
@@ -4219,11 +4227,19 @@
     },
     {
       "path": "tools/web-renderer/src/browser.ts",
-      "sha256": "17b1e1ae4f382f9de8c69f87da407b3b2604b60e83cf649413a2db5ccd919321"
+      "sha256": "7b731b9494fd81fe7b3955baba94d862f5d543af89fd6cb32e9de8d5b3b7d3a5"
+    },
+    {
+      "path": "tools/web-renderer/src/chrome.ts",
+      "sha256": "5445f3ff83d2e93e69433501d2bd1bfd65832963892be64fae1172661b500c2c"
     },
     {
       "path": "tools/web-renderer/src/errors.ts",
       "sha256": "d3991f9bbbcab34c1d8890ecf286551274f7d4107b56934a5b3aa51fdd29e677"
+    },
+    {
+      "path": "tools/web-renderer/src/export.ts",
+      "sha256": "ef2ae1ec094ef317d14737e6b9e119178e747feda48d123612d46ca1d595a435"
     },
     {
       "path": "tools/web-renderer/src/focus-motion.ts",
@@ -4243,11 +4259,11 @@
     },
     {
       "path": "tools/web-renderer/src/frame.ts",
-      "sha256": "1687be717a3c70d7f69210958638c71993dd0dec43ddea1f8d1d30a6af6eeee8"
+      "sha256": "a9f53e6e4de85bdb8e57cc330d0d8c3b40a26cbea449bbb7ba8db29cee29809d"
     },
     {
       "path": "tools/web-renderer/src/gfx.ts",
-      "sha256": "1f697f59bbc1992523b411e442d21b9c75fc98777cd8e10cd9e5b106ef49803b"
+      "sha256": "c7b9a5a5e0482eee1956eec5973d1546ff3bba52dd0262f816802be9b8b548e3"
     },
     {
       "path": "tools/web-renderer/src/glyphs.ts",
@@ -4255,7 +4271,7 @@
     },
     {
       "path": "tools/web-renderer/src/index.ts",
-      "sha256": "960f6fc85719bb27309abee5508e44c09514b0095ca083a59b7aa95c703c50d2"
+      "sha256": "73bb861cad4824fb2d240696b57a53de3b3769982d83bedea103b993557f7ca5"
     },
     {
       "path": "tools/web-renderer/src/json.ts",
@@ -4295,7 +4311,7 @@
     },
     {
       "path": "tools/web-renderer/src/renderer.ts",
-      "sha256": "153844d2aed196c3e052a8ac84ce312a2f1396d1f36df8e9037273654b7d6a7c"
+      "sha256": "dffe7dc933d676bbd642165ab95dfc3bf7b3a912662287ded86fb01c4d198f51"
     },
     {
       "path": "tools/web-renderer/src/templates-core.ts",
@@ -4307,7 +4323,7 @@
     },
     {
       "path": "tools/web-renderer/src/theme.ts",
-      "sha256": "5ce722bbd2a58d629caf8138fefae0c70cfb7cdb81159e551117fbc7b9350c38"
+      "sha256": "59dbb855951f5d9fc13866d2386e4dc5f93942948db751c835a62b6f17575b6c"
     },
     {
       "path": "tools/web-renderer/src/timeline.ts",
@@ -4315,15 +4331,23 @@
     },
     {
       "path": "tools/web-renderer/src/unicode.ts",
-      "sha256": "254a5612797d3eee2a26addc1b819260cb0be09e2b59a31665670ff83b1e401b"
+      "sha256": "a9ef99baca2d0252c2e2d9abf0d72069794154b2062667b18b78c802aef12190"
     },
     {
       "path": "tools/web-renderer/src/validator.ts",
       "sha256": "da07c7b46d3e16b80b8ded515d0670ff805d3354e2f6f7a88e8e9861936aed1b"
     },
     {
+      "path": "tools/web-renderer/test/chrome.render.test.mjs",
+      "sha256": "aca3cce491d2b9f33578aab56460be9e7fa3fdbfdb79ebf60586a30f3269d141"
+    },
+    {
+      "path": "tools/web-renderer/test/chrome.unit.test.mjs",
+      "sha256": "85d221cfc20ff06bd0a3789eaf21180d840c8a70b0ce311b70a41696066e7d96"
+    },
+    {
       "path": "tools/web-renderer/test/cli.render.test.mjs",
-      "sha256": "b115459dcc6a97d357309e3b315d322e56917492425ffa5192e3bcb0d9bc7a79"
+      "sha256": "727fd6b36eb82a5b25fdafd554a62b45c878ba77e99428c2b09edbfe1d6ca828"
     },
     {
       "path": "tools/web-renderer/test/corpus.mjs",
@@ -4791,7 +4815,7 @@
     },
     {
       "path": "tools/web-renderer/web/render.html",
-      "sha256": "4ae863ffeed8f03f74783d03e0140c4fa4f5ba90f9ec29c35bf9ed01c758a8c2"
+      "sha256": "4484cebf16fff74263166e3526ada74dc76f28e85c94542b0fab6501e9b24fa2"
     },
     {
       "path": "tools/write_native_receipt.py",

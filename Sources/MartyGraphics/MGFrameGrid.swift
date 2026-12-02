@@ -95,4 +95,54 @@ import Foundation
 
     /// How far the result chip's ring reaches outside its box (ring and casing).
     public static func readoutReach(unit u: Double) -> Double { 6 * u }
+
+    /// The parts of a board export's step caption bar (DESIGN-V2.md, "The step caption bar"), placed in its bar.
+    public struct CaptionBar: Equatable, Sendable {
+        /// The step badge: a 152 × 40 u pill 28 u in from the bar's top left.
+        public var pill: MGAnnotationRect
+        /// The DM Mono size of the badge and the wordmark: 30 u in 16:9, 28 u (the type floor) in 9:16 and 1:1.
+        public var badgeFont: Double
+        /// One tick per step, 8 u from 12 u after the pill, narrower when the steps would pass the tick room.
+        public var ticks: [MGAnnotationRect]
+        /// How many ticks, from the first, are done or current (`ink`); the rest are `rule`.
+        public var doneTicks: Int
+        /// The wordmark's point: its trailing edge and vertical centre in 9:16 (`wordmarkTrailing`, on the badge's line),
+        /// else its top leading corner (under the badge).
+        public var wordmarkX: Double, wordmarkY: Double
+        public var wordmarkTrailing: Bool
+        /// The first caption line's top left: under the badge in 9:16, beside it otherwise.
+        public var textX: Double, textY: Double
+    }
+
+    /// The caption bar's parts in `bar`, for step `step` (0-based) of `steps`, in a `width` × `height` export at unit
+    /// `u`. Pure; `MGBoardExport.drawCaption` draws these, and the web port (tools/web-renderer/src/chrome.ts) checks the
+    /// same numbers in tools/web-renderer/parity/chrome.json.
+    public static func captionBar(_ bar: MGAnnotationRect, unit u: Double, width: Double, height: Double,
+                                  step: Int, steps: Int) -> CaptionBar {
+        let portrait: Bool = height > width
+        let left: Double = bar.x + 28 * u
+        let top: Double = bar.y + 28 * u
+        let badgeSize: Double = width > height ? 30 : 28
+        let pill = MGAnnotationRect(x: left, y: top, width: 152 * u, height: 40 * u)
+        let middle: Double = pill.y + pill.height / 2
+        let firstTick: Double = pill.maxX + 12 * u
+        let tickEnd: Double = portrait ? bar.maxX - 230 * u : left + 256 * u
+        let count: Int = max(0, steps)
+        let stride: Double = min(12 * u, (tickEnd - firstTick) / Double(max(1, count)))
+        var ticks: [MGAnnotationRect] = []
+        if stride > 0 {
+            let tickWidth: Double = min(8 * u, stride * 0.70)
+            for tick in 0..<count {
+                let x: Double = firstTick + Double(tick) * stride
+                ticks.append(MGAnnotationRect(x: x, y: middle - 4 * u, width: tickWidth, height: 8 * u))
+            }
+        }
+        let done: Int = min(count, max(0, step + 1))
+        let markX: Double = portrait ? bar.maxX - 28 * u : left
+        let markY: Double = portrait ? middle : top + 48 * u
+        let textX: Double = left + (portrait ? 0 : 264 * u)
+        let textY: Double = top + (portrait ? 56 * u : 0)
+        return CaptionBar(pill: pill, badgeFont: (badgeSize * u).rounded(.up), ticks: ticks, doneTicks: done,
+                          wordmarkX: markX, wordmarkY: markY, wordmarkTrailing: portrait, textX: textX, textY: textY)
+    }
 }

@@ -67,4 +67,27 @@ import Foundation
         return MGScopeChipFit(padding: tight, showsIcon: false, detail: nil, wordsWidth: kind,
                               width: room.rounded(.down), clipsKind: true)
     }
+
+    /// The width a chip may take in `safe`: the band 1 u inside its sides. The 2 u outline is centred on the pill's
+    /// edge, so 1 u of it lies outside the fill.
+    public static func band(safe: MGAnnotationRect, unit u: Double) -> Double {
+        max(0, (safe.maxX - u) - (safe.x + u))
+    }
+
+    /// Where a chip `width` wide (a `fit` width) and `height` tall sits in `safe`: on whole pixels inside the band 1 u
+    /// inside the safe area's sides and top, at the band's left when `leading` (the 9:16 board), else at its right. The
+    /// width is clamped to the band's whole pixels. Edges, not an inset rectangle: a short pane's safe area can be 0 tall
+    /// (9:16 at 170 × 278), and an inset of it would be null. `MGCanvasRenderer.drawScopeChip` draws the chip here; the
+    /// web port (tools/web-renderer/src/chrome.ts) checks the same numbers in tools/web-renderer/parity/chrome.json.
+    public static func frame(width: Double, height: Double, safe: MGAnnotationRect, unit u: Double,
+                             leading: Bool) -> MGAnnotationRect {
+        let bandMinX: Double = safe.x + u
+        let bandMaxX: Double = safe.maxX - u
+        let left: Double = bandMinX.rounded(.up)
+        let snapped: Double = bandMaxX.rounded(.down) - left
+        let clamped: Double = min(width, max(0, snapped))
+        let right: Double = (bandMaxX - clamped).rounded(.down)
+        let x: Double = leading ? left : max(left, right)
+        return MGAnnotationRect(x: x, y: (safe.y + u).rounded(.up), width: clamped, height: height)
+    }
 }

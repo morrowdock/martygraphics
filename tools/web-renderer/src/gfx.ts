@@ -172,6 +172,26 @@ export const FONT_STACKS: Record<Design, string> = {
   monospaced: 'ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Cascadia Mono", "Liberation Mono", monospace',
 };
 
+/**
+ * The design v2 faces (DESIGN-V2.md, "Type"): Bricolage Grotesque for words and DM Mono for numbers, with the
+ * documented fallbacks (SF Pro, then the system UI font; SF Mono, then the system monospace). web/render.html loads the
+ * OFL files the Swift package ships (Sources/MartyGraphics/Resources) under these family names; another host page
+ * declares them itself or gets the fallbacks.
+ */
+export const V2_FACES = {
+  display: '"Bricolage Grotesque", "SF Pro", -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+  mono: '"DM Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+} as const;
+export type V2Face = keyof typeof V2_FACES;
+
+/** hhea metrics per em of those files (Bricolage 930 / −270, DM Mono 992 / −310 per 1000; no line gap). */
+export const V2_METRICS: Record<V2Face, { ascent: number; descent: number }> = {
+  display: { ascent: 0.93, descent: 0.27 },
+  mono: { ascent: 0.992, descent: 0.31 },
+};
+
+export const v2Font = (face: V2Face, weight: number, size: number): string => `${weight} ${size}px ${V2_FACES[face]}`;
+
 /** SF Pro vertical metrics (hhea ascender 1950, descender 494, line gap 0 per 2048 units). */
 const ASCENT = 1950 / 2048;
 const DESCENT = 494 / 2048;
