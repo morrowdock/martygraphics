@@ -9,7 +9,10 @@
   `tools/text_classes.py`). Accept and refuse results, reason codes and the order of checks do not change on that
   system: `TextClassTests` compares all five tables with `CharacterSet` for every scalar. A malformed table fails
   closed. New shared fixtures in `docs/fixtures/semantics/text/` (74 class cases, 57 scenes) agree with the Python
-  checker on Python 3.12 and later. See `docs/PORTABILITY-STEP2-TEXT.md`.
+  checker on Python 3.12 and later. **Behaviour change on macOS 26.7:** there `CharacterSet.controlCharacters` also
+  held 97 variation selectors (U+E0101, U+E0120–U+E017F) and 24,638 unassigned plane-14 scalars, so plain text with
+  them was refused; it is now accepted, as on macOS 27.2. The reviewed list is
+  `docs/fixtures/semantics/text/apple-os-differences.json`. See `docs/PORTABILITY-STEP2-TEXT.md`.
 - **Visible default change (web prototype, Studio and Paper only):** the board draws the design v2 marks and text of
   the Swift board. Text is Bricolage Grotesque or DM Mono at the source size × 2 u (`boardFont`), and item text and
   code are `ink`. Nodes take `objectFill`; bodies take their hue at 25 % with a 4 u blue outline; nothing glows. A

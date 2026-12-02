@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "4907969a64c7809d99a0c9ad1907c5d2d89579c19a8b14bc9a02453641e02148"
+      "sha256": "d332279bfdd3e31036209c7d9c6e99b305b5a8bb101452fa650d41448948983c"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -2651,7 +2651,7 @@
     },
     {
       "path": "docs/PORTABILITY-STEP2-TEXT.md",
-      "sha256": "38300c7ba2648077d739dcf5c33e0fea0a6ec80dab4ac28f65d4bed87743305e"
+      "sha256": "c9a176a137107624cd1f05c57ff697cfe666fa59db59bf67aa651a7835801c94"
     },
     {
       "path": "docs/PROTOCOL.md",
@@ -3663,7 +3663,7 @@
     },
     {
       "path": "docs/fixtures/semantics/text/apple-os-differences.json",
-      "sha256": "479ee30d424eca853ecf66913aaad9048690577b757a378c6f466ed0de5da134"
+      "sha256": "e13fe447013584ec923cf310740d683b821099672ef69aaac18b74823b650aee"
     },
     {
       "path": "docs/fixtures/semantics/text/cases.json",
@@ -4239,7 +4239,7 @@
     },
     {
       "path": "tools/tests/test_text_classes.py",
-      "sha256": "8af222a8e0e8ffb150677a12161626c51f62be78cd77d6bc28a9bbbe9e30d25c"
+      "sha256": "2277d06205e23b8209fa3bfb9ca551e929f167b65c7ec196ba5f0f08207de2e3"
     },
     {
       "path": "tools/tests/test_typecheck_guard.py",

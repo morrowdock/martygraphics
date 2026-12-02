@@ -58,6 +58,22 @@ class TextClassTests(unittest.TestCase):
                 for side in diff.values():
                     if side:
                         tc.parse(side)
+                # The table accepts what this system's CharacterSet refused: never a control or separator.
+                for low, high in tc.parse(diff["appleOnly"]) if diff["appleOnly"] else []:
+                    for value in range(low, high + 1):
+                        self.assertNotIn(unicodedata.category(chr(value)), ("Cc", "Cf", "Zl", "Zp"), f"{system} U+{value:04X}")
+
+    def test_macos_26_7_difference_is_the_repeated_tag_page(self):
+        doc = json.loads((tc.SNAPSHOT.parent / "apple-os-differences.json").read_text(encoding="utf-8"))
+        diff = doc["systems"]["macOS 26.7"]["differences"]
+        self.assertEqual(set(diff), {"controlCharacters"})
+        pattern = [token for block in range(0xE01, 0xF00) for token in (f"{block:03X}01", f"{block:03X}20-{block:03X}7F")]
+        self.assertEqual(diff["controlCharacters"], {"tableOnly": [], "appleOnly": pattern})
+        values = [v for low, high in tc.parse(pattern) for v in range(low, high + 1)]
+        selectors = [v for v in values if 0xE0100 <= v <= 0xE01EF]
+        self.assertEqual((len(values), len(selectors)), (24735, 97))
+        self.assertTrue(all(unicodedata.category(chr(v)) == "Mn" for v in selectors))
+        self.assertTrue(all(unicodedata.category(chr(v)) == "Cn" for v in values if v not in selectors))
 
     def test_malformed_tables_are_refused(self):
         for tokens in ([], ["0041-"], ["0041-0030"], ["0041", "0042"], ["0041-005A", "0050"], ["41"], ["110000"],

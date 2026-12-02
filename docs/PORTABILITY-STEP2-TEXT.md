@@ -123,13 +123,14 @@ These still use `CharacterSet` or `trimmingCharacters`. Each one is a later, sep
   fails open. `TextClassTests.testMalformedTablesFailClosed` checks both directions.
 - **Host Unicode data.** The host's Unicode data no longer changes what the parser accepts. If a later Apple OS
   changes a `CharacterSet` class, the parser keeps the snapshot's behaviour and
-  `TextClassTests.testTablesEqualAppleCharacterSet` fails on that OS, so the difference is reviewed.
+  `TextClassTests.testTablesEqualAppleCharacterSet` fails on that OS unless the difference is reviewed and listed in
+  `apple-os-differences.json` ([Other Apple OS versions](#other-apple-os-versions)).
 
 ## Tests and fixtures
 
 | Test | Runs where | Checks |
 | --- | --- | --- |
-| `TextClassTests.testTablesEqualAppleCharacterSet` | Apple only (`#if canImport(Darwin)`) | Every scalar U+0000…U+10FFFF (1,112,064 scalars, no surrogates): table = `CharacterSet`, for all five classes. |
+| `TextClassTests.testTablesEqualAppleCharacterSet` | Apple only (`#if canImport(Darwin)`) | Every scalar U+0000…U+10FFFF (1,112,064 scalars, no surrogates), all five classes: table = `CharacterSet` on macOS 27.2; elsewhere, only the differences listed for that system. |
 | `TextClassTests.testTrimmingMatchesFoundation` | Apple only | `MGTextClass.trimming` = `trimmingCharacters(in:)` for edge strings and every class fixture scalar. |
 | `tools/text-classes/snapshot-check/main.swift` | any Swift host, **ran on Linux** | Compiles only `MGTextClass.swift` and `MGTextClassTables.swift`: tables = snapshot, class fixtures, fail-closed tables, trimming. |
 | `TextClassTests.testTablesMatchTheCommittedSnapshot` | any Swift host | Compiled tables = the snapshot's ranges and counts (the test parses the snapshot without `MGTextClass`). |
@@ -173,11 +174,52 @@ then depend on the Python version. No fixture needs an `expectedDifference`.
 
 ## Other Apple OS versions
 
-The tables come from macOS 27.2.1 only. No iOS run and no older macOS run was made. The package supports macOS 14 and
-iOS 17, and their `CharacterSet` can hold older Unicode data. On those systems the parser now behaves as on macOS
-27.2.1. A result can change only for a scalar whose class differs between the two versions. No member of `control`
-is newer than Unicode 15.0. No member of `whitespaceOrNewline` is newer than Unicode 3.2. `letter` and `alphanumeric`
-are used only behind `isASCII` at the switched call sites.
+Apple's `CharacterSet` is **not** the same on every OS version. The tables pin the macOS 27.2.1 classes, so the
+parser now gives the same result on every system. On a system whose `CharacterSet` differs, that is a behaviour
+change for the scalars that differ.
+
+`TextClassTests.testTablesEqualAppleCharacterSet` checks this:
+
+- **The snapshot's system** (macOS with the same major and minor version as `MGTextClass.version`, now macOS 27.2):
+  every class must equal `CharacterSet` exactly. The rule uses major.minor because Apple ships Unicode data changes
+  in major and minor releases. A patch release that changed a class would still fail here and be reviewed.
+- **Any other system:** every difference must be in that system's entry in
+  [`apple-os-differences.json`](fixtures/semantics/text/apple-os-differences.json). An unknown system has no entry,
+  so any difference fails. The test prints the full difference as ranges in the file's format.
+
+### Observed: macOS 26.7.2
+
+Hosted CI ran on macOS 26.7.2 (25G332): runner image `macos-26-arm64` 20261123.0526.1, Xcode 26.6, Swift 6.3.3 (run
+46827012356). Four classes are equal. `controlCharacters` holds **24,735 more scalars** than the table, and the table
+holds none that it lacks:
+
+| Scalars | What they are | Count | Category |
+| --- | --- | ---: | --- |
+| U+E0101, U+E0120…U+E017F | Variation selectors VS18 and VS49…VS144 (Variation Selectors Supplement) | 97 | Mn |
+| U+Ex01 and U+Ex20…U+Ex7F, for each block x = 02…FF of plane 14 | Unassigned | 24,638 | Cn |
+
+The pattern repeats the tag page (U+E0001, U+E0020…U+E007F) in every later 256-code-point block of plane 14. None
+of these scalars is Cc or Cf. It looks like a defect in that system's set, not a Unicode rule: on macOS 26.7.2,
+VS17 (U+E0100) is not a control character but VS18 (U+E0101) is. macOS 27.2.1 does not hold any of them.
+
+**Parse results change on macOS 26.7.2.** Before this change, plain text holding one of these scalars was refused
+there (as a control character, with the field's reason). It is now accepted, as it already was on macOS 27.2.1:
+
+- The 24,638 unassigned scalars do not occur in authored text.
+- The 97 variation selectors can. They follow a CJK ideograph in an ideographic variation sequence, for example in
+  Japanese personal and place names. A title such as U+845B U+E0101 was refused on macOS 26.7.2 and is accepted
+  now. It was accepted on macOS 27.2.1 before and after.
+- The variation selectors are invisible and can carry hidden data. Plain text already accepted U+FE00…U+FE0F and
+  U+E0100 on every system, and all 240 supplement selectors on macOS 27.2.1, so this change does not add that
+  risk. It does make it uniform.
+
+The Python test checks that every allowlisted scalar is neither Cc, Cf, Zl nor Zp, and that the macOS 26.7 entry
+is exactly this pattern.
+
+### Not measured
+
+No iOS run and no macOS 14 or 15 run was made. Those systems can differ in other ways. Each needs its own entry
+after a run.
 
 ## Rollback
 
