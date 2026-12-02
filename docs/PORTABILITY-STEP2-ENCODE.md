@@ -8,8 +8,10 @@ writes the bytes of `MGJSON.canonicalData`, which today come from `JSONSerializa
 `[.sortedKeys, .withoutEscapingSlashes, .fragmentsAllowed]`. On macOS 27.2.1 it gives the same bytes for every value
 whose object keys are in the [exact domain](#key-order) (ASCII keys of at most 64 characters with no run of more than
 19 digits), and the same size for every value. Outside the domain only the member order can differ: a
-[recorded difference](#recorded-differences) that needs a decision before `canonicalData` switches. No call site, public
-API, limit or reason code changed. No Windows, Linux or browser support is claimed.
+[recorded difference](#recorded-differences) that needs a decision before `canonicalData` switches. On the Mac mini,
+1,342,741 seeded values with only exact keys gave 0 differences, and the full suite passed with `canonicalData`
+switched on a held branch ([Mac mini evidence](#mac-mini-evidence)). No call site, public API, limit or reason code
+changed. No Windows, Linux or browser support is claimed.
 
 ## What changes
 
@@ -192,7 +194,46 @@ xcodebuild and no simulator.
 | Probe 2 | the same | 115,772 doubles near or at 17-digit ties: all `%.17g`. 416,384 ASCII key pairs with five comparator variants; JSON order = comparator on 19,569 pairs. |
 | Probe 3 | the same, 20 processes | Non-transitive triples: three different orders; control set: one order. |
 | Check (pre-commit) | `tools/json-encode/check`, 200,000 values | 106 fixtures: 101 equal, 5 with keys outside the domain differ (now recorded). 134,597 values with only exact keys: 0 differences; 64,153 with a key outside: 9,386 in another order, sizes equal; 397,500 key pairs: 0 differences from Foundation's comparator. |
+| e1 build | `e56a17c` (`fcd7a3d` plus the held switch of `canonicalData`), fresh APFS clone, `swift build --build-tests --jobs 1`, type-check warnings at 200 ms | Complete (87.9 s), 0 errors, 0 type-check warnings. The other warnings are older deprecations and stale-file notes of the cloned build folder. |
+| e1 check | `tools/json-encode/check`, `swiftc -O`, 1,000,000 values | **PASS.** 106 fixtures, 4 with a recorded Foundation text. 671,650 values with only exact keys: **0 differences**. 321,769 with a key outside: 46,928 in another order, sizes equal, and the same bytes with Foundation's comparator (70 with a 20-digit key not compared). 1,986,838 key pairs: 0 differences from Foundation's comparator (96 s). |
+| e1 targeted | `JSONEncodeTests` with `MG_ENCODE_SWEEP=1000000`, then 34 classes that reach `canonicalData` or `canonicalByteCount` (deep-JSON guards, bounds, parser, patches, repeated keys, numbers, lessons, programmatic video, explainers and their snapshots, round trip and protocol fixtures, Solid hardening, components and limits, arrows, dimensions, templates, streams, public engine), 7 shards | 252 tests; 1 failure, `testSharedFixtures`: a test error (below). The sweep: **1,000,000 values, 671,091 with only exact keys: 0 differences**; `canonicalData` = encoder and `canonicalByteCount` = size on every value; 322,113 with a key outside (46,667 in another order, sizes equal); 1,780,698 key pairs, 0 differences (871 s). Every other class passed with `canonicalData` switched. |
+| e2 build | `635bc3a` (`6925837`, the test fix, plus the held switch), incremental | Complete (4.7 s), 0 errors, 0 type-check warnings. |
+| e2 `JSONEncodeTests` | default sweep (20,000) | 6 tests, 0 failures. |
+| e2 full suite | 47 shards (145 classes in 3 test targets), `--no-parallel`, `canonicalData` switched | **1,363 run (= `--list-tests`), 1,359 passed, 0 failures, 4 skipped.** |
+
+The test error: `testSharedFixtures` required a recorded Foundation text for every fixture with a key outside the
+domain. Three such fixtures (`outside long`, `outside uint64 wrap`, `outside long digits`) have none because
+Foundation writes the same order for them. Commit `6925837` checks only what a recorded text claims; no `Sources` file
+changed. The 4 skips are not related to this change: a host accessibility check (`BoardTransitionHostTests`) and three
+writers that need an environment variable (`GraphKindTests.testRenderReviewStills`,
+`NativeWebParityFrameTests.testWriteNativeParityFrames`, `ChipRasterDeterminismTests.testChipRasterHashes`).
+
+Memory: GREEN at all 1,175 samples (lowest free 41 %, swap 1,096 MB, pressure level 1, largest process tree 898 MiB,
+the build). The gate queued three shards behind another stream's jobs; none ran in parallel. Logs: 156 files copied
+back and checked with `sha256sum -c` (tarball sha256 `d65ad274…ae7d`). Cleanup: no coordinator, runner, test or check
+process and no gate ticket or lock left; the repository clone (1.0 GB), the bundles, binaries and large probe logs were
+deleted; 3 MB of logs stay in the scratch directory.
+
+Linux (StarkPC WSL2, Ubuntu 22.04.5, Swift 6.4.3), 2026-12-02, at `fcd7a3d`: the standalone check, 106 fixtures,
+1,000,000 values, 1,796,859 key triples in the domain antisymmetric and transitive, **PASS** (93 s); no type-check
+warning at 200 ms.
+
+Not run: iOS (no simulator was used), older macOS versions, and the XCTest cases on Linux.
 
 ## STATUS
 
-As of 2026-12-02: **encoder done; gated build and test runs pending; call sites not switched.**
+As of 2026-12-02, 12:40 ET: **encoder done and verified; call sites not switched; one decision open.**
+
+- **Done:** `MGJSONEncode` and `MGJSONKeyOrder`; fixtures (106 values) and the Python model; `JSONEncodeTests`; the
+  standalone check; the Python test; this page; map, CHANGELOG and FILES.json.
+- **Verified on macOS 27.2.1:** byte-identical output for every value with only exact keys (0 differences in 1,342,741
+  such values across the XCTest and standalone sweeps, and on 102 of 106 fixtures); the same size for every value
+  (every encodable value of both sweeps); the same bytes with Foundation's comparator for every value whose comparator is transitive;
+  `MGJSONKeyOrder` = Foundation's comparator on 3,767,536 ASCII key pairs. With `canonicalData` and `canonicalByteCount`
+  switched (held branch, `635bc3a`), the full suite passed: 1,363 run, 0 failures, 4 skipped.
+- **Open, needs a decision:** [recorded difference 1](#recorded-differences). Switching `canonicalData` changes the
+  member order, and only the order, of objects with a key outside the domain (non-ASCII, longer than 64 units, or a
+  run of 20 or more digits). Sizes and limits do not change. Options: (a) switch with the stand-in order, which makes the
+  output deterministic where Foundation's was not; (b) on Apple platforms keep Foundation's comparator for objects with
+  such a key, which keeps today's bytes but keeps a Foundation dependency and the non-determinism; (c) do not switch.
+  The switch is one commit (`635bc3a`, `MGModel.swift` only), tested as above.

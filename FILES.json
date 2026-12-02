@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "9293e2e121c54be3d3d2e4f41796c32f4f426cc38caf3c3bf96b501bc0538d95"
+      "sha256": "ac8f9bf64c97e0a3800e87f4010b20811ccf07cac4931c066f96451bd9169c8d"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -2659,7 +2659,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "45650c2a00b088df60154ccfa5189161f2d9df632e1f14e6acaa70730ea361d2"
+      "sha256": "0f7aa3620947bbe1a9de1c7f16f38fadeed8913d37b10ca5d5e0a70b5a0acba1"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -2667,7 +2667,7 @@
     },
     {
       "path": "docs/PORTABILITY-STEP2-ENCODE.md",
-      "sha256": "626bb09a8ff8ed2672e29bf36ce15574384eb7578b5f11f5c517dc9f72200495"
+      "sha256": "5babb89854a9a5c5fc837f1b7c6e6803a74ffb7b0e127464c2c087ff20845b4d"
     },
     {
       "path": "docs/PORTABILITY-STEP2-NUMBERS.md",
