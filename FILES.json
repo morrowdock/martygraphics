@@ -1075,7 +1075,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGParser.swift",
-      "sha256": "6606e9aeb7de70769538ca2d203f1004bdabac29a61ceef17118e967b9828a0a"
+      "sha256": "9df1d414ebc3e851726dd5d5225b320c5f6dc4a896b3a56f5227875da16aefa5"
     },
     {
       "path": "Sources/MartyGraphics/MGPatch.swift",
@@ -1919,7 +1919,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/TextClassTests.swift",
-      "sha256": "e356f060d2144a3e34593e8408441b592a5d92fd88866fbdcf30e70d1baab244"
+      "sha256": "007dbde762c1880ceca2a0837befc2a3d9e2fb03a89465e545b3f3d8814d2a8b"
     },
     {
       "path": "Tests/MartyGraphicsTests/TimelineRegressionTests.swift",
@@ -3662,6 +3662,10 @@
       "sha256": "0d1c8c75e651310fe6aa4afd25ac0214f7dcd1e1b0ee1e2e2f70b7b9f8094c0e"
     },
     {
+      "path": "docs/fixtures/semantics/text/apple-os-differences.json",
+      "sha256": "479ee30d424eca853ecf66913aaad9048690577b757a378c6f466ed0de5da134"
+    },
+    {
       "path": "docs/fixtures/semantics/text/cases.json",
       "sha256": "12825583c5ebb57758917f87fdfa1a8167d4f5ef2993d1cbc027704264983e38"
     },
@@ -4235,7 +4239,7 @@
     },
     {
       "path": "tools/tests/test_text_classes.py",
-      "sha256": "a885d96948ef867630217698428f545a08ad5ddedf5970355277a62362fe3711"
+      "sha256": "8af222a8e0e8ffb150677a12161626c51f62be78cd77d6bc28a9bbbe9e30d25c"
     },
     {
       "path": "tools/tests/test_typecheck_guard.py",

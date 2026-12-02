@@ -1,0 +1,5 @@
+{
+  "format": "mg-text-class-os-differences/1",
+  "about": "Where Apple CharacterSet on another system differs from the snapshot tables (apple-character-sets.json). Keys are \"macOS <major>.<minor>\". tableOnly: scalars the table holds and CharacterSet does not; appleOnly: the reverse. The parser uses the tables on every system, so these are scalars whose parse result changed on that system when the parser moved off CharacterSet. TextClassTests fails on any difference outside the entry for the running system. See docs/PORTABILITY-STEP2-TEXT.md.",
+  "systems": {}
+}

@@ -142,27 +142,130 @@ final class TextClassTests: XCTestCase {
         }
     }
 
+    private struct OSDifferences: Decodable {
+        struct Entry: Decodable {
+            let tableOnly: [String]
+            let appleOnly: [String]
+        }
+
+        struct System: Decodable {
+            let observed: String
+            let differences: [String: Entry]
+        }
+
+        let format: String
+        let systems: [String: System]
+    }
+
+    /// The snapshot's system, "macOS 27.2", from `MGTextClass.version` ("apple-macos-27.2.1-26B131").
+    private static var snapshotSystem: String {
+        let parts = MGTextClass.version.split(separator: "-")
+        let numbers = parts.count > 2 ? parts[2].split(separator: ".") : []
+        return numbers.count > 1 ? "macOS \(numbers[0]).\(numbers[1])" : MGTextClass.version
+    }
+
+    /// `values` (sorted) as `XXXX` / `XXXX-YYYY` tokens, the snapshot's range format.
+    private static func ranges(_ values: [UInt32]) -> [String] {
+        func hex(_ v: UInt32) -> String {
+            let s = String(v, radix: 16, uppercase: true)
+            return String(repeating: "0", count: max(0, 4 - s.count)) + s
+        }
+        var out: [String] = []
+        var i = 0
+        while i < values.count {
+            var j = i
+            while j + 1 < values.count, values[j + 1] == values[j] + 1 { j += 1 }
+            out.append(i == j ? hex(values[i]) : hex(values[i]) + "-" + hex(values[j]))
+            i = j + 1
+        }
+        return out
+    }
+
+    /// The `values` that no range in `allowed` holds.
+    private static func outside(_ values: [UInt32], _ allowed: [String]) -> [UInt32] {
+        let allowedSpans: [ClosedRange<UInt32>] = Self.spans(allowed)
+        return values.filter { v in !allowedSpans.contains { $0.contains(v) } }
+    }
+
+    private static func printRanges(_ system: String, _ name: String, _ side: String, _ values: [UInt32]) {
+        let tokens = ranges(values)
+        let lines = stride(from: 0, to: tokens.count, by: 24).map { Array(tokens[$0..<min($0 + 24, tokens.count)]) }
+        for (k, line) in lines.enumerated() {
+            print("text-class difference: \(system) \(name) \(side) \(k + 1)/\(lines.count): \(line.joined(separator: " "))")
+        }
+    }
+
+    func testDifferenceRangesAndAllowlist() throws {
+        XCTAssertEqual(Self.ranges([0x41, 0x42, 0x43, 0x45, 0xE0101, 0xE0120, 0xE0121]), ["0041-0043", "0045", "E0101", "E0120-E0121"])
+        XCTAssertEqual(Self.outside([0x41, 0x45, 0xE0101], ["0041-0044", "E0101"]), [0x45])
+        XCTAssertEqual(Self.snapshotSystem, "macOS 27.2")
+        let file = try load("apple-os-differences.json", as: OSDifferences.self)
+        XCTAssertEqual(file.format, "mg-text-class-os-differences/1")
+        XCTAssertNil(file.systems[Self.snapshotSystem], "the snapshot system needs no allowlist")
+        let names = Set(MGTextClass.all.map(\.name))
+        for (system, entry) in file.systems {
+            XCTAssertFalse(entry.observed.isEmpty, system)
+            for (name, diff) in entry.differences {
+                XCTAssertTrue(names.contains(name), "\(system): \(name)")
+                for tokens in [diff.tableOnly, diff.appleOnly] {
+                    XCTAssertEqual(Self.spans(tokens).count, tokens.count, "\(system) \(name)")
+                    XCTAssertTrue(Self.spans(tokens).allSatisfy { $0.upperBound < 0xD800 || $0.lowerBound > 0xDFFF })
+                }
+            }
+        }
+    }
+
     #if canImport(Darwin)
     private static let appleSets: [String: CharacterSet] = [
         "controlCharacters": .controlCharacters, "whitespacesAndNewlines": .whitespacesAndNewlines,
         "newlines": .newlines, "letters": .letters, "alphanumerics": .alphanumerics,
     ]
 
-    /// Walks U+0000...U+10FFFF (no surrogates) and compares each table with the `CharacterSet` it mirrors on this
-    /// platform. A failure means this platform's Unicode data differs from the snapshot's (`MGTextClass.version`): the
-    /// parser still uses the tables, so its behaviour is unchanged, but the difference must be reviewed.
+    /// The running Apple system, as the allowlist names it: "macOS 26.7".
+    private static var system: (name: String, full: String) {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        #if os(macOS)
+        let platform = "macOS"
+        #else
+        let platform = "iOS"
+        #endif
+        return ("\(platform) \(v.majorVersion).\(v.minorVersion)", "\(platform) \(v.majorVersion).\(v.minorVersion).\(v.patchVersion)")
+    }
+
+    /// Walks U+0000...U+10FFFF (no surrogates) and compares each table with the `CharacterSet` it mirrors here. On the
+    /// snapshot's system (same platform, major and minor version as `MGTextClass.version`) they must be equal. On another
+    /// system every difference must be in that system's entry in apple-os-differences.json. The parser uses the tables
+    /// on every system, so a difference is where the old `CharacterSet` behaviour differed; it must be reviewed and
+    /// recorded. The full difference is printed as ranges, in the allowlist's format.
     func testTablesEqualAppleCharacterSet() throws {
+        let system = Self.system
+        let exact = system.name == Self.snapshotSystem
+        let allowed = try load("apple-os-differences.json", as: OSDifferences.self).systems[system.name]
         for (name, table) in MGTextClass.all {
             let set = try XCTUnwrap(Self.appleSets[name], name)
-            var checked = 0, mismatches: [String] = []
+            var checked = 0, tableOnly: [UInt32] = [], appleOnly: [UInt32] = []
             for v in UInt32(0)...0x10FFFF {
                 guard let u = Unicode.Scalar(v) else { continue }
                 checked += 1
-                if table.contains(u) != set.contains(u) { mismatches.append(String(v, radix: 16, uppercase: true)) }
+                switch (table.contains(u), set.contains(u)) {
+                case (true, false): tableOnly.append(v)
+                case (false, true): appleOnly.append(v)
+                default: break
+                }
             }
-            print("text-class equality: \(name) scalars=\(checked) mismatches=\(mismatches.count) version=\(MGTextClass.version)")
             XCTAssertEqual(checked, 0x110000 - 0x800, name)
-            XCTAssertTrue(mismatches.isEmpty, "\(name) differs at U+\(mismatches.prefix(16).joined(separator: ", U+"))")
+            print("text-class equality: \(name) scalars=\(checked) tableOnly=\(tableOnly.count) appleOnly=\(appleOnly.count) "
+                  + "system=\(system.full) version=\(MGTextClass.version)")
+            Self.printRanges(system.full, name, "tableOnly", tableOnly)
+            Self.printRanges(system.full, name, "appleOnly", appleOnly)
+            if exact {
+                XCTAssertTrue(tableOnly.isEmpty && appleOnly.isEmpty, "\(name) differs on the snapshot system \(system.full)")
+                continue
+            }
+            let entry = allowed?.differences[name]
+            let outside = Self.outside(tableOnly, entry?.tableOnly ?? []) + Self.outside(appleOnly, entry?.appleOnly ?? [])
+            XCTAssertTrue(outside.isEmpty, "\(name) on \(system.full): \(outside.count) differences are not in "
+                          + "apple-os-differences.json (first: \(Self.ranges(Array(outside.prefix(64))).joined(separator: " ")))")
         }
     }
 

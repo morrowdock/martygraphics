@@ -44,6 +44,21 @@ class TextClassTests(unittest.TestCase):
         self.assertRegex(source["dumpSha256"], r"^[0-9a-f]{64}$")
         self.assertEqual(tuple(self.doc["sets"]), tc.NAMES)
 
+    def test_os_difference_allowlist_shape(self):
+        doc = json.loads((tc.SNAPSHOT.parent / "apple-os-differences.json").read_text(encoding="utf-8"))
+        self.assertEqual(doc["format"], "mg-text-class-os-differences/1")
+        snapshot_system = "macOS " + ".".join(tc.os_version(self.doc["source"]["operatingSystem"])[0].split(".")[:2])
+        self.assertNotIn(snapshot_system, doc["systems"])
+        for system, entry in doc["systems"].items():
+            self.assertRegex(system, r"^(macOS|iOS) [0-9]+\.[0-9]+$")
+            self.assertTrue(entry["observed"])
+            for name, diff in entry["differences"].items():
+                self.assertIn(name, tc.NAMES)
+                self.assertEqual(set(diff), {"tableOnly", "appleOnly"})
+                for side in diff.values():
+                    if side:
+                        tc.parse(side)
+
     def test_malformed_tables_are_refused(self):
         for tokens in ([], ["0041-"], ["0041-0030"], ["0041", "0042"], ["0041-005A", "0050"], ["41"], ["110000"],
                        ["+041"], ["0041-005A-0060"], ["D800-DFFF"], ["D800"], ["DFFF"], ["D7FF-E000"], ["0041", "DC00-E000"]):

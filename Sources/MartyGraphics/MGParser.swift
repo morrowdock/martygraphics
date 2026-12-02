@@ -751,6 +751,26 @@ public enum MGParser {
             if kind == .path, try flag("dashed") { it.flags.insert("dashed") }
         case .orbit:
             it.pts = [try p("at")]; it.num["r"] = try n("r", 0.1...(span / 2))
+        default:
+            it = try itemContent(kind, o, k, ctx, it)
+        }
+        return it
+    }
+
+    /// The kinds from `text` on, split out of `item(_:_:)` so that neither body is slow to type-check. `item` has
+    /// already checked the closed keys, `id`, `color` and `label`.
+    static func itemContent(_ kind: MGKind, _ o: [String: MGJSON], _ k: String, _ ctx: MGContext,
+                            _ item: MGItem) throws -> MGItem {
+        var it: MGItem = item
+        let span: Double = ctx.span
+        func p(_ key: String) throws -> MGPoint { try point(o[key], ctx, "\(k).\(key)") }
+        func n(_ key: String, _ range: ClosedRange<Double>) throws -> Double { try num(o[key], range, "\(k).\(key)") }
+        func opt(_ key: String, _ range: ClosedRange<Double>) throws -> Double? { try o[key].map { try num($0, range, "\(k).\(key)") } }
+        func flag(_ key: String) throws -> Bool {
+            guard let v = o[key] else { return false }; guard case .bool(let b) = v else { throw MGError("\(k).\(key)") }; return b
+        }
+
+        switch kind {
         case .text:
             it.pts = [try p("at")]
             // Text is checked before style, as before `code` existed, so older invalid documents keep their reason.
@@ -973,6 +993,8 @@ public enum MGParser {
             try MGGraph.checkCurve(&it, expressions)
             it.list = [try o["xl"].map { try text($0, MGLimits.label, ctx, "curve.xl") } ?? "",
                        try o["yl"].map { try text($0, MGLimits.label, ctx, "curve.yl") } ?? ""] + expressions.map(\.text)
+        default:
+            break
         }
         return it
     }
