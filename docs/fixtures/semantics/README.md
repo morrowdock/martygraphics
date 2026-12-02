@@ -26,13 +26,15 @@ to it in order.
 | `streams/` | 6 | Preview growth and strict `finish()`, including streams that previewed and then failed (one on a repeated key) |
 | `text/` | 78 + 61 | Portability step 2: text-class fixtures and scene fixtures for control and format characters, blank text, trimming, combining marks, non-BMP text, identifiers and placeholder names. Its own manifest (`cases.json`) and table snapshot; see [step 2](../../PORTABILITY-STEP2-TEXT.md) |
 | `number-format/` | 82 | Portability step 2 (numbers): doubles by bit pattern and the text of four printf conversions (`%f`, `%e`), two `en_US_POSIX` `%g` conversions, `MGPhysics.format` and the video tick. Its own manifest (`cases.json`); see [step 2 (numbers)](../../PORTABILITY-STEP2-NUMBERS.md) |
+| `json-encode/` | 106 | Portability step 2 (canonical encode): `MGJSON` values and the canonical text that `JSONSerialization` writes for `canonicalData` on macOS 27.2.1, with the size, and Foundation's text where its key order differs. Its own manifest (`cases.json`); see [step 2 (canonical encode)](../../PORTABILITY-STEP2-ENCODE.md) |
 | `timeline/` | 3 | `move` easing and vector following, step visibility with cumulative edits, patch blending of angles and points, and the spring curve |
 
 The `text/` folder does not use the format below. It uses the manifest format of the
 [scene parse fixtures](../scene-parse-parity/expectations.json), checked by `tools/tests/test_text_classes.py` and the
 Swift `TextClassTests`, and the runner skips it. The `number-format/` folder has its own format too
 (`mg-number-format/1`), checked by `tools/tests/test_number_format.py` and the Swift `NumberFormatTests`; the runner
-skips it.
+skips it. So does `json-encode/` (`mg-json-encode/1`), checked by `tools/tests/test_json_encode.py` and the Swift
+`JSONEncodeTests`.
 
 ## Expectation format
 

@@ -41,7 +41,7 @@ row names the exact symbol that pulls the file toward platform code.
 
 | Candidate | Blocking symbols (the edge into platform code) | Seams inside the file (not hard blockers) |
 | --- | --- | --- |
-| `MGModel.swift` | `MGScene.layer2d: MGCheckedVideoPlan?` → `MGProgrammaticVideo.swift` (CoreGraphics, CoreText). `MGJSON.number(of:)` uses `MGSolidLimitDetail.exactLimit` → `Solid/MGSolidParser.swift`, which brings in the Solid graph. | `JSONSerialization` encode for `canonicalData` and `canonicalByteCount`, so the byte limits depend on its number spelling. `NSNumber`, `NSNull`, `CFGetTypeID`, `CFBooleanGetTypeID` and `CFNumberIsFloatType` for bool and exact-integer detection. `init?(any:)` and `any` take and return `Any`. |
+| `MGModel.swift` | `MGScene.layer2d: MGCheckedVideoPlan?` → `MGProgrammaticVideo.swift` (CoreGraphics, CoreText). `MGJSON.number(of:)` uses `MGSolidLimitDetail.exactLimit` → `Solid/MGSolidParser.swift`, which brings in the Solid graph. | `JSONSerialization` encode for `canonicalData` and `canonicalByteCount`, so the byte limits depend on its number spelling. The standard-library `MGJSONEncode` writes the same bytes for ASCII keys and the same size for every value; not switched yet ([step 2 (canonical encode)](PORTABILITY-STEP2-ENCODE.md)). `NSNumber`, `NSNull`, `CFGetTypeID`, `CFBooleanGetTypeID` and `CFNumberIsFloatType` for bool and exact-integer detection. `init?(any:)` and `any` take and return `Any`. |
 | `MGParser.swift` | `MGProgrammaticVideo.parse` for opt-in `layer2d`. It checks layout with CoreText font measurement (`MGVideoDrawing.textBounds`, `captionHeight` and `textSize`) and `CGRect` geometry, and loads its schema through `Bundle.module`. `MGParseEnvironment` (explainer placeholder filling) → `Explainer/MGExplainerHonesty.swift` → `MGExplainer` → `MGExplainerState` → `MGExplainerLayout` (`CGRect`, `CGSize`) → `MGLayout`. `MGError.limit: MGSolidLimitDetail?` and `MGSolidFacts.nameLength`/`modifiers` → Solid. | `JSONSerialization` decode, with duplicate-key and BOM policy unmeasured. Text classes and trimming use the fixed `MGTextClass` tables ([step 2](PORTABILITY-STEP2-TEXT.md)). `scene(object: Any)` entry points. |
 | `MGGrammar.swift` | Through `MGParser`/`MGModel` only. | `document()` returns `[String: Any]`. |
 | `MGPatch.swift` | `MGParseEnvironment` (explainer re-parse), and through `MGParser`/`MGModel`. | `JSONSerialization` decode; `parse(object: Any)`. |
@@ -75,6 +75,12 @@ and rollback path.
 2. **Canonical encode.** `canonicalData` and `canonicalByteCount` (sorted keys, unescaped
    slashes, number spelling). The 8 KiB scene and 4 KiB patch limits are measured on this output,
    so a second encoder must give the same bytes or a documented, reviewed bound.
+   **Encoder added, not switched** in [step 2 (canonical encode)](PORTABILITY-STEP2-ENCODE.md): `MGJSONEncode`,
+   standard library only. `JSONSerialization` on macOS 27.2.1 writes numbers as `%.17g` and sorts keys with
+   CoreFoundation's numeric, case-insensitive, forced-order ICU comparison. The encoder gives the same bytes for every
+   value whose keys are ASCII (at most 64 characters, no run of more than 19 digits) and the same size for every value.
+   Outside that domain only the member order can differ; with 20-digit runs Foundation's own order is not
+   deterministic. Switching `canonicalData` awaits a decision on that bound.
 3. **Text classification.** `CharacterSet.controlCharacters`, `whitespacesAndNewlines`,
    `letters` and `alphanumerics`. Use explicit tables with fixtures. Plain text also refuses
    U+2028 and U+2029 (`reject-line-separator`), which `controlCharacters` does not hold.
@@ -126,16 +132,16 @@ The second count is every file importing the group at all.
 
 | Group | Sources (primary) | Sources (any import) | tools (primary) | tools (any import) |
 | --- | ---: | ---: | ---: | ---: |
-| Foundation-only | 87 | 104 | 2 | 8 |
+| Foundation-only | 87 | 104 | 3 | 9 |
 | CoreGraphics | 16 | 21 | 0 | 0 |
 | SwiftUI | 9 | 11 | 0 | 0 |
 | SceneKit | 1 | 3 | 0 | 0 |
 | AppKit/UIKit | 2 | 2 | 0 | 0 |
 | simd | 4 | 6 | 0 | 0 |
 | Combine | 0 | 3 | 0 | 0 |
-| other | 8 | 17 | 7 | 7 |
+| other | 9 | 17 | 7 | 7 |
 
-Swift files scanned: 127 under `Sources/`, 9 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
+Swift files scanned: 128 under `Sources/`, 10 under `tools/`. Foundation-only files that still use a hard platform symbol: 1 (Darwin Foundation re-exports CoreGraphics geometry types).
 
 ### Core candidates
 
@@ -270,6 +276,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphics/MGGrammar.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGGraph.swift` | Foundation-only | Foundation | — | — |
 | `Sources/MartyGraphics/MGGraphPack.swift` | Foundation-only | Foundation | — | — |
+| `Sources/MartyGraphics/MGJSONEncode.swift` | other | — | — | — |
 | `Sources/MartyGraphics/MGLabelLayout.swift` | CoreGraphics | CoreGraphics, Foundation | — | CoreGraphics: `CGFloat`, `CGPoint`, `CGRect` |
 | `Sources/MartyGraphics/MGLayout.swift` | CoreGraphics | CoreGraphics, Foundation | — | CoreGraphics: `CGFloat`, `CGPoint`, `CGRect` +2 |
 | `Sources/MartyGraphics/MGLesson.swift` | Foundation-only | Foundation | — | — |
@@ -372,6 +379,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `tools/SceneValidator/Sources/SceneValidatorCore/SceneValidator.swift` | other | Darwin, Foundation, MartyGraphics, MartyGraphicsMLKit | — | — |
 | `tools/SceneValidator/Tests/SceneValidatorCoreTests/MLKitValidatorTests.swift` | other | Foundation, MartyGraphicsMLKit, SceneValidatorCore, XCTest | — | — |
 | `tools/SceneValidator/Tests/SceneValidatorCoreTests/SceneValidatorTests.swift` | other | Darwin, Foundation, MartyGraphics, SceneValidatorCore, XCTest | — | — |
+| `tools/json-encode/check/main.swift` | Foundation-only | Foundation | Darwin | — |
 | `tools/number-format/check/main.swift` | other | Darwin, Foundation, Glibc | Glibc | — |
 | `tools/text-classes/DumpAppleCharacterSets.swift` | Foundation-only | Foundation | — | — |
 | `tools/text-classes/snapshot-check/main.swift` | Foundation-only | Foundation | — | — |
@@ -383,6 +391,7 @@ Python files under `tools/` are listed with their static Python imports.
 | File | Imports |
 | --- | --- |
 | `tools/check_dco.py` | re, subprocess, sys |
+| `tools/json_encode.py` | argparse, functools, json, pathlib, struct, sys |
 | `tools/mg_expr.py` | fractions, math, unicodedata |
 | `tools/mg_math.py` | math, mg_expr, sys, tools |
 | `tools/number_format.py` | argparse, decimal, json, math, pathlib, struct, sys |
@@ -412,6 +421,7 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/tests/test_design_v2_glyphs.py` | pathlib, re, unittest |
 | `tools/tests/test_design_v2_parity.py` | pathlib, re, unittest |
 | `tools/tests/test_frame_parity.py` | compare, importlib, json, numpy, pathlib, sys, tempfile, unittest |
+| `tools/tests/test_json_encode.py` | json, json_encode, pathlib, random, re, semantic_fixtures, sys, unittest |
 | `tools/tests/test_mg_expr.py` | fractions, json, math, mg_expr, pathlib, sys, unittest |
 | `tools/tests/test_mg_math.py` | json, mg_math, pathlib, scene_v1_check, sys, unittest |
 | `tools/tests/test_number_format.py` | json, math, mg_expr, number_format, pathlib, re, semantic_fixtures, struct, sys, unittest |

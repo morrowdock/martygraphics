@@ -37,8 +37,9 @@ PATCH_BYTES = 4 * 1024
 STEPS = 8
 # Folders that carry their own manifest and tests instead of `*.expected.json` files: `text/` (portability step 2) is
 # checked by tools/tests/test_text_classes.py and the Swift TextClassTests; `number-format/` (step 2, numbers) by
-# tools/tests/test_number_format.py and the Swift NumberFormatTests.
-OWN_MANIFEST = {"text", "number-format"}
+# tools/tests/test_number_format.py and the Swift NumberFormatTests; `json-encode/` (step 2, canonical encode) by
+# tools/tests/test_json_encode.py and the Swift JSONEncodeTests.
+OWN_MANIFEST = {"text", "number-format", "json-encode"}
 
 
 class Mismatch(AssertionError):

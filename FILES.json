@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "7b32ce55fdf8ec735763b4a50cc3399118ef3c3b41ed8f4537223751055a3721"
+      "sha256": "9293e2e121c54be3d3d2e4f41796c32f4f426cc38caf3c3bf96b501bc0538d95"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1038,6 +1038,10 @@
       "sha256": "fa3ec67e4631e13a682ec0bdd0eb76cc1afa75146edbff78c000d8f2d0560ebe"
     },
     {
+      "path": "Sources/MartyGraphics/MGJSONEncode.swift",
+      "sha256": "78aec3c296e77c96b49a0901d7e577dbc97e10516837f8c17ae81d6a8bfc2b3f"
+    },
+    {
       "path": "Sources/MartyGraphics/MGLabelLayout.swift",
       "sha256": "612fe5a330f6b85f23a274c2d37b34617d7f42c9cd6d2b8fc011eb515cf8d460"
     },
@@ -1652,6 +1656,10 @@
     {
       "path": "Tests/MartyGraphicsTests/HighlightReferenceTests.swift",
       "sha256": "155fa8b3077f6300920cd3e4777a3657e7cf3d2c95701386bdec0a2096eb0342"
+    },
+    {
+      "path": "Tests/MartyGraphicsTests/JSONEncodeTests.swift",
+      "sha256": "13c31b597d7a66e1273562896a55dceb0600e7f0376dbe506662782cf61f17c0"
     },
     {
       "path": "Tests/MartyGraphicsTests/KeyAndSeparatorConsistencyTests.swift",
@@ -2651,11 +2659,15 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "4f2987672c344c2d35662cfdea192e551d67e29447ba89e5a158577c15ccb49e"
+      "sha256": "45650c2a00b088df60154ccfa5189161f2d9df632e1f14e6acaa70730ea361d2"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
       "sha256": "3a780ed7613afae785c483bf786d3022386e2939fc79b4f9185d995de92b9e85"
+    },
+    {
+      "path": "docs/PORTABILITY-STEP2-ENCODE.md",
+      "sha256": "626bb09a8ff8ed2672e29bf36ce15574384eb7578b5f11f5c517dc9f72200495"
     },
     {
       "path": "docs/PORTABILITY-STEP2-NUMBERS.md",
@@ -3131,7 +3143,11 @@
     },
     {
       "path": "docs/fixtures/semantics/README.md",
-      "sha256": "2e439fe8591030dc048d0e8b99caccbda184b316dc03534efac94ed998ac26de"
+      "sha256": "ae3e32ad049f25965f00bf6958048d28bfafbda524ad5fbbc474cd6b132d9306"
+    },
+    {
+      "path": "docs/fixtures/semantics/json-encode/cases.json",
+      "sha256": "38b9a2b600efb441fa09ab72f573985796d4eb77c1cc2cfc341526565ae5cc43"
     },
     {
       "path": "docs/fixtures/semantics/number-format/cases.json",
@@ -4030,6 +4046,14 @@
       "sha256": "d6f3693eebbc82a50402b89e4cbab9c3f8c73deae45fc30109cb4b10cfe1141f"
     },
     {
+      "path": "tools/json-encode/check/main.swift",
+      "sha256": "8a30a49b31bc95c98e1c8c1634348ff9a664a8157af4a3231845ed755affc4e2"
+    },
+    {
+      "path": "tools/json_encode.py",
+      "sha256": "397cbf89d51c9cdae50560b4accce5478dafb36c4089553b7a600a3e43de0659"
+    },
+    {
       "path": "tools/mg_expr.py",
       "sha256": "e83da21b1dbbdb5f9f46b2f51c9752feda06a04a1295a0434c8bc934f818c107"
     },
@@ -4191,7 +4215,7 @@
     },
     {
       "path": "tools/semantic_fixtures.py",
-      "sha256": "02f121eec720cf96a9b6953dd96430c122bcb04129c90e879e3f0f7ce3a16c6c"
+      "sha256": "840f3d2fd3f22ba9a60bb43b427ba415d852a9402b2c5a6cfac33fe6b44cb93b"
     },
     {
       "path": "tools/showcase.sh",
@@ -4224,6 +4248,10 @@
     {
       "path": "tools/tests/test_frame_parity.py",
       "sha256": "7c3ab86a9526d0d28e566911004e33b48a69917a60ae95d3f93357acd64ace47"
+    },
+    {
+      "path": "tools/tests/test_json_encode.py",
+      "sha256": "7de4512bc9adfc99ac4c88ac2fda3218ff084f66f8633b7e118ce3041da06c57"
     },
     {
       "path": "tools/tests/test_mg_expr.py",
