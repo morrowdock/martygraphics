@@ -140,7 +140,7 @@ public struct MGExplainer: Equatable, Sendable {
     /// text is not such an object or has no `kind`.
     public static func topLevelKind(_ data: Data) -> MGJSON? {
         guard data.count <= MGExplainerLimits.rawBytes, MGJSON.dataRefusal(data, json: "j", depth: "d") == nil,
-              let object = try? JSONSerialization.jsonObject(with: data), let json = MGJSON(any: object) else { return nil }
+              let json = MGJSON.decode(data) else { return nil }
         return json["kind"]
     }
 
@@ -153,7 +153,7 @@ public struct MGExplainer: Equatable, Sendable {
             return .failure(.init(r, view: .header))   // UTF-8 only, nesting counted before the system parser
         }
         parses.increment()
-        guard let object = try? JSONSerialization.jsonObject(with: data), let json = MGJSON(any: object) else {
+        guard let json = MGJSON.decode(data) else {
             return .failure(.init("explainer.json", view: .header))
         }
         return parse(json: json)

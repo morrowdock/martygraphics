@@ -233,7 +233,7 @@ public struct MGLesson: Equatable, Sendable {
         if let r = MGJSON.dataRefusal(data, maxDepth: MGLessonLimits.documentDepth, json: "lesson.json", depth: "lesson.depth") {
             return .failure(.init(r))   // UTF-8 only, nesting counted before the system parser
         }
-        guard let object = try? JSONSerialization.jsonObject(with: data), let json = MGJSON(any: object) else { return .failure(.init("lesson.json")) }
+        guard let json = MGJSON.decode(data) else { return .failure(.init("lesson.json")) }
         return parse(json: json)
     }
 

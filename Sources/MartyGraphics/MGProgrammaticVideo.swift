@@ -79,7 +79,7 @@ public enum MGProgrammaticVideo {
         guard case .object(let object) = json, case .object(let layer)? = object["layer2d"] else { throw MGError("video2d.schema.layer2d") }
         guard layer["version"] == .string("0.1.0-draft") else { throw MGError("video2d.version.layer2d.version") }
         guard let url = Bundle.module.url(forResource: "scene-2d-layer.draft.schema", withExtension: "json"),
-              let schema = MGJSON(any: try JSONSerialization.jsonObject(with: Data(contentsOf: url))) else { throw MGError("video2d.schema.resource") }
+              let schema = MGJSON.decode(try Data(contentsOf: url)) else { throw MGError("video2d.schema.resource") }
         try MGVideoSchema.validate(json, schema: schema, root: schema, path: "scene")
         let wire = try JSONDecoder().decode(MGVideoWire.self, from: MGJSON.object(layer).canonicalData)
         try safeText(object["title"].flatMap { if case .string(let title) = $0 { return title }; return nil } ?? "", path: "title")

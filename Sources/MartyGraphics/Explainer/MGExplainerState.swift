@@ -536,7 +536,7 @@ extension MGExplainerSession {
                                library: MGSolidLibrary = .builtIn) -> Result<MGExplainerSession, MGExplainerIssue> {
         guard data.count <= MGExplainerLimits.snapshotBytes else { return .failure(MGExplainerIssue("snapshot.bytes", view: .stream)) }
         if let r = MGJSON.dataRefusal(data, json: "snapshot.json", depth: "snapshot.depth") { return .failure(MGExplainerIssue(r, view: .stream)) }
-        guard let object = try? JSONSerialization.jsonObject(with: data), let json = MGJSON(any: object) else {
+        guard let json = MGJSON.decode(data) else {
             return .failure(MGExplainerIssue("snapshot.json", view: .stream))
         }
         return restore(json, pacing: pacing, clock: clock, library: library)
@@ -566,7 +566,7 @@ extension MGExplainerSession {
             func flag(_ v: MGJSON?, _ what: String) throws -> Bool { guard case .bool(let b)? = v else { throw MGError(what) }; return b }
             func text(_ v: MGJSON?, _ what: String) throws -> MGJSON {
                 guard case .string(let s)? = v, let d = s.data(using: .utf8), MGJSON.dataRefusal(d, json: what, depth: what) == nil,
-                      let any = try? JSONSerialization.jsonObject(with: d, options: [.fragmentsAllowed]), let j = MGJSON(any: any) else { throw MGError(what) }
+                      let j = MGJSON.decode(d, fragments: true) else { throw MGError(what) }
                 return j
             }
             func commands(_ v: MGJSON?, _ what: String) throws -> [MGJSON] {

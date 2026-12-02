@@ -494,7 +494,7 @@ public struct MGExplainerSession {
             if let r = MGJSON.dataRefusal(Data(raw), maxDepth: MGExplainerLimits.statementDepth, json: "stmt.json", depth: "explainer.depth") {
                 return refuse(r, index)
             }
-            guard let object = try? JSONSerialization.jsonObject(with: Data(raw)), let json = MGJSON(any: object) else { return refuse("stmt.json", index) }
+            guard let json = MGJSONDecode.value(raw) else { return refuse("stmt.json", index) }
             statement(json, index, bytes: raw.count)
         }
     }

@@ -22,11 +22,11 @@ public enum MGLimits {
     /// Nesting limit (arrays and objects on one path; `[[1]]` is 2) of every JSON value a public entry point accepts:
     /// scenes (`scene.depth`), patches (`patch.depth`), raw template params (`template.params.depth`), lessons and
     /// snapshots (`MGLessonLimits`), Solid assemblies and components, and `MGJSON(any:)`. Real documents nest 6 to 15
-    /// levels. The system JSON parser and encoder, Swift's `==`, hashing and freeing of nested values, and
-    /// `MGJSON(any:)` all recurse once per level; at 64 levels the deepest of them (a sorted-key encode of nested
-    /// objects) uses less than half of a 512 KiB thread stack (iOS secondary threads) and about a fifth of the 1 MiB iOS
+    /// levels. The JSON decoder (`MGJSONDecode`), the system encoder, Swift's `==`, hashing and freeing of nested
+    /// values, and `MGJSON(any:)` all recurse once per level; at 64 levels the deepest of them (a sorted-key encode of
+    /// nested objects) uses less than half of a 512 KiB thread stack (iOS secondary threads) and about a fifth of the 1 MiB iOS
     /// main-thread stack. The check is one walk that does not recurse, and it runs before any of them (on JSON `Data`:
-    /// before the system parser; the `Data` must be UTF-8).
+    /// before the decoder; the `Data` must be UTF-8).
     public static let depth = 64
     /// `table` items: at most this many rows and columns, and this many characters per cell.
     public static let tableRows = 8, tableCols = 6, tableCellText = 12
@@ -141,9 +141,9 @@ public enum MGParser {
         guard data.count <= 65536 else { return .failure(MGError("video2d.budget.bytes")) }
         if let reason = MGJSON.dataRefusal(data, json: "json", depth: "scene.depth") { return .failure(MGError(reason)) }
         if let refusal = duplicateKeyRefusal(data) { return .failure(refusal) }
-        guard let object = try? JSONSerialization.jsonObject(with: data) else { return .failure(MGError("json")) }
-        if (object as? [String: Any])?["layer2d"] == nil { return scene(data: data) }
-        return scene(object: object, programmaticVideo: true)
+        guard let json = MGJSON.decode(data) else { return .failure(MGError("json")) }
+        if json.objectValue?["layer2d"] == nil { return scene(data: data) }
+        return scene(json: json, programmaticVideo: true)
     }
 
     public static func scene(object: Any, programmaticVideo: Bool) -> Result<MGScene, MGError> {
@@ -160,7 +160,7 @@ public enum MGParser {
     }
 
     /// `scene.key.duplicate.<path>` when an object in the scene text repeats a key (`MGJSON.duplicateKeyPath`), else
-    /// nil. Scene `Data` entry points check it after the UTF-8 and depth checks and before the system parser. The
+    /// nil. Scene `Data` entry points check it after the UTF-8 and depth checks and before the decoder. The
     /// stream parser feeds the same scanner (`MGKeyScanner`) each chunk as it arrives and stops its previews at the
     /// first repeated key, so a preview never keeps a value the final parse refuses. `finish()` runs `scene(data:)`, so
     /// its reason follows the same order.
@@ -173,12 +173,12 @@ public enum MGParser {
 
     public static func scene(data: Data) -> Result<MGScene, MGError> {
         guard data.count <= MGLimits.sceneBytes * 2 else { return .failure(.init("json")) }
-        // UTF-8 only, and the nesting counted before the recursive system parser. Then a repeated key, then the system
-        // parser: `MGStreamParser.finish()` and `tools/scene_v1_check.py` give their reasons in this order too.
+        // UTF-8 only, and the nesting counted before the recursive decoder. Then a repeated key, then the decoder
+        // (`MGJSON.decode`): `MGStreamParser.finish()` and `tools/scene_v1_check.py` give their reasons in this order too.
         if let r = MGJSON.dataRefusal(data, json: "json", depth: "scene.depth") { return .failure(.init(r)) }
         if let refusal = duplicateKeyRefusal(data) { return .failure(refusal) }
-        guard let object = try? JSONSerialization.jsonObject(with: data) else { return .failure(.init("json")) }
-        return scene(object: object)
+        guard let json = MGJSON.decode(data) else { return .failure(.init("json")) }
+        return scene(json: json)
     }
     public static func scene(object: Any) -> Result<MGScene, MGError> {
         guard let json = MGJSON(any: object) else { return .failure(.init("json")) }
@@ -192,11 +192,11 @@ public enum MGParser {
     /// also go through `applying(_:extraTemplates:)` with the same extras (or the template must be registered).
     public static func scene(data: Data, extraTemplates: [MGTemplate]) -> Result<MGScene, MGError> {
         guard data.count <= MGLimits.sceneBytes * 2 else { return .failure(.init("json")) }
-        // UTF-8 only, and the nesting counted before the recursive system parser.
+        // UTF-8 only, and the nesting counted before the recursive decoder.
         if let r = MGJSON.dataRefusal(data, json: "json", depth: "scene.depth") { return .failure(.init(r)) }
         if let refusal = duplicateKeyRefusal(data) { return .failure(refusal) }
-        guard let object = try? JSONSerialization.jsonObject(with: data) else { return .failure(.init("json")) }
-        return scene(object: object, extraTemplates: extraTemplates)
+        guard let json = MGJSON.decode(data) else { return .failure(.init("json")) }
+        return scene(json: json, extraTemplates: extraTemplates)
     }
     /// See `scene(data:extraTemplates:)`.
     public static func scene(object: Any, extraTemplates: [MGTemplate]) -> Result<MGScene, MGError> {
