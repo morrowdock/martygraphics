@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "36b250e700e78c89f7f42f9a37c0e790022739f7dee47a53b4694047046a9193"
+      "sha256": "72a4f724411d049df92041486b7f3bd3b85029e471db72e2ac87d1db774150c9"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -3995,19 +3995,19 @@
     },
     {
       "path": "tools/parity/BASELINE-2026-12-01.md",
-      "sha256": "aa1d842371df25887c3aa9e1d57c375adcdb888c2aafa6f28837d36cfab9fd94"
+      "sha256": "d491df9742bc78f289d9bfbb9431e5cf198bc5158aedbacab1198c2b89750b0f"
     },
     {
       "path": "tools/parity/README.md",
-      "sha256": "b347b2ae56100f2fd0ad2cb6343b01c1d95143a1c109c72148215bef54c97e81"
+      "sha256": "2b0b5ca08c5514b7aafe18d69ae49a2c801ee3e8d9c0217fdf83ad353e6128f3"
     },
     {
       "path": "tools/parity/calibration.json",
-      "sha256": "ac0670749c113a0a684c2c74a5b08fbd91c4f967260ae5a3631c281dcd6e595e"
+      "sha256": "1b848bfce6d0fe8d4588c6e89d7a981012c81c9f8bff761f296d6c63befdb7b7"
     },
     {
       "path": "tools/parity/cases.json",
-      "sha256": "35c0b71737e191cc07d1cf31dadefe573e4e6c7828da53c2e43a56ac97c30679"
+      "sha256": "9ab5218aab2b0e6f9a26ead8209f119e1b4da39755680fa13026f544e050cf11"
     },
     {
       "path": "tools/parity/compare.py",
@@ -4203,7 +4203,7 @@
     },
     {
       "path": "tools/web-renderer/README.md",
-      "sha256": "015f16172efa9b6ac1052d7241f26b1fb4a31a4fae12fce73c04049e28c82c87"
+      "sha256": "10d75000e0f660de999c15a39327020fa9e1c67b2dc64f059fa0c91555851f98"
     },
     {
       "path": "tools/web-renderer/package-lock.json",

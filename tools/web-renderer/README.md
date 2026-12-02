@@ -114,7 +114,7 @@ branches do (`MGCanvasRenderer`). The classic theme keeps its look; the snapshot
   and the y origin tick 8 u further left, or is left out when both ranges start at 0; the axis
   names sit 44 u below.
 
-The native↔web frame-parity harness (branch `test/native-web-frame-parity`, `tools/parity`)
+The native↔web frame-parity harness ([tools/parity](../parity/README.md))
 compares these frames with native frames from the Mac mini. All 8 cases pass with this port;
 the first baseline, before it, failed all 8.
 

@@ -28,17 +28,19 @@ step camera (else the scene camera), fitted to the whole canvas. The focus motio
 `MGFocusMotion.at(frame / 30, reduceMotion:)`, or `focusMotionAt` on the web. Both sides compute the motion from the
 same frame number.
 
-**Masks.** The native board draws a scope chip for `bst` and plot scenes. The web prototype does not draw it yet; a
-separate branch (`feat/web-v2-chrome`) ports it. Only that chip is masked, and only on the three cases that have one.
-The native board path draws no title and no caption bar, so nothing else is masked.
+**Masks.** The native board draws a scope chip for `bst` and plot scenes, and so does the web prototype since
+`feat/web-v2-chrome`. The chip stays masked for now. Its kind word is a few pixels narrower on the web, so the tree
+case fails with the chip compared (see "After web v2" in [BASELINE-2026-12-01.md](BASELINE-2026-12-01.md)). Only that
+chip is masked, and only on the three cases that have one. The native board path draws no title and no caption bar, so
+nothing else is masked.
 
 | Mask | Rectangle (x, y, w, h) | Cases | Share of frame |
 | --- | --- | --- | ---: |
 | `chip` | 1041, 64, 783, 60 | `tree-paper-drawon-f41`, `function-studio-reduce-f3`, `function-paper-settled` | 2.3% |
 
 At u = 1 the chip is 56 px tall (1.85 × the 30 px caption). It sits at y 65, right-aligned 1 px inside the safe
-area, and has a 2 u outline. Its width follows its text and was not measured, because there is no native frame yet. A
-chip wider than the band shows as a failure left of the band.
+area, and has a 2 u outline. Its width follows its text: on the tree frame the native chip is about 4 px wider than
+the web chip. A chip wider than the band shows as a failure left of the band.
 
 **What a pass does not establish.** A pass says nothing about pixels inside the band:
 
@@ -51,7 +53,7 @@ chip wider than the band shows as a failure left of the band.
 
 The report repeats this statement and gives `hidden_px` for each case: the drawn pixels under a mask in either frame.
 The residual search only takes unmasked pixels as match candidates, in both directions. A pixel beside the band
-therefore cannot match a colour inside it. When the web chrome lands, remove the mask and recalibrate.
+therefore cannot match a colour inside it. Remove the mask and recalibrate once the chip's text width matches.
 
 ## Run it
 
@@ -152,19 +154,20 @@ Results that fail and are known:
   against Segoe UI). The web renderer README lists this gap. The verdict for these frames is reported and not
   asserted.
 
-Results with no detection (expected `limit` in `cases.json`):
+Results with no detection (`limit` in `cases.json`, reported and not asserted): none now.
 
-- A label change on the v2 board (`ctl-relabel`, Queue → Store) changes 31 u². This is below the limit, so the metric
-  does not detect it. Small text changes are not detected. The web renderer's edge-tile metric also has thin margins
-  on text (see its README).
+- `ctl-relabel` (Queue → Store) was one. With the classic web text the change covered 31 u², under the limit. The web
+  now sets node names as Swift does (36 px Bricolage), and the change covers 424 u². The control expects `fail`, so
+  a label change the metric misses fails the control run (`compare.py --controls` exits 1).
+- Smaller text changes can still stay under the limit. The web renderer's edge-tile metric also has thin margins on
+  text (see its README).
 
 ## Limits
 
-- The thresholds come from classic-theme captures at 760 × 440 and 500 × 270. No design v2 native frame has been
-  compared yet. After the first native run, check the report before you change a limit. Do not loosen a limit to
-  make a case pass. Record the reason first.
-- The native frames use Bricolage Grotesque and DM Mono for v2 labels. The web prototype uses the system font stack.
-  Expect text tiles to show residual.
+- The thresholds come from classic-theme captures at 760 × 440 and 500 × 270. Check the report before you change a
+  limit. Do not loosen a limit to make a case pass. Record the reason first.
+- Both sides set v2 text in Bricolage Grotesque and DM Mono. CoreText and Chromium still rasterize and space it a
+  little differently, so text tiles show some residual.
 - Web frames depend on the platform's fonts. The evidence below comes from Windows only.
 - The harness covers 2D board frames only: no export chrome, no step transitions, no 3D.
 
@@ -181,6 +184,12 @@ with numpy 2.5 and Pillow 12.2:
   byte-identical, and all 60 Swift pairs gave the same numbers and verdicts (they are unmasked). The web controls
   kept every verdict and every `changed_area`. Only `mae` and `ssim` moved slightly, because they now average over
   more unmasked area: for example, the wrong theme `mae` went from 221.0 to 222.4. No threshold changed.
+- Recalibrated after the web v2 port. The web frames are from the web renderer of `1bcb772`. Its frames are
+  byte-identical in later commits on that branch, including the merge with main.
+  - All 60 Swift pairs gave the same numbers and verdicts. They are classic-theme frames, which the port does not
+    change.
+  - All 8 gated web controls gave their expected verdict, and `ctl-relabel` now fails at 424 u².
+  - The control metrics in `calibration.json` moved with the v2 marks. No threshold changed. Exit 0.
 
 ## Baseline status (first native run, 2026-12-01)
 
@@ -206,6 +215,7 @@ Suspected causes. These are observations from the code and a few pixel checks, n
 - The web plot keeps its panel, glow and item colour. Native v2 draws the first plot in blue, with no panel, and sets
   its ticks lower and larger.
 
-The baseline file has file:line references for each cause. The fixes belong to the web renderer
-(`feat/web-v2-chrome`). The thresholds are unchanged, and these failures are far outside the calibrated range.
-`compare.py` stays a manual tool and is not run in CI.
+The baseline file has file:line references for each cause. The fixes landed in the web renderer on
+`feat/web-v2-chrome`. With them, **all 8 cases pass**, with the same thresholds and masks. The largest values are
+`mae` 0.204, `region_residual` 0.521 and `changed_area` 25 u², and the lowest `ssim` is 0.976. See "After web v2" in
+the baseline file. `compare.py` stays a manual tool and is not run in CI.

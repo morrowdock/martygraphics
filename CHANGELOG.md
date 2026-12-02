@@ -8,9 +8,10 @@
   code are `ink`. Nodes take `objectFill`; bodies take their hue at 25 % with a 4 u blue outline; nothing glows. A
   highlight shows through its target's focus treatment (`resolvedFocus`). Plots have no panel; the first series is
   blue; grid lines sit on the half-pixel grid in `line`; DM Mono ticks sit 16 u below the frame. The classic theme is
-  unchanged. On the native↔web frame-parity harness (branch `test/native-web-frame-parity`, native frames from
-  `d518a27`) all 8 cases now pass; all 8 failed before. `tools/tests/test_design_v2_parity.py` also pins `line` and
-  `objectFill`.
+  unchanged. On the native↔web frame-parity harness (`tools/parity`, native frames from `d518a27`) all 8 cases now
+  pass; all 8 failed before. The harness's Queue → Store relabel control now expects `fail` (424 u²; it was a 31 u²
+  blind spot), and `calibration.json` is regenerated: the 60 Swift pairs are unchanged.
+  `tools/tests/test_design_v2_parity.py` also pins `line` and `objectFill`.
 - The Python scene checker accepts one leading UTF-8 BOM. The JSON decoder rejects a second BOM or a BOM between tokens and passes quoted U+FEFF to scene validation.
 - **Visible default change:** design v2 follow-up. The focus exit follows the renderer: a highlight's target counts as
   the focus before the step's `focus`, and the old ring and its wash fade out over 6 frames (`leavingFocus`). A focused

@@ -8,7 +8,7 @@
  },
  "web": {
   "renderer": "web",
-  "commit": "af655f4f9b9cb5999a843f14fda3c06be045b3aa",
+  "commit": "e9dff776a8a22fe13a1b225331a5e1c02f613095",
   "platform": "Windows_NT 10.0.26300 x64",
   "node": "v24.14.1",
   "chromium": "159.0.8154.6"
@@ -20,9 +20,9 @@
    "got": "fail",
    "why": "Wrong theme.",
    "hidden_px": 0,
-   "mae": 222.421,
+   "mae": 224.926,
    "region_residual": 234.0,
-   "ssim": 0.0953,
+   "ssim": 0.0868,
    "changed_area": 4096.0
   },
   {
@@ -31,10 +31,10 @@
    "got": "fail",
    "why": "Ring half drawn on instead of settled.",
    "hidden_px": 0,
-   "mae": 0.117,
-   "region_residual": 2.956,
-   "ssim": 0.9989,
-   "changed_area": 537.0
+   "mae": 0.065,
+   "region_residual": 2.891,
+   "ssim": 0.9988,
+   "changed_area": 543.0
   },
   {
    "id": "ctl-reduce",
@@ -42,10 +42,10 @@
    "got": "fail",
    "why": "Reduce Motion crossfade at 50% instead of settled.",
    "hidden_px": 0,
-   "mae": 0.789,
-   "region_residual": 4.043,
-   "ssim": 0.9961,
-   "changed_area": 497.0
+   "mae": 0.587,
+   "region_residual": 2.95,
+   "ssim": 0.9963,
+   "changed_area": 501.0
   },
   {
    "id": "ctl-step",
@@ -53,10 +53,10 @@
    "got": "fail",
    "why": "Focus and highlight on the wrong node.",
    "hidden_px": 0,
-   "mae": 2.122,
-   "region_residual": 19.88,
-   "ssim": 0.9803,
-   "changed_area": 701.0
+   "mae": 1.41,
+   "region_residual": 13.63,
+   "ssim": 0.9834,
+   "changed_area": 704.0
   },
   {
    "id": "ctl-moved",
@@ -64,32 +64,32 @@
    "got": "fail",
    "why": "The focused node moved 0.05 world units (about 6 px).",
    "hidden_px": 0,
-   "mae": 0.603,
-   "region_residual": 4.194,
-   "ssim": 0.9878,
-   "changed_area": 1058.0
+   "mae": 0.723,
+   "region_residual": 4.595,
+   "ssim": 0.9863,
+   "changed_area": 1004.0
   },
   {
    "id": "ctl-relabel",
-   "expect": "limit",
-   "got": "pass",
-   "why": "Node label Queue changed to Store. A known blind spot: the node text is small on the v2 board, so the change covers about 31 u², under the 96 u² floor.",
+   "expect": "fail",
+   "got": "fail",
+   "why": "Node label Queue changed to Store. With the v2 node text (36 px Bricolage, as Swift draws it) the change covers about 424 u², over the 96 u² limit, so a missed label change fails the control run. With the classic web text it covered 31 u² and was a blind spot.",
    "hidden_px": 0,
-   "mae": 0.017,
-   "region_residual": 0.054,
-   "ssim": 0.9995,
-   "changed_area": 31.0
+   "mae": 0.116,
+   "region_residual": 0.698,
+   "ssim": 0.9983,
+   "changed_area": 424.0
   },
   {
    "id": "ctl-shift1",
    "expect": "pass",
    "got": "pass",
    "why": "Whole frame shifted 1 px right and down.",
-   "hidden_px": 2895,
-   "mae": 0.304,
-   "region_residual": 0.001,
-   "ssim": 0.9913,
-   "changed_area": 0.0
+   "hidden_px": 9181,
+   "mae": 0.315,
+   "region_residual": 0.02,
+   "ssim": 0.9912,
+   "changed_area": 10.0
   },
   {
    "id": "ctl-blur",
@@ -97,8 +97,8 @@
    "got": "pass",
    "why": "Gaussian blur, sigma 0.5 px: an anti-aliasing difference.",
    "hidden_px": 0,
-   "mae": 0.082,
-   "region_residual": 0.324,
+   "mae": 0.098,
+   "region_residual": 0.388,
    "ssim": 0.9998,
    "changed_area": 0.0
   }
