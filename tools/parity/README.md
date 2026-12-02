@@ -176,8 +176,36 @@ with numpy 2.5 and Pillow 12.2:
 - `render_web.mjs` rendered all 8 cases and 6 rendered controls. A second run gave byte-identical PNGs.
 - `compare.py --calibrate` gave the expected verdict for all 7 gated web controls and all 60 Swift pairs: 52 pass, 2
   negative controls fail and 6 two-pointers frames fail as known. Exit 0.
-- Native frames: none yet. The native half needs the mini command above.
+- Native frames: see "Baseline status" below.
 - Re-baseline after the mask change (chip mask only, no masked match candidates): the web frames stayed
   byte-identical, and all 60 Swift pairs gave the same numbers and verdicts (they are unmasked). The web controls
   kept every verdict and every `changed_area`. Only `mae` and `ssim` moved slightly, because they now average over
   more unmasked area: for example, the wrong theme `mae` went from 221.0 to 222.4. No threshold changed.
+
+## Baseline status (first native run, 2026-12-01)
+
+The first native run used the mini at `d518a27`. It was compared with the web frames above, and **all 8 cases
+fail**. Full numbers, provenance and frame hashes are in [BASELINE-2026-12-01.md](BASELINE-2026-12-01.md).
+
+| Case | Verdict | Main margin |
+| --- | --- | --- |
+| `handoff-studio-settled` | fail | `changed_area` 3799 u² (39.6 × the limit) |
+| `handoff-paper-settled` | fail | `changed_area` 3822 u² (39.8 ×); `region_residual` 10.8 (1.35 ×) |
+| `handoff-studio-drawon-f41` | fail | `changed_area` 3229 u² (33.6 ×) |
+| `tree-paper-drawon-f41` | fail | `changed_area` 3291 u² (34.3 ×); `region_residual` 11.8 (1.47 ×) |
+| `function-studio-reduce-f3` | fail | `changed_area` 447 u² (4.7 ×); `region_residual` 14.1; `mae` 5.14; `ssim` 0.898 |
+| `function-paper-settled` | fail | `changed_area` 408 u² (4.3 ×); `region_residual` 8.46 (1.06 ×) |
+| `motion-paper-reduce-f3` | fail | `changed_area` 3075 u² (32.0 ×) |
+| `motion-studio-settled` | fail | `changed_area` 3166 u² (33.0 ×) |
+
+Suspected causes. These are observations from the code and a few pixel checks, not conclusions:
+
+- The web keeps the classic node and body look in Studio and Paper. Native v2 uses `objectFill` for nodes and a 25%
+  fill for bodies.
+- The web has no v2 text scaling or fonts, and draws plain text in the item hue, not in `ink`.
+- The web plot keeps its panel, glow and item colour. Native v2 draws the first plot in blue, with no panel, and sets
+  its ticks lower and larger.
+
+The baseline file has file:line references for each cause. The fixes belong to the web renderer
+(`feat/web-v2-chrome`). The thresholds are unchanged, and these failures are far outside the calibrated range.
+`compare.py` stays a manual tool and is not run in CI.

@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "a1a728b2a0ee1a884e46d4a3f1347dd6296ffd1b9ced161ed357064614add2f6"
+      "sha256": "c4c5a21f9dc1dcfca6d0408b2a27cb25a522d4390cde86e4f088dfa82803021b"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -3990,8 +3990,12 @@
       "sha256": "a888b9df89402a815bdb15d30c5280b090be11655ab4cc2299ce748d44cd6ed4"
     },
     {
+      "path": "tools/parity/BASELINE-2026-12-01.md",
+      "sha256": "aa1d842371df25887c3aa9e1d57c375adcdb888c2aafa6f28837d36cfab9fd94"
+    },
+    {
       "path": "tools/parity/README.md",
-      "sha256": "608db72e1935491fa05b0a632322c2dafacd49854c4af04b1c3361cb3bda534f"
+      "sha256": "b347b2ae56100f2fd0ad2cb6343b01c1d95143a1c109c72148215bef54c97e81"
     },
     {
       "path": "tools/parity/calibration.json",

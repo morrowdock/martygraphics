@@ -201,7 +201,8 @@
   and by the web prototype, and judged by `compare.py` with a 2 px shift-tolerant residual, region error and SSIM.
   Only the board scope chip is masked, on the three cases that draw one, and masked pixels are never match
   candidates. Thresholds are calibrated on the full set of 60 Swift capture pairs in `docs/assets/native` and on web
-  controls (`calibration.json`). No native v2 frames have been compared yet.
+  controls (`calibration.json`). The first native run fails all 8 cases on web parity gaps
+  (`tools/parity/BASELINE-2026-12-01.md`). The harness is a manual tool and is not run in CI.
 - Shared Swift and Python scene parser fixtures cover the UTF-8 BOM, duplicate keys and the depth-64 boundary.
 - Tests only: `SolidGearRefusalTests` pins the gear-mesh refusals `constraint.gearMesh.gear`, `constraint.gearMesh.axis`,
   `constraint.gearMesh.motion`, `constraint.ratio` and `constraint.conflict.drive` (reason, part and catalog meaning, one
