@@ -10,6 +10,24 @@
   picks a value. No other input changes reason. 14 new scene parse fixtures pin exact, escaped, canonically
   equivalent (U+00E9 and `e` U+0301; U+212A, U+037E and U+1FEF against `K`, `;` and `` ` ``) and U+FEFF repeats on
   both sides. See `docs/PORTABILITY-STEP2-JSON.md`.
+- Portability step 2 (canonical encode): `MGJSON.canonicalData` and `canonicalByteCount` come from `MGJSONEncode`,
+  written with the Swift standard library only, instead of `JSONSerialization`.
+  - **Guarantee (byte identity in the domain).** The bytes are the same as before, on macOS 27.2.1, for every value in
+    which each object's keys are all ASCII, at most 64 UTF-16 units long, without a run of more than 19 digits, and no
+    two keys of the same object first differ in the zero padding of a number (`x1` and `x01`; `wheel01` and `wheel02`
+    are fine). The size (`canonicalByteCount`) is the same for every value, so no byte limit changes.
+  - **Behaviour change (keys outside that domain).** Member order is now deterministic (a total order: ICU root
+    primary weights with numbers by value, then case, then code points) and may differ from earlier releases: for
+    example non-ASCII keys (Foundation sorted `é` with `e`; now after the ASCII letters), keys longer than 64 units,
+    20-digit runs and zero-padding ties (`a1` and `a01`: now `a01` first). Foundation's comparator is not transitive
+    there (`0A` < `00a` < `0a` DEL < `0A`), and its output order changed between processes. Hosts that store a digest
+    of `canonicalData` see a new digest for such values (marty render manifests; marty keys them by its pinned engine
+    revision, which changes with the re-pin).
+  - Probes on macOS 27.2.1 showed what `JSONSerialization` writes, and `MGJSONEncode` copies it: numbers as C `%.17g`
+    (`0.1` is `0.10000000000000001`), only `"`, `\` and controls escaped (`/`, DEL, U+2028 raw). New fixtures in
+    `docs/fixtures/semantics/json-encode/` (108 values) are written by `tools/json_encode.py`; `JSONEncodeTests` and
+    `tools/json-encode/check` compare the encoder with `JSONSerialization` on them and on a seeded sweep. See
+    `docs/PORTABILITY-STEP2-ENCODE.md`.
 - Portability step 2 (JSON decode): every JSON `Data` entry point (scenes, patches, stream previews, lessons and their
   statements, explainers, explainer snapshots, Solid documents, patches and components) decodes with `MGJSONDecode`,
   written with the Swift standard library only, instead of `JSONSerialization` followed by `MGJSON(any:)`. The checks

@@ -27,14 +27,16 @@ to it in order.
 | `text/` | 78 + 61 | Portability step 2: text-class fixtures and scene fixtures for control and format characters, blank text, trimming, combining marks, non-BMP text, identifiers and placeholder names. Its own manifest (`cases.json`) and table snapshot; see [step 2](../../PORTABILITY-STEP2-TEXT.md) |
 | `number-format/` | 82 | Portability step 2 (numbers): doubles by bit pattern and the text of four printf conversions (`%f`, `%e`), two `en_US_POSIX` `%g` conversions, `MGPhysics.format` and the video tick. Its own manifest (`cases.json`); see [step 2 (numbers)](../../PORTABILITY-STEP2-NUMBERS.md) |
 | `json-decode/` | 273 + 8 | Portability step 2 (JSON decode): JSON inputs and the value tree (or refusal) that `JSONSerialization` plus `MGJSON(any:)` gives on macOS 27.2.1, and scenes where Swift and the Python checker differ. Its own manifest (`cases.json`); see [step 2 (JSON decode)](../../PORTABILITY-STEP2-JSON.md) |
+| `json-encode/` | 108 | Portability step 2 (canonical encode): `MGJSON` values and the canonical text that `JSONSerialization` writes for `canonicalData` on macOS 27.2.1, with the size, and Foundation's text where its key order differs. Its own manifest (`cases.json`); see [step 2 (canonical encode)](../../PORTABILITY-STEP2-ENCODE.md) |
 | `timeline/` | 3 | `move` easing and vector following, step visibility with cumulative edits, patch blending of angles and points, and the spring curve |
 
 The `text/` folder does not use the format below. It uses the manifest format of the
 [scene parse fixtures](../scene-parse-parity/expectations.json), checked by `tools/tests/test_text_classes.py` and the
 Swift `TextClassTests`, and the runner skips it. The `number-format/` folder has its own format too
 (`mg-number-format/1`), checked by `tools/tests/test_number_format.py` and the Swift `NumberFormatTests`; the runner
-skips it. So does `json-decode/` (`mg-json-decode/1`), checked by `tools/tests/test_json_decode.py` and the Swift
-`JSONDecodeTests`.
+skips it. So do `json-decode/` (`mg-json-decode/1`), checked by `tools/tests/test_json_decode.py` and the Swift
+`JSONDecodeTests`, and `json-encode/` (`mg-json-encode/1`), checked by `tools/tests/test_json_encode.py` and the
+Swift `JSONEncodeTests`.
 
 ## Expectation format
 

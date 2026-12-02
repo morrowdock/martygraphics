@@ -55,7 +55,15 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "84090941db76df4a5dde334df60e5138a68a98ea231b6239d7228de99f49424e"
+      "sha256": "1e38134b44176d8c363b4265c6442789bddfe94dfb043d4258d2976f7c07de88"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "1e38134b44176d8c363b4265c6442789bddfe94dfb043d4258d2976f7c07de88"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "1e38134b44176d8c363b4265c6442789bddfe94dfb043d4258d2976f7c07de88"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1046,6 +1054,10 @@
       "sha256": "73402b904152c5084b90abedf4160a268dc2bbeaab4cd68e1068c94bcfc1094e"
     },
     {
+      "path": "Sources/MartyGraphics/MGJSONEncode.swift",
+      "sha256": "aa16ea702f856b23adbe58464ad999e617ab4b9780a46323882f293622c5b995"
+    },
+    {
       "path": "Sources/MartyGraphics/MGLabelLayout.swift",
       "sha256": "612fe5a330f6b85f23a274c2d37b34617d7f42c9cd6d2b8fc011eb515cf8d460"
     },
@@ -1071,7 +1083,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGModel.swift",
-      "sha256": "6c183a9c9a04eb26de954b0a052b12d94b243479f4dd7df6a907a0f2b1170678"
+      "sha256": "ef2ce2cc56a874a02b96168eaac64c36818a26dedb444b8629f6296044ed924e"
     },
     {
       "path": "Sources/MartyGraphics/MGMovieWriter.swift",
@@ -1664,6 +1676,10 @@
     {
       "path": "Tests/MartyGraphicsTests/JSONDecodeTests.swift",
       "sha256": "c56c3f2a1ca3449f4cc7e288df8448220d0586029898952cdaef55eb44239a20"
+    },
+    {
+      "path": "Tests/MartyGraphicsTests/JSONEncodeTests.swift",
+      "sha256": "96ffb5b064ff9f385db3d0fde923988c657f7f5e2cdda58e4028b1af6c76bc6a"
     },
     {
       "path": "Tests/MartyGraphicsTests/KeyAndSeparatorConsistencyTests.swift",
@@ -2663,15 +2679,19 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "6f1c25e9a84b1ae6bc18c78b326519254caf9bf06edd1846bab216e8dcbdbe62"
+      "sha256": "e0ed723021ccbe9ab47fc1801cb0e2b2aa3fa1ec99d46ab3c1a05c73a8048ce4"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
       "sha256": "3a780ed7613afae785c483bf786d3022386e2939fc79b4f9185d995de92b9e85"
     },
     {
+      "path": "docs/PORTABILITY-STEP2-ENCODE.md",
+      "sha256": "d3b162b3a50ad58ead31fe4478fc3e7b51a8c5fa59d5dae510254faeaca5c880"
+    },
+    {
       "path": "docs/PORTABILITY-STEP2-JSON.md",
-      "sha256": "2274d0a02fc1a36a25124dda3e746611e15a0a6ed9252107e445b71619183210"
+      "sha256": "5f50fb443c1056d055119e621a852201cf9cc3fbd4f9b2f1b3d4ac91f364b4b4"
     },
     {
       "path": "docs/PORTABILITY-STEP2-NUMBERS.md",
@@ -3203,11 +3223,15 @@
     },
     {
       "path": "docs/fixtures/semantics/README.md",
-      "sha256": "c9e98965e18346cba1a6a0c943af8e51740c3816360dcc714251f91d6c7905f2"
+      "sha256": "a0d75def5c72abafdd11e40549ef843280f4d6aa244ae993dc4063fda343a8e7"
     },
     {
       "path": "docs/fixtures/semantics/json-decode/cases.json",
       "sha256": "0f9b03a320de7c7ad664f05a290e7401ecdf12da8789f7dd2e215eab2e90f472"
+    },
+    {
+      "path": "docs/fixtures/semantics/json-encode/cases.json",
+      "sha256": "d227bf10425ff5737301dbd647ba49a04442c4a03ed9c7d14047720e70215687"
     },
     {
       "path": "docs/fixtures/semantics/number-format/cases.json",
@@ -4110,8 +4134,16 @@
       "sha256": "fe85d76b70caa30399d80c61d4b83b25f38469e97a6438f825fb3ef7c1022403"
     },
     {
+      "path": "tools/json-encode/check/main.swift",
+      "sha256": "c262cdc3b77fe80424c6b24928cd3f4214faf37f54554d0e6f80ebccaa5bcd58"
+    },
+    {
       "path": "tools/json_decode.py",
       "sha256": "dbf0a191c84a8ffdab19342ebc9cc36454f1d4a2acdccd71c5a90b46869f25ca"
+    },
+    {
+      "path": "tools/json_encode.py",
+      "sha256": "820954034f848a54d955d5a4d8521d3a8f51fc6514d7bb35c1c9bf04c20472cc"
     },
     {
       "path": "tools/mg_expr.py",
@@ -4275,7 +4307,7 @@
     },
     {
       "path": "tools/semantic_fixtures.py",
-      "sha256": "92ea69cb91fc346cfe1196f4202bc027c416209389e333bf5d0ba03ffc041290"
+      "sha256": "43e3e3a1c508acf885e95312478c2e2ad1b24d6f133b59b3f76e340907a76087"
     },
     {
       "path": "tools/showcase.sh",
@@ -4312,6 +4344,10 @@
     {
       "path": "tools/tests/test_json_decode.py",
       "sha256": "736ef320c6e4c6b06727f2ba93700d7af4a999c830cb87e91df32ab822d92fb3"
+    },
+    {
+      "path": "tools/tests/test_json_encode.py",
+      "sha256": "6be5d050f992cd4bffaa86797d6bb9291df9d2f31ba21e4cdf7bccd80ff76808"
     },
     {
       "path": "tools/tests/test_mg_expr.py",

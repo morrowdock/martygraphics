@@ -460,13 +460,20 @@ public indirect enum MGJSON: Equatable, Hashable, Sendable {
     /// or nesting deeper than `MGLimits.depth`); use `canonicalByteCount` for limits, so such a value never counts as small.
     public var canonicalData: Data { encoded ?? Data() }
     /// Canonical size in bytes for limit checks. `Int.max` when the value is not encoded (a non-finite number, or
-    /// nesting deeper than `MGLimits.depth`), so a bound check refuses it as over the limit.
-    public var canonicalByteCount: Int { encoded?.count ?? Int.max }
+    /// nesting deeper than `MGLimits.depth`), so a bound check refuses it as over the limit. Member order does not change
+    /// the size, so it is counted without sorting the keys.
+    public var canonicalByteCount: Int {
+        let m = measure()
+        guard m.finite, m.depth <= MGLimits.depth else { return Int.max }
+        return MGJSONEncode.count(self) ?? Int.max
+    }
+    /// `MGJSONEncode` (docs/PORTABILITY-STEP2-ENCODE.md): the bytes `JSONSerialization` wrote before, with the same
+    /// size; member order differs only for keys outside `MGJSONKeyOrder.isExact`.
     private var encoded: Data? {
         // The encoder recurses once per level: check the nesting first, with a walk that does not recurse.
         let m = measure()
         guard m.finite, m.depth <= MGLimits.depth else { return nil }
-        return try? JSONSerialization.data(withJSONObject: any, options: [.sortedKeys, .withoutEscapingSlashes, .fragmentsAllowed])
+        return MGJSONEncode.bytes(self).map { Data($0) }
     }
 
     /// What one walk over a value found (`measure`).

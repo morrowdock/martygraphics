@@ -8,8 +8,8 @@ Status: **one seam, implemented and tested on macOS 27.2.1** (see [STATUS](#stat
 by `MGJSON(any:)`. It gives the same value tree, or the same refusal, for every input those entry points pass to a
 decoder, apart from one [recorded difference](#recorded-differences): on macOS 27.2.1 the 264 such fixtures and
 1,834,762 seeded decodes gave 0 differences from the old path ([Mac mini evidence](#mac-mini-evidence)). No file moved,
-no public API changed, and no reason code, limit or check order changed. Canonical encode (seam 2) still uses
-`JSONSerialization`. No Windows, Linux or browser support is claimed.
+no public API changed, and no reason code, limit or check order changed. Canonical encode (seam 2) is
+[step 2 (canonical encode)](PORTABILITY-STEP2-ENCODE.md). No Windows, Linux or browser support is claimed.
 
 ## What changes
 
@@ -135,7 +135,7 @@ the decoded `MGJSON` object. Both read the same key of the same tree.
 
 | Call site | Use | Why |
 | --- | --- | --- |
-| `MGModel.swift` `canonicalData`, `canonicalByteCount` | `JSONSerialization.data` (encode) | Seam 2. The scene, patch and snapshot byte limits are measured on this output. |
+| `MGModel.swift` `canonicalData`, `canonicalByteCount` | encode | Seam 2: now `MGJSONEncode` ([step 2 (canonical encode)](PORTABILITY-STEP2-ENCODE.md)). |
 | `Solid/MGSolidReport.swift:56` | `JSONSerialization.data` (encode, pretty) | Report text, not decode. |
 | `MartyGraphicsMLKit/MGMLKit.swift:155` | `JSONSerialization.jsonObject` | Another module; `MGJSONDecode` is internal. |
 | `MGJSON(any:)`, `MGParser.scene(object:)` and the other `object: Any` entry points | Foundation values from a host | Public API, unchanged. |
