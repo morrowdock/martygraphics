@@ -32,7 +32,8 @@ WIDTH = 116
 
 
 def parse(tokens):
-    """[(low, high), ...] from tokens such as "0000-001F"; raises ValueError unless sorted, disjoint, non-adjacent."""
+    """[(low, high), ...] from tokens such as "0000-001F"; raises ValueError unless sorted, disjoint, non-adjacent and
+    clear of the surrogates."""
     ranges = []
     for token in tokens:
         match = TOKEN.fullmatch(token)
@@ -42,6 +43,8 @@ def parse(tokens):
         high = int(match[2] or match[1], 16)
         if not low <= high <= 0x10FFFF or (ranges and low <= ranges[-1][1] + 1):
             raise ValueError(f"range {token!r} is out of order, overlapping, adjacent or out of bounds")
+        if low <= 0xDFFF and high >= 0xD800:
+            raise ValueError(f"range {token!r} touches the surrogates U+D800...U+DFFF, which are never scalars")
         ranges.append((low, high))
     if not ranges:
         raise ValueError("empty table")

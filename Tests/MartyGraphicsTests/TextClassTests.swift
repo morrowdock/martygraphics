@@ -112,7 +112,8 @@ final class TextClassTests: XCTestCase {
 
     func testMalformedTablesFailClosed() {
         let bad = ["", " \n", "0041-", "-0041", "0041-0030", "0041 0042", "0041-005A 0050", "41", "0041-110000",
-                   "+041", "0041,0042", "0041--005A", "00G1", "0041-005A-0060"]
+                   "+041", "0041,0042", "0041--005A", "00G1", "0041-005A-0060", "D800-DFFF", "D800", "DFFF",
+                   "D7FF-E000", "0041 DC00-E000"]
         for text in bad {
             let refusing = MGTextClass.Table(text, ifMalformed: true), allowing = MGTextClass.Table(text, ifMalformed: false)
             XCTAssertEqual(refusing.fallback, true, text)

@@ -117,7 +117,7 @@ These still use `CharacterSet` or `trimmingCharacters`. Each one is a later, sep
 - **Reasons and order.** Every switched check keeps its reason code and its place in the order of checks. The
   shared scene fixtures pin the reasons.
 - **Malformed table.** A table whose text does not parse (bad hex, a range out of order, overlapping or adjacent
-  ranges, a value past U+10FFFF, or no ranges) is never used as written. A refusal class holds every scalar:
+  ranges, a value past U+10FFFF, a range that touches the surrogates U+D800…U+DFFF, or no ranges) is never used as written. A refusal class holds every scalar:
   `control`, `whitespaceOrNewline` and `newline`. Then all plain text is refused, as control or as blank. An allow
   class holds no scalar: `letter` and `alphanumeric`. Then every identifier and placeholder name is refused. Nothing
   fails open. `TextClassTests.testMalformedTablesFailClosed` checks both directions.

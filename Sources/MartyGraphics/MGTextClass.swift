@@ -30,13 +30,14 @@ enum MGTextClass {
             self.fallback = lows.isEmpty ? fallback : nil
         }
 
-        /// `XXXX` or `XXXX-YYYY`: 4 to 6 hex digits each, low ≤ high ≤ U+10FFFF.
+        /// `XXXX` or `XXXX-YYYY`: 4 to 6 hex digits each, low ≤ high ≤ U+10FFFF, and no value in U+D800…U+DFFF. A
+        /// surrogate is never a scalar, so a range that touches them could leave a refusal table holding nothing.
         private static func range(_ token: Substring) -> (low: UInt32, high: UInt32)? {
             let parts = token.split(separator: "-", omittingEmptySubsequences: false)
             guard (1...2).contains(parts.count),
                   parts.allSatisfy({ (4...6).contains($0.count) && $0.allSatisfy(\.isHexDigit) }),
                   let a = UInt32(parts[0], radix: 16), let b = UInt32(parts[parts.count - 1], radix: 16),
-                  a <= b, b <= 0x10FFFF else { return nil }
+                  a <= b, b <= 0x10FFFF, b < 0xD800 || a > 0xDFFF else { return nil }
             return (a, b)
         }
 

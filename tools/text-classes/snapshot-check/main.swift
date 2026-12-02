@@ -46,7 +46,7 @@ for member in classes {
     for (set, table) in MGTextClass.all { check(table.contains(u) == held.contains(set), "\(name) in \(set)") }
 }
 
-for text in ["", "0041-", "0041 0042", "0041-110000", "+041"] {
+for text in ["", "0041-", "0041 0042", "0041-110000", "+041", "D800-DFFF", "D7FF-E000"] {
     check(MGTextClass.Table(text, ifMalformed: true).contains("A"), "malformed \(text.debugDescription) refuses")
     check(!MGTextClass.Table(text, ifMalformed: false).contains("A"), "malformed \(text.debugDescription) allows nothing")
 }

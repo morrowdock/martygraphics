@@ -1135,7 +1135,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGTextClass.swift",
-      "sha256": "f89637b35c2f1b69de9c45479e23899a16cfac95962a771a45734a5504c67e66"
+      "sha256": "6bf1f9335752ae8379dc60c1245770ef52b35003a33f36c658506064620dc1f1"
     },
     {
       "path": "Sources/MartyGraphics/MGTextClassTables.swift",
@@ -1915,7 +1915,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/TextClassTests.swift",
-      "sha256": "a965e19a751ee52caa267064915b158dc8ab2592b952caafb04e5e5ba4b1edcb"
+      "sha256": "e356f060d2144a3e34593e8408441b592a5d92fd88866fbdcf30e70d1baab244"
     },
     {
       "path": "Tests/MartyGraphicsTests/TimelineRegressionTests.swift",
@@ -2647,7 +2647,7 @@
     },
     {
       "path": "docs/PORTABILITY-STEP2-TEXT.md",
-      "sha256": "3b67914afa1e8d5b111ed2b41411bce7dfa681d441e300ba547d1755bc6c0c3e"
+      "sha256": "df59d2d313310e964513e89e17f653fd83569e8eb80a854079d04efb07fa0b0b"
     },
     {
       "path": "docs/PROTOCOL.md",
@@ -4207,7 +4207,7 @@
     },
     {
       "path": "tools/tests/test_text_classes.py",
-      "sha256": "585dc05f00f0973648cab4b99d55734fe8835a332dc92a426134c7f07a66e856"
+      "sha256": "a885d96948ef867630217698428f545a08ad5ddedf5970355277a62362fe3711"
     },
     {
       "path": "tools/tests/test_typecheck_guard.py",
@@ -4223,11 +4223,11 @@
     },
     {
       "path": "tools/text-classes/snapshot-check/main.swift",
-      "sha256": "d21b3d6a501bc307ff05faebfc16a2c52bd5eb9f67bbd591895b5b744f23b8ce"
+      "sha256": "9eda756eae33572363601fe335fd9fb2add04c630abbff372436b838c893f6c2"
     },
     {
       "path": "tools/text_classes.py",
-      "sha256": "56c88dc21cccd3286ff82ff8f26fe798b4ff211bb5bca3b59ca996f5e042ab13"
+      "sha256": "178e16e82d019e14a56fd9930c884e463f3596f9eacd2910578ce8db9f88a12c"
     },
     {
       "path": "tools/validate_local.py",

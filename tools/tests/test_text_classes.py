@@ -46,10 +46,10 @@ class TextClassTests(unittest.TestCase):
 
     def test_malformed_tables_are_refused(self):
         for tokens in ([], ["0041-"], ["0041-0030"], ["0041", "0042"], ["0041-005A", "0050"], ["41"], ["110000"],
-                       ["+041"], ["0041-005A-0060"]):
+                       ["+041"], ["0041-005A-0060"], ["D800-DFFF"], ["D800"], ["DFFF"], ["D7FF-E000"], ["0041", "DC00-E000"]):
             with self.subTest(tokens=tokens), self.assertRaises(ValueError):
                 tc.parse(tokens)
-        self.assertEqual(tc.count(tc.parse(["D7FF-E000"])), 2)
+        self.assertEqual(tc.count(tc.parse(["D7FF", "E000"])), 2)
 
     def test_class_fixtures_match_the_snapshot(self):
         self.assertEqual(self.cases["format"], "mg-text-cases/1")
