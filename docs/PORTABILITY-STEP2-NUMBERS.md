@@ -17,13 +17,13 @@ it as `other`, a stricter group than Foundation-only.
 | --- | --- |
 | `MGNumberFormat.fixed(_:decimals:)` | `String(format: "%.<d>f", v)` |
 | `MGNumberFormat.scientific(_:decimals:)` | `String(format: "%.<d>e", v)` |
-| `MGNumberFormat.general(_:significant:)` | `String(format: "%.<p>g", v)` |
 | `MGNumberFormat.posixGeneral(_:significant:)` | `String(format: "%.<p>g", locale: Locale(identifier: "en_US_POSIX"), v)` |
 | `MGNumberFormat.label(_:)` | the number text of `MGPhysics.format(_:unit:)` |
 | `MGNumberFormat.tick(_:)` | `MGVideoDrawing.tick(_:)` |
 
 `MGPhysics.format` keeps its `isFinite` guard and its unit rule, and takes the number text from `label`.
-`MGVideoDrawing.tick` returns `MGNumberFormat.tick(value)`.
+`MGVideoDrawing.tick` returns `MGNumberFormat.tick(value)`. There is no printf `%g` (see
+[Apple printf `%g` is not C `%g`](#apple-printf-g-is-not-c-g)).
 
 ### Apple `String(format:)` has two number paths
 
@@ -31,11 +31,12 @@ The map named "`%.4g` with `en_US_POSIX`" as one formatter case. A probe on the 
 argument selects a different algorithm:
 
 - **No locale** (`MGPhysics.format`): C `printf`. Foundation gave the same bytes as the host `vsnprintf` for all 750
-  probes (75 doubles × 10 conversions).
+  probes (75 doubles × 10 conversions: `%.0f`, `%.1f`, `%.2f`, `%.10f`, `%.3e`, `%.0e`, `%.1g`, `%.4g`, `%.6g`,
+  `%.17g`).
 - **With a locale** (`MGVideoDrawing.tick`): CoreFoundation formats the number with ICU. 333 of the same 750
   probes gave other text.
 
-The two paths differ in the digits, the switch to exponent form, and the spelling:
+The two paths differ in the digits, the switch to exponent form, and the spelling (mini probe, macOS 27.2.1):
 
 | Value | `%.4g`, no locale | `%.4g`, `en_US_POSIX` | Why |
 | --- | --- | --- | --- |
@@ -52,9 +53,33 @@ The existing test `ProgrammaticVideoTests.testTickFormattingUsesDoubleAndNormali
 `tick(12345) == "1.234E+04"`. A printf-only formatter would have broken it, and it would also have changed the tick
 glyph count that programmatic video validation adds up.
 
+### Apple printf `%g` is not C `%g`
+
+The first version of this change also had a printf `%g` (`general`), written to the C rule: in exponent form, trailing
+fraction zeros are removed. Python and glibc follow that rule; the Linux check found 0 differences in 1,000,000 doubles.
+The first gated mini run of the same check (commit `a42f10f`, 1,000,000 doubles) found 295 differences:
+
+| Value | Conversion | Apple `vsnprintf` and `String(format:)` | C rule (glibc, Python) |
+| --- | --- | --- | --- |
+| 1589505 | `%.6g` | `1.58950e+06` | `1.5895e+06` |
+| −345050 | `%.4g` | `-3.450e+05` | `-3.45e+05` |
+| 789605 | `%.5g` | `7.8960e+05` | `7.896e+05` |
+
+The check prints the first 50 differences. All 50 are printf `%g` of an integer below 10^15 whose rounding to the
+precision is an exact tie that goes down to a digit 0. The rerun without printf `%g` (same seed, so the same doubles
+and the same `%f` and `%e` conversions) had 0 differences, so all 295 were printf `%g`. A probe of 455 other values ×
+9 precisions (integers, half-integers and small values, none of them a tie that goes down to a 0) gave 0 differences.
+
+The pattern matches David Gay's `dtoa` in mode 2: its fast path strips trailing zeros, but an exact tie falls back to
+its small-integer path, which keeps them. (This is inferred from the public `dtoa` source, not from Apple's.) Near-ties
+at large exponents can take the same fallback, so a copy of this behaviour could not be proven complete from a sample.
+
+No switched caller uses printf `%g`, so `general` was removed. The call site that still uses printf `%g`
+(`Solid/MGSolidAnnotationMotion.swift:554`, `%.6g`) must handle this case in its own seam.
+
 ## Behaviour contract
 
-### printf path: `fixed`, `scientific`, `general`, `label`
+### printf path: `fixed`, `scientific`, `label`
 
 1. The digits come from the **exact** binary value: `m · 2^e` is expanded into decimal with integer arithmetic. There is
    no floating-point step, no libm, no locale and no global state.
@@ -65,8 +90,8 @@ glyph count that programmatic video validation adds up.
    (`label` then shows `0`, as before.)
 4. `%f` never switches to exponent form: 1e21 is `1000000000000000000000`, 1e23 is `99999999999999991611392`, and the
    largest double prints all 309 digits.
-5. `%e` has at least two exponent digits (`1.000e-05`, `4.941e-324`). `%g` uses the C rule: exponent form when the
-   exponent after rounding is below −4 or at least the precision; trailing fraction zeros and a bare point are removed.
+5. `%e` has exactly the requested fraction digits and at least two exponent digits (`1.000e-05`, `4.941e-324`). A
+   rounding carry moves the exponent (`%.3e` of 9999.5 is `1.000e+04`).
 6. NaN is `nan` (also with the sign bit set); infinity is `inf` or `-inf`.
 
 ### `en_US_POSIX` path: `posixGeneral`, `tick`
@@ -136,7 +161,7 @@ These still use `String(format:)`. Each is a later, separate change.
 | `MGSliders.swift:47`, `:75`, `:114` and `:118` | `%.Nf`, `%.Ne` | Slider snapping and compact text; `tools/mg_expr.py` has its own mirror. `fixed` and `scientific` cover them. |
 | `Solid/MGSolidFacts.swift:141` and `:145` | `%.Nf`, `%.2e` | Solid fact text, a different rule from `label`. |
 | `Solid/MGSolidAnchorCheck.swift:120`, `:181` and `:239` | `%.1f`, `%.3f` | Solid anchor-check reasons. |
-| `Solid/MGSolidAnnotationMotion.swift:554` | `%.6g` | Solid motion reasons. |
+| `Solid/MGSolidAnnotationMotion.swift:554` | `%.6g` | Solid motion reasons. Printf `%g` needs the Apple tie rule above. |
 | `Solid/MGSolidStillChecks.swift:227` | `%.2f` and a regular expression | Still-check reasons. |
 | `MartyGraphicsMLKit/MGMLRendering.swift:650` | `%.4g` (any precision) with `en_US_POSIX` | The same locale path as `tick`, but in another module; `MGNumberFormat` is internal. |
 | `MGEngine.swift:72`, `MGVideoExport.swift:39`, `Solid/MGSolidStillChecks.swift:50`, `MartyGraphicsMLKit/MGMLExport.swift:71` | `%02x`, `%02d`, `\u%04x`, `%05d` | Integers, not doubles. |
@@ -165,7 +190,7 @@ or if `MGNumberFormat.swift` gets an `import`.
 | Test | Runs where | Checks |
 | --- | --- | --- |
 | `NumberFormatTests.testFixturesMatchFoundation` | Apple only | Every fixture: each printf spec = `String(format:)`, each POSIX spec = `String(format:locale:)`, `label` and `tick` = the code before this change. |
-| `NumberFormatTests.testSeededSweepMatchesFoundation` | Apple only | `MG_NUMBER_SWEEP` seeded doubles (default 20,000): per double, the old and new `MGPhysics.format` and `tick`, six printf conversions plus a random `%f`, `%e` and `%g` precision (0…17), and the POSIX `%.4g`, `%.6g` and a random precision. Any difference fails. |
+| `NumberFormatTests.testSeededSweepMatchesFoundation` | Apple only | `MG_NUMBER_SWEEP` seeded doubles (default 20,000): per double, the old and new `MGPhysics.format` and `tick`, four printf conversions plus a random `%f` and `%e` precision (0…17), and the POSIX `%.4g`, `%.6g` and a random precision (0…17). Any difference fails. |
 | `NumberFormatTests.testSharedFixtures`, `testStepOneFormatFixture`, `testPrecisionBoundsAndNonFinite` | any Swift host | The fixtures through `MGNumberFormat`, `MGPhysics.format` and `MGVideoDrawing.tick`; the step-1 corpus case `numeric/format`; clamping and non-finite text. |
 | `tools/number-format/check/main.swift` | any Swift host, **ran on Linux and macOS** | Compiles only `MGNumberFormat.swift`: the fixtures, then a seeded sweep (default 1,000,000) against the host `vsnprintf`, `String(format:)` and `String(format:locale:)`. |
 | `tools/tests/test_number_format.py` | Python | Fixtures current and well formed; coverage of the contract; the two paths differ where the table says; `mg_expr.format_number`, `model_format` and the generator models agree with every fixture; no `String(format:)` in the switched files. |
@@ -178,11 +203,12 @@ exponent in −80…80 (label and tick sizes). The signs are random.
 The fixtures are in [`fixtures/semantics/number-format/cases.json`](fixtures/semantics/number-format/cases.json),
 written by `python3 tools/number_format.py --write`. Each case gives the double as its IEEE 754 bit pattern (so −0.0
 and NaN with the sign bit are exact), a readable `value`, the reason it is there, and the expected text of
-`%.0f`, `%.1f`, `%.2f`, `%.3e`, `%.4g`, `%.6g`, `POSIX %.4g`, `POSIX %.6g`, `label` and `tick`. The 80 cases cover:
+`%.0f`, `%.1f`, `%.2f`, `%.3e`, `POSIX %.4g`, `POSIX %.6g`, `label` and `tick`. The 82 cases cover:
 
 - zero and negative zero; integers (1, 42, 100, 1920, 9999, ±10000);
 - exact ties at each precision (0.5, 1.5, 2.5, −2.5, 3.5, 0.125, 0.375, 0.25, 12.25, 12.75, 999.5, 1234.5, 1235.5,
-  1.0625, 1.1875, 12345, 12355, 9999.5, 99995) and decimal near-ties (0.005, 0.015, 0.025, 0.045, 1.005, 2.675, 9.995,
+  1.0625, 1.1875, 12345, 12355, 9999.5, 99995, and the integer ties 1589505 and 345050 of the Apple printf `%g`
+  finding) and decimal near-ties (0.005, 0.015, 0.025, 0.045, 1.005, 2.675, 9.995,
   12.35, 1.0635, 1.0645, 9.9995e-05);
 - carries (9.999, 99.95, 99.995, 999.5, 9999.5, 99995);
 - the `%g` and locale boundaries (0.0001 and the double below it, 10000 and the double above it, 10000.4);
@@ -203,9 +229,8 @@ swiftc -O Sources/MartyGraphics/MGNumberFormat.swift tools/number-format/check/m
 ```
 
 On Linux it compares with glibc `vsnprintf` and swift-corelibs-foundation. Corelibs builds `String(format:locale:)`
-from the same CoreFoundation and ICU code as Apple, so it is a second, independent host for the locale path. One known
-difference is not in the sweep: glibc prints NaN with the sign bit as `-nan`, Apple as `nan`. The fixtures follow
-Apple.
+from the same CoreFoundation and ICU code as Apple, so it is a second host for the locale path. One known difference
+is not in the sweep: glibc prints NaN with the sign bit as `-nan`, Apple as `nan`. The fixtures follow Apple.
 
 ## Rollback
 

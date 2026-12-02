@@ -4,8 +4,9 @@
 `docs/fixtures/semantics/number-format/cases.json` lists doubles by bit pattern and the text that Apple
 `String(format:)` and each MartyGraphics wrapper gives for them. Two paths:
 
-- `SPECS` (no locale): C printf. Python's `%` operator writes the expected text; it rounds the exact binary value
-  once, half to even, as printf does.
+- `SPECS` (no locale): C printf `%f` and `%e`. Python's `%` operator writes the expected text; it rounds the exact
+  binary value once, half to even, as printf does. Printf `%g` is left out: Apple's keeps trailing zeros after some
+  exact ties (`%.6g` of 1589505 is `1.58950e+06`), Python's and glibc's do not.
 - `POSIX_SPECS` (`locale: Locale(identifier: "en_US_POSIX")`): CoreFoundation formats through ICU. `posix_general`
   is a model of that path, observed on macOS 27.2.1: the shortest round-trip decimal (`repr`) rounded half to even,
   the `E±XX` form when the magnitude is below 1e-4 or above 10^precision, and `NaN`/`INF`.
@@ -28,9 +29,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "docs" / "fixtures" / "semantics" / "number-format" / "cases.json"
 FORMAT = "mg-number-format/1"
-# printf conversions the fixtures pin: the three `MGPhysics.format` precisions, `%.4g` for video ticks, `%.3e` for
-# the exponent form that `%.4g` uses, and `%.6g` for a second general precision.
-SPECS = ("%.0f", "%.1f", "%.2f", "%.3e", "%.4g", "%.6g")
+# printf conversions the fixtures pin: the three `MGPhysics.format` precisions and `%.3e`.
+SPECS = ("%.0f", "%.1f", "%.2f", "%.3e")
 # The same conversions with the `en_US_POSIX` locale: `%.4g` is the video tick; `%.6g` is a second precision.
 POSIX_SPECS = ("%.4g", "%.6g")
 NAN = struct.unpack(">d", bytes.fromhex("7ff8000000000000"))[0]
@@ -47,6 +47,8 @@ VALUES = (
     (10000.0, "%.4g switches to the exponent form at 10^4"),
     (-10000.0, "the smallest video axis range value"),
     (9999.0, "largest integer that %.4g prints in full"),
+    (1589505.0, "an integer tie at %.6g: rounds down to 1.5895E+06; Apple printf %.6g prints 1.58950e+06"),
+    (345050.0, "an integer tie at %.4g: 3.45E+05; Apple printf %.4g prints 3.450e+05"),
     (0.5, "exact tie: %.0f rounds to even 0"),
     (1.5, "exact tie: %.0f rounds to even 2"),
     (2.5, "exact tie: %.0f rounds to even 2"),
@@ -67,7 +69,7 @@ VALUES = (
     (1.1875, "exact tie at %.4g: odd, rounds up to 1.188"),
     (12345.0, "exact tie at %.4g in the exponent form: 1.234e+04"),
     (12355.0, "exact tie at %.4g in the exponent form: 1.236e+04"),
-    (9999.5, "exact tie at %.4g: carries to 1e+04; the locale path keeps the fixed form, 10000"),
+    (9999.5, "exact tie at %.4g: the locale path keeps the fixed form, 10000"),
     (10000.000000000002, "the next double above 10^4: the locale path switches to E+04"),
     (10000.4, "above 10^4: the locale path uses 1E+04"),
     (99995.0, "exact tie at %.4g: carries to 1e+05"),

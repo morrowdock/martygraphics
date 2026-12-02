@@ -35,15 +35,11 @@ func printf(_ spec: String, _ value: Double) -> String {
     return String(cString: buffer)
 }
 
-/// The formatter's text for `%.<p>f`, `%.<p>e` or `%.<p>g`; with `locale`, the `en_US_POSIX` path (`%g` only).
+/// The formatter's text for `%.<p>f` or `%.<p>e`; with `locale`, `%.<p>g` through the `en_US_POSIX` path.
 func ours(_ spec: String, _ value: Double, locale: Bool = false) -> String {
     let p: Int = Int(spec.dropFirst(2).dropLast())!
     if locale { return MGNumberFormat.posixGeneral(value, significant: p) }
-    switch spec.last! {
-    case "f": return MGNumberFormat.fixed(value, decimals: p)
-    case "e": return MGNumberFormat.scientific(value, decimals: p)
-    default: return MGNumberFormat.general(value, significant: p)
-    }
+    return spec.last == "e" ? MGNumberFormat.scientific(value, decimals: p) : MGNumberFormat.fixed(value, decimals: p)
 }
 
 let root = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ".")
@@ -54,7 +50,7 @@ let specs = doc["specs"] as? [String] ?? []
 let posixSpecs = doc["posixSpecs"] as? [String] ?? []
 let cases = doc["cases"] as? [[String: Any]] ?? []
 check(doc["format"] as? String == "mg-number-format/1", "fixture format")
-check(specs == ["%.0f", "%.1f", "%.2f", "%.3e", "%.4g", "%.6g"] && posixSpecs == ["%.4g", "%.6g"], "fixture specs")
+check(specs == ["%.0f", "%.1f", "%.2f", "%.3e"] && posixSpecs == ["%.4g", "%.6g"], "fixture specs")
 check(cases.count >= 75, "fixture count")
 var fixtureChecks = 0
 for item in cases {
@@ -114,7 +110,7 @@ var sweepChecks = 0
 for i in 0..<count {
     let v: Double = sweepValue(i, &rng)
     let p: UInt64 = rng.next()
-    for spec in specs + ["%.\(p % 18)f", "%.\((p >> 8) % 18)e", "%.\((p >> 16) % 18)g"] {
+    for spec in specs + ["%.\(p % 18)f", "%.\((p >> 8) % 18)e"] {
         sweepChecks += 1
         let a: String = ours(spec, v), b: String = printf(spec, v), c: String = String(format: spec, v)
         check(a == b && a == c, "sweep \(i) \(String(v.bitPattern, radix: 16)) \(spec): \(a) | printf \(b) | Foundation \(c)")

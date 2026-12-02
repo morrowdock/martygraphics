@@ -25,7 +25,7 @@ to it in order.
 | `patches/` | 1 | A 13-patch transaction sequence: accepted patches, a failed update that rolls back a valid first op, a stale revision, references, closed envelopes, unknown ops, immutable keys, step range, op count and bad JSON |
 | `streams/` | 6 | Preview growth and strict `finish()`, including streams that previewed and then failed (one on a repeated key) |
 | `text/` | 78 + 61 | Portability step 2: text-class fixtures and scene fixtures for control and format characters, blank text, trimming, combining marks, non-BMP text, identifiers and placeholder names. Its own manifest (`cases.json`) and table snapshot; see [step 2](../../PORTABILITY-STEP2-TEXT.md) |
-| `number-format/` | 80 | Portability step 2 (numbers): doubles by bit pattern and the text of six printf conversions, two `en_US_POSIX` `%g` conversions, `MGPhysics.format` and the video tick. Its own manifest (`cases.json`); see [step 2 (numbers)](../../PORTABILITY-STEP2-NUMBERS.md) |
+| `number-format/` | 82 | Portability step 2 (numbers): doubles by bit pattern and the text of four printf conversions (`%f`, `%e`), two `en_US_POSIX` `%g` conversions, `MGPhysics.format` and the video tick. Its own manifest (`cases.json`); see [step 2 (numbers)](../../PORTABILITY-STEP2-NUMBERS.md) |
 | `timeline/` | 3 | `move` easing and vector following, step visibility with cumulative edits, patch blending of angles and points, and the spring curve |
 
 The `text/` folder does not use the format below. It uses the manifest format of the

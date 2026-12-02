@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "32446c7c0444ecb7dd78e7a23deaf0b31c51a1678514981a073fc612c8e66aa6"
+      "sha256": "c529eb196860fd18bde7ac16050d26c6cf84fb14e80b285f8c253232b028f6fe"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1071,7 +1071,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGNumberFormat.swift",
-      "sha256": "5cfd6f2cd9c963b853ca2f331117f5428b52ac596bdb2e070a2f120da8c950ea"
+      "sha256": "f23527f31b28a760a737a801b67447891a64f8582b70c13569c6889a95fea29e"
     },
     {
       "path": "Sources/MartyGraphics/MGPack.swift",
@@ -1719,7 +1719,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/NumberFormatTests.swift",
-      "sha256": "e20d931318196344664bb898ac510928c5f001e3dce27f8849bd5df074c091b9"
+      "sha256": "acf8192d01794c97ef790c5ad23b5df8c8ce3b6f2062111adc30bdf5dcc279d1"
     },
     {
       "path": "Tests/MartyGraphicsTests/ParserRegressionTests.swift",
@@ -2659,7 +2659,7 @@
     },
     {
       "path": "docs/PORTABILITY-STEP2-NUMBERS.md",
-      "sha256": "42f9e152b4524cb5261a16209ccbdcfb9bf6f89c11856738028180f0a8d3aa44"
+      "sha256": "25d17001f142c7058eb186dfcc6216b57bb61fd67bb25179f8355b0ad9e50f03"
     },
     {
       "path": "docs/PORTABILITY-STEP2-TEXT.md",
@@ -3131,11 +3131,11 @@
     },
     {
       "path": "docs/fixtures/semantics/README.md",
-      "sha256": "c87bf66228c493eaa3049cbd35805d02a9cb41bc78464db6ea4f83dc351bed5a"
+      "sha256": "2e439fe8591030dc048d0e8b99caccbda184b316dc03534efac94ed998ac26de"
     },
     {
       "path": "docs/fixtures/semantics/number-format/cases.json",
-      "sha256": "f13d1de1065809c9cc767c178f684d711bc5616bf8e7b2601738a14b6c2d7a17"
+      "sha256": "18405fdf8a5f4eb2e3d8574bed77678cbbdd5d94c087d3142a3b2fb7dde448fa"
     },
     {
       "path": "docs/fixtures/semantics/numeric/array-cells.expected.json",
@@ -4039,11 +4039,11 @@
     },
     {
       "path": "tools/number-format/check/main.swift",
-      "sha256": "5ea97c1c3d428007613cc517b2c0a053fa8a8aa92bd6597c91581f4d233edcaf"
+      "sha256": "fa7181246fe59092824945156579af72aab6ae0f9a0a1662c344551d8d6bdf4d"
     },
     {
       "path": "tools/number_format.py",
-      "sha256": "0b8f460f48257ab32fe0930147cd8b11a46c59701c9f85d9ed6a89b093b0b36d"
+      "sha256": "ca4dab086aabfb347dacc18a5b030d9a12fcc3e8990740d977e92c5e94998bc7"
     },
     {
       "path": "tools/parity/.gitignore",
@@ -4235,7 +4235,7 @@
     },
     {
       "path": "tools/tests/test_number_format.py",
-      "sha256": "85925007d81d2379b637ab4720ab2c13dbaa1be78d668e59939053da82a173f9"
+      "sha256": "4ac1f4a9361cff9d1fd71b99b7995ed13463154fa72de87fd9bddc26ee1fab4b"
     },
     {
       "path": "tools/tests/test_portability_tools.py",

@@ -8,9 +8,10 @@
   only, instead of Foundation `String(format:)`. The text does not change. Apple `String(format:)` has two number
   paths and the formatter copies both: without a locale it is printf (the exact binary value, rounded half to even);
   with `en_US_POSIX`, as the ticks use, CoreFoundation formats with ICU (the shortest decimal rounded half to even, the
-  exponent form only below 1e-4 or above 10^precision, a capital `E`, `NaN` and `INF`). New shared fixtures in
-  `docs/fixtures/semantics/number-format/` (80 doubles; ties, negative zero, ≥ 1e21, subnormals, NaN and infinity)
-  are written by `tools/number_format.py`. `NumberFormatTests` compares the formatter with Foundation on them and on a
+  exponent form only below 1e-4 or above 10^precision, a capital `E`, `NaN` and `INF`). Apple printf `%g` keeps
+  trailing zeros after an exact integer tie (`%.6g` of 1589505 is `1.58950e+06`), unlike C and glibc, so the formatter
+  has no printf `%g`; no switched caller uses it. New shared fixtures in `docs/fixtures/semantics/number-format/` (82
+  doubles; ties, negative zero, ≥ 1e21, subnormals, NaN and infinity) are written by `tools/number_format.py`. `NumberFormatTests` compares the formatter with Foundation on them and on a
   seeded sweep, and `tools/number-format/check` does the same with only the formatter compiled, also on Linux. See
   `docs/PORTABILITY-STEP2-NUMBERS.md`.
 - Portability step 2 (text classification): the scene parser and the Solid text rule classify Unicode scalars with

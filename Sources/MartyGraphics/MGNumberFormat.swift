@@ -4,8 +4,10 @@
 ///
 /// Apple `String(format:)` has two number paths, and this file copies both:
 ///
-/// - **No locale** (`fixed`, `scientific`, `general`): C `printf`. The exact binary value is rounded once, half to
+/// - **No locale** (`fixed`, `scientific`): C `printf` `%f` and `%e`. The exact binary value is rounded once, half to
 ///   even. A negative value keeps its sign even when it rounds to zero (`-0.00`). NaN is `nan`; infinity is `inf`.
+///   There is no printf `%g`: Apple's keeps trailing zeros after some exact ties (`%.6g` of 1589505 is `1.58950e+06`),
+///   which C and glibc do not, and no switched caller needs it.
 /// - **With a locale** (`posixGeneral`, for `en_US_POSIX`): CoreFoundation formats through ICU. It rounds the shortest
 ///   round-trip decimal of the value, not the binary value, half to even; `%g` switches to `E±XX` on the unrounded
 ///   magnitude; NaN is `NaN` and infinity is `INF`.
@@ -31,17 +33,6 @@ enum MGNumberFormat {
         let d: Int = clamp(decimals)
         let r: Digits = exact(value.magnitude).rounded(keeping: d + 1)
         return sign(value) + r.scientificText(decimals: d, marker: 101)
-    }
-
-    /// `String(format: "%.<significant>g", value)`: `%e` style when the rounded exponent is below -4 or at least the
-    /// precision, else `%f` style; then trailing fraction zeros and a bare decimal point are removed.
-    static func general(_ value: Double, significant: Int) -> String {
-        guard value.isFinite else { return nonFinite(value) }
-        let p: Int = max(1, clamp(significant))
-        let r: Digits = exact(value.magnitude).rounded(keeping: p)
-        let x: Int = r.isZero ? 0 : r.point - 1
-        let text: String = (-4..<p).contains(x) ? r.fixedText(decimals: p - 1 - x) : r.scientificText(decimals: p - 1, marker: 101)
-        return sign(value) + trimmedFraction(text)
     }
 
     /// The number text of `MGPhysics.format(_:unit:)`: `%.0f` from 100, `%.1f` from 10, else `%.2f`; trailing fraction

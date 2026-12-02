@@ -33,21 +33,17 @@ final class NumberFormatTests: XCTestCase {
         return Double(bitPattern: pattern)
     }
 
-    /// `%.<p>f`, `%.<p>e` or `%.<p>g` through the formatter; `locale` selects the `en_US_POSIX` path (`%g` only).
+    /// `%.<p>f` or `%.<p>e` through the formatter; with `locale`, `%.<p>g` through the `en_US_POSIX` path.
     private static func ours(_ spec: String, _ value: Double, locale: Bool = false) -> String {
         let p: Int = Int(spec.dropFirst(2).dropLast()) ?? -1
         if locale { return MGNumberFormat.posixGeneral(value, significant: p) }
-        switch spec.last {
-        case "f": return MGNumberFormat.fixed(value, decimals: p)
-        case "e": return MGNumberFormat.scientific(value, decimals: p)
-        default: return MGNumberFormat.general(value, significant: p)
-        }
+        return spec.last == "e" ? MGNumberFormat.scientific(value, decimals: p) : MGNumberFormat.fixed(value, decimals: p)
     }
 
     func testSharedFixtures() throws {
         let doc: Cases = try cases()
         XCTAssertEqual(doc.format, "mg-number-format/1")
-        XCTAssertEqual(doc.specs, ["%.0f", "%.1f", "%.2f", "%.3e", "%.4g", "%.6g"])
+        XCTAssertEqual(doc.specs, ["%.0f", "%.1f", "%.2f", "%.3e"])
         XCTAssertEqual(doc.posixSpecs, ["%.4g", "%.6g"])
         XCTAssertGreaterThanOrEqual(doc.cases.count, 75)
         for c in doc.cases {
@@ -75,9 +71,9 @@ final class NumberFormatTests: XCTestCase {
     func testPrecisionBoundsAndNonFinite() {
         XCTAssertEqual(MGNumberFormat.fixed(2.5, decimals: -3), "2")
         XCTAssertEqual(MGNumberFormat.fixed(1, decimals: 1_000).utf8.count, 2 + MGNumberFormat.maxPrecision)
-        XCTAssertEqual(MGNumberFormat.general(0.25, significant: 0), MGNumberFormat.general(0.25, significant: 1))
+        XCTAssertEqual(MGNumberFormat.posixGeneral(0.25, significant: 0), MGNumberFormat.posixGeneral(0.25, significant: 1))
         XCTAssertEqual(MGNumberFormat.fixed(-.infinity, decimals: 2), "-inf")
-        XCTAssertEqual(MGNumberFormat.general(-.nan, significant: 4), "nan")
+        XCTAssertEqual(MGNumberFormat.scientific(-.nan, decimals: 3), "nan")
         XCTAssertEqual(MGNumberFormat.posixGeneral(-.nan, significant: 4), "-NaN")
         XCTAssertEqual(MGNumberFormat.posixGeneral(.infinity, significant: 4), "INF")
         XCTAssertEqual(MGPhysics.format(.nan, unit: "N"), "—")
@@ -150,11 +146,11 @@ final class NumberFormatTests: XCTestCase {
     }
 
     /// The old Foundation path against the formatter on `MG_NUMBER_SWEEP` seeded doubles (default 20,000; the mini run
-    /// uses 1,000,000). Per double: both wrappers, six printf conversions plus a random `%f`, `%e` and `%g` precision,
-    /// and two `en_US_POSIX` `%g` precisions plus a random one.
+    /// uses 1,000,000). Per double: both wrappers, four printf conversions plus a random `%f` and `%e` precision, and
+    /// two `en_US_POSIX` `%g` precisions plus a random one.
     func testSeededSweepMatchesFoundation() {
         let count: Int = ProcessInfo.processInfo.environment["MG_NUMBER_SWEEP"].flatMap { Int($0) } ?? 20_000
-        let specs: [String] = ["%.0f", "%.1f", "%.2f", "%.3e", "%.4g", "%.6g"]
+        let specs: [String] = ["%.0f", "%.1f", "%.2f", "%.3e"]
         var rng = SplitMix64(state: 0x4D47_4E55_4D46_4D54)
         var texts: Int = 0, mismatches: Int = 0
         func compare(_ a: String, _ b: String, _ what: @autoclosure () -> String) {
@@ -169,7 +165,7 @@ final class NumberFormatTests: XCTestCase {
             let hex: String = String(v.bitPattern, radix: 16)
             compare(MGPhysics.format(v, unit: ""), Self.legacyFormat(v, unit: ""), "\(hex) label")
             compare(MGVideoDrawing.tick(v), Self.legacyTick(v), "\(hex) tick")
-            for spec in specs + ["%.\(p % 18)f", "%.\((p >> 8) % 18)e", "%.\((p >> 16) % 18)g"] {
+            for spec in specs + ["%.\(p % 18)f", "%.\((p >> 8) % 18)e"] {
                 compare(Self.ours(spec, v), String(format: spec, v), "\(hex) \(spec)")
             }
             for spec in ["%.4g", "%.6g", "%.\((p >> 24) % 18)g"] {

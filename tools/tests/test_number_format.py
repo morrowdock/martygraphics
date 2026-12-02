@@ -55,10 +55,11 @@ class NumberFormatTests(unittest.TestCase):
         self.assertTrue(any(0 < abs(v) < 2.3e-308 for v in values), "subnormal")
         exact_ties = [v for v in values if abs(v) < 2 ** 52 and (v * 2).is_integer() and not v.is_integer()]
         self.assertGreaterEqual(len(exact_ties), 5, "exact halves")
-        texts = [case["text"]["%.4g"] for case in self.doc["cases"]]
-        self.assertTrue(any("e+" in t for t in texts) and any("e-" in t for t in texts), "%.4g exponent form")
-        # The two Foundation paths differ on these; the fixtures must keep showing it.
-        differ = {case["value"] for case in self.doc["cases"] if case["text"]["%.4g"] != case["text"]["POSIX %.4g"]}
+        texts = [case["text"]["POSIX %.4g"] for case in self.doc["cases"]]
+        self.assertTrue(any("E+" in t for t in texts) and any("E-" in t for t in texts), "%.4g exponent form")
+        # The locale path is not printf %g; these cases show where they differ.
+        differ = {case["value"] for case in self.doc["cases"]
+                  if case["text"]["POSIX %.4g"] != "%.4g" % double(case["bits"])}
         for value in ("10000.0", "9999.5", "1.0635", "1.0645", "9.9995e-05", "12345.0", "nan", "inf"):
             self.assertIn(value, differ)
 
