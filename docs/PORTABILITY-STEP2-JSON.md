@@ -156,14 +156,14 @@ the decoded `MGJSON` object. Both read the same key of the same tree.
 
    **Scenes no longer reach it.** The repeated-key scan compares the keys after their escapes are decoded, as Swift
    strings, so `"é"` and `"e\u0301"` in one scene object are refused as `scene.key.duplicate.…` before any decoder
-   runs. Until 2026-12-03 the scan kept a leading U+FEFF that the decoder drops (`MGJSONReader.string()`), so
+   runs. Until 2026-12-02 the scan kept a leading U+FEFF that the decoder drops (`MGJSONReader.string()`), so
    `{"\uFEFFé":1,"e\u0301":2}` passed the scan and the two keys became one only after decoding. The scan now drops
    that U+FEFF too ([repeated keys](#repeated-keys-swift-and-the-python-checker)):
 
    | Input | Old path (macOS 27.2.1) | Decoder |
    | --- | --- | --- |
    | value fixture `equivalent-keys-after-feff`: `{"\uFEFFé":1,"e\u0301":2}` | one key, `e` U+0301, value 2 | one key, U+00E9, value 1 |
-   | scene fixture `equivalent-keys-after-feff`: a valid scene plus those two keys at the top level | `scene.key.duplicate.e_` (before 2026-12-03: `scene.unknown.?`) | the same |
+   | scene fixture `equivalent-keys-after-feff`: a valid scene plus those two keys at the top level | `scene.key.duplicate.e_` (before 2026-12-02: `scene.unknown.?`) | the same |
 
    Three non-ASCII characters are canonically equivalent to ASCII ones (U+212A KELVIN SIGN to `K`, U+037E to `;`,
    U+1FEF to `` ` ``); no scene, lesson, patch or explainer key and no built-in template parameter contains `K`, `;`
@@ -178,7 +178,7 @@ the decoded `MGJSON` object. Both read the same key of the same tree.
 
 ## Found, not changed
 
-- **Leading U+FEFF and the repeated-key scan.** Changed on 2026-12-03: see
+- **Leading U+FEFF and the repeated-key scan.** Changed on 2026-12-02: see
   [repeated keys](#repeated-keys-swift-and-the-python-checker).
 - **Swift and the Python checker.** `tools/scene_v1_check.py` uses Python's `json` module. These differences were
   already there and are pinned as `expectedDifference` scenes in the fixtures: a trailing comma (Swift accepts,
@@ -186,7 +186,7 @@ the decoded `MGJSON` object. Both read the same key of the same tree.
   `title`); a single key that starts with U+FEFF and repeats no other key (Swift drops the U+FEFF and reads the key,
   Python refuses `scene.unknown.?`); and a five-character exponent such as `4e+0000` (Swift `json`, Python accepts).
   Python also keeps integers past 2^53 exactly and rounds long numbers correctly, where Swift does not. A key that
-  starts with U+FEFF and repeats another key was a fifth difference until 2026-12-03; both now refuse it.
+  starts with U+FEFF and repeats another key was a fifth difference until 2026-12-02; both now refuse it.
 
 ## Tests and fixtures
 
@@ -238,7 +238,7 @@ run time; none is committed.
 
 ## Repeated keys: Swift and the Python checker
 
-Added 2026-12-03. The two sides read a repeated key differently: Python's `json` keeps the **last** value of an exact
+Added 2026-12-02. The two sides read a repeated key differently: Python's `json` keeps the **last** value of an exact
 repeat and keeps canonically equivalent spellings (`é` as U+00E9 and as `e` U+0301) as two keys; the Swift decoder
 keeps the **first** value, and Swift strings make canonically equivalent spellings one key. So neither side may pick
 a value: both refuse a scene object that repeats a key, before any decoder runs (step 4 above,
@@ -290,6 +290,30 @@ not changed: it is not a scene, lesson, patch or explainer key.
 **Unicode versions.** Swift compares keys with its own normalization data and Python with `unicodedata` (NFC). For
 assigned characters canonical equivalence is stable across Unicode versions, so the two agree on every fixture; a
 character assigned in a later Unicode version than one side knows could still compare differently.
+
+**Evidence.** Before the change, the 14 new fixtures gave the same reason on both sides except four, all U+FEFF
+repeats:
+
+| Fixture | Native before | Python before | Both after |
+| --- | --- | --- | --- |
+| `key-feff-duplicate-title` | accepted (first `title` kept) | `scene.unknown.?` | `scene.key.duplicate.title` |
+| `key-feff-first-title` | accepted (first `title` kept) | `scene.unknown.?` | `scene.key.duplicate.title` |
+| `key-feff-nested-at` | accepted (first `at` kept) | `item.body.unknown.?` | `scene.key.duplicate.items.0.at` |
+| `key-feff-equivalent` | `scene.unknown.?` | `scene.unknown.?,?` | `scene.key.duplicate.e_` |
+
+- Mac mini (macOS 27.2.1, Apple Swift 6.4.2), 2026-12-02, 12:11–12:14 ET, gated (`mini-mem.sh` GREEN before every
+  step, heavy-job gate, never 08:30–09:15 ET), a fresh APFS clone at `ac77b13`: build 87.1 s, 0 errors, 0 type-check
+  warnings at 200 ms; `JSONDecodeTests` 9 of 9 (with `testSceneCorpusMatchesFoundation`, which runs the new fixtures
+  through the old `JSONSerialization` scene path too); `SceneParseParityTests`, `RepeatedKeyTests`,
+  `ParserRegressionTests`, `StreamRegressionTests`, `DeepJSONGuardTests`, `EngineBoundsTests`, `TextClassTests`: 68
+  tests, 0 failures. Then the same tree with `MGModel.swift` from before the change (incremental build):
+  `SceneParseParityTests` failed on exactly the four fixtures above, with the native reasons in the table. Memory
+  GREEN throughout (lowest free 51 %, pressure level 1, largest test tree 889 MiB during the build). Logs copied back
+  (tarball sha256 `137c875c…f41e`); clone and bundle deleted, no process or gate lock left.
+- Python: `tools/validate_local.py --base 90b97df --head ac77b13` in a clean WSL clone with no `GIT_*` variables,
+  `GIT_EDITOR` and `HERMES_GIT_BASH_PATH` unset: 315 tool tests OK, DCO, `--check-files`, Gitleaks 8.24.2 (no leaks).
+- Linux (StarkPC WSL2, Swift 6.4.3) at `ac77b13`: standalone check, 273 fixtures, 1,000,000 inputs (2,000,000
+  decodes), OK. The scan is not part of that check (the package does not build on Linux).
 
 ## Linux
 
@@ -377,4 +401,5 @@ As of 2026-12-02, 10:47 ET: **done and verified.**
   fixtures, 265 against `JSONSerialization`; 1,834,762 seeded decodes, 0 differences), `JSONDecodeTests` (9 of 9) and
   six parser and stream classes (52 tests, 0 failures). Linux standalone check and Python tests pass.
 - **Decided:** recorded difference 1 keeps the first key in document order (2026-12-02).
-- **Open:** the two items under [Found, not changed](#found-not-changed).
+- **Open:** the items under [Found, not changed](#found-not-changed). Repeated keys with a leading U+FEFF were
+  closed on 2026-12-02: both sides now refuse them ([repeated keys](#repeated-keys-swift-and-the-python-checker)).

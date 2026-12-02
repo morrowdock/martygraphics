@@ -562,7 +562,7 @@ def cases():
 
 # Scene-level parity with tools/scene_v1_check.py: `reason` is the Python checker's; `expectedDifference` records
 # Swift's reason (`MGParser.scene(data:)`) where it differs. Both decoders are unchanged by this step; both repeated-key
-# scans drop one U+FEFF at the start of a key, as the decoder does (duplicate-key parity, 2026-12-03).
+# scans drop one U+FEFF at the start of a key, as the decoder does (duplicate-key parity, 2026-12-02).
 SCENE = '{"v":1,"title":%s,"items":[{"id":"dot","k":"body","at":[3,4]}]%s}'
 SCENES = (
     ("plain", SCENE % ('"Ab"', ""), None, None, "baseline"),

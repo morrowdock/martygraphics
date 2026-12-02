@@ -2671,7 +2671,7 @@
     },
     {
       "path": "docs/PORTABILITY-STEP2-JSON.md",
-      "sha256": "7f71a1de364a36e0e42d1cfc7b59e7fb9d8d95d47b09919006faa41ee4116005"
+      "sha256": "0dff2a077b964785d831c7007b95119018cd4ec76aae158ec6abdbd8fdd08232"
     },
     {
       "path": "docs/PORTABILITY-STEP2-NUMBERS.md",
@@ -4111,7 +4111,7 @@
     },
     {
       "path": "tools/json_decode.py",
-      "sha256": "95e7869d8177d52a960bfceec16dff5b31016875f79d4164c106007511f5d4bd"
+      "sha256": "dbf0a191c84a8ffdab19342ebc9cc36454f1d4a2acdccd71c5a90b46869f25ca"
     },
     {
       "path": "tools/mg_expr.py",
