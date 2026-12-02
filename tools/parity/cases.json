@@ -1,0 +1,30 @@
+{
+  "about": "Native↔web frame parity cases (tools/parity/README.md). Both halves read this file: NativeWebParityFrameTests.swift and render_web.mjs render each case, and compare.py judges the pairs. Sizes and mask rectangles are output pixels at scale 1. Motion frames are at 30 fps: 'settled' is the still state, 'full' is MGFocusMotion.at(frame / 30, reduceMotion: false) and 'reduce' is the same with Reduce Motion.",
+  "width": 1920,
+  "height": 1080,
+  "masks": [
+    {"name": "title", "rect": [96, 64, 934, 96], "why": "Export title band: the 16:9 safe area's top-left (x 96 u, y 64 u), 54% of the safe width, 96 u tall (MGBoardExport.layout). Not ported to the web yet (feat/web-v2-chrome)."},
+    {"name": "chip", "rect": [1041, 64, 783, 97], "why": "Scope chip band: from 12 u right of the title to the safe area's right edge, 97 u tall. Covers the board chip (right-aligned at the safe top) and the export chip. The web does not draw it yet."},
+    {"name": "caption", "rect": [96, 856, 1728, 160], "why": "Export caption bar: the safe area's bottom 160 u (128 u minimum, 156 u with two 40 px caption lines). Not ported to the web yet."}
+  ],
+  "cases": [
+    {"id": "handoff-studio-settled", "scene": "Examples/Showcase/Sources/MartyShowcase/Scenes/handoff.json", "step": 1, "time": 1, "theme": "studio", "motion": {"kind": "settled"}},
+    {"id": "handoff-paper-settled", "scene": "Examples/Showcase/Sources/MartyShowcase/Scenes/handoff.json", "step": 1, "time": 1, "theme": "paper", "motion": {"kind": "settled"}},
+    {"id": "handoff-studio-drawon-f41", "scene": "Examples/Showcase/Sources/MartyShowcase/Scenes/handoff.json", "step": 1, "time": 1, "theme": "studio", "motion": {"kind": "full", "frame": 41}},
+    {"id": "tree-paper-drawon-f41", "scene": "Examples/Showcase/Sources/MartyShowcase/Scenes/tree.json", "step": 2, "time": 1, "theme": "paper", "motion": {"kind": "full", "frame": 41}},
+    {"id": "function-studio-reduce-f3", "scene": "Examples/Showcase/Sources/MartyShowcase/Scenes/function.json", "step": 0, "time": 1, "theme": "studio", "motion": {"kind": "reduce", "frame": 3}},
+    {"id": "function-paper-settled", "scene": "Examples/Showcase/Sources/MartyShowcase/Scenes/function.json", "step": 0, "time": 1, "theme": "paper", "motion": {"kind": "settled"}},
+    {"id": "motion-paper-reduce-f3", "scene": "Examples/Showcase/Sources/MartyShowcase/Scenes/motion.json", "step": 0, "time": 1, "theme": "paper", "motion": {"kind": "reduce", "frame": 3}},
+    {"id": "motion-studio-settled", "scene": "Examples/Showcase/Sources/MartyShowcase/Scenes/motion.json", "step": 0, "time": 1, "theme": "studio", "motion": {"kind": "settled"}}
+  ],
+  "controls": [
+    {"id": "ctl-theme", "base": "handoff-studio-settled", "override": {"theme": "paper"}, "expect": "fail", "why": "Wrong theme."},
+    {"id": "ctl-drawon", "base": "handoff-studio-settled", "override": {"motion": {"kind": "full", "frame": 41}}, "expect": "fail", "why": "Ring half drawn on instead of settled."},
+    {"id": "ctl-reduce", "base": "handoff-studio-settled", "override": {"motion": {"kind": "reduce", "frame": 3}}, "expect": "fail", "why": "Reduce Motion crossfade at 50% instead of settled."},
+    {"id": "ctl-step", "base": "handoff-studio-settled", "override": {"step": 2}, "expect": "fail", "why": "Focus and highlight on the wrong node."},
+    {"id": "ctl-moved", "base": "handoff-studio-settled", "override": {"scene": "tools/parity/controls/handoff-queue-moved.json"}, "expect": "fail", "why": "The focused node moved 0.05 world units (about 6 px)."},
+    {"id": "ctl-relabel", "base": "handoff-studio-settled", "override": {"scene": "tools/parity/controls/handoff-queue-store.json"}, "expect": "limit", "why": "Node label Queue changed to Store. A known blind spot: the node text is small on the v2 board, so the change covers about 31 u², under the 96 u² floor."},
+    {"id": "ctl-shift1", "base": "tree-paper-drawon-f41", "transform": "shift1", "expect": "pass", "why": "Whole frame shifted 1 px right and down."},
+    {"id": "ctl-blur", "base": "handoff-studio-settled", "transform": "blur0.5", "expect": "pass", "why": "Gaussian blur, sigma 0.5 px: an anti-aliasing difference."}
+  ]
+}

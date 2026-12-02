@@ -196,6 +196,11 @@
 - Note in the source why lesson and explainer reasons keep their own unknown-key rule.
 
 ### Added
+- Native↔web frame parity harness (`tools/parity`): 8 design v2 board cases (Studio and Paper; settled, ring
+  draw-on at f41 and Reduce Motion at f3) rendered by `NativeWebParityFrameTests` (macOS, only with `MG_PARITY_OUT`)
+  and by the web prototype, and judged by `compare.py` with a 2 px shift-tolerant residual, region error and SSIM. The
+  title, chip and caption bands are masked. Thresholds are calibrated on the 60 Swift capture pairs in
+  `docs/assets/native` and on web controls (`calibration.json`). No native v2 frames have been compared yet.
 - Shared Swift and Python scene parser fixtures cover the UTF-8 BOM, duplicate keys and the depth-64 boundary.
 - Tests only: `SolidGearRefusalTests` pins the gear-mesh refusals `constraint.gearMesh.gear`, `constraint.gearMesh.axis`,
   `constraint.gearMesh.motion`, `constraint.ratio` and `constraint.conflict.drive` (reason, part and catalog meaning, one
