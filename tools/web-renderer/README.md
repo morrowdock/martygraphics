@@ -216,10 +216,15 @@ Playwright's Chromium only.
   few points narrower and placement can shift. Line boxes use SF Pro's vertical metrics
   (1.193 em) rounded up to the pixel grid, as the captures show: a 13 pt label box is
   24 pt tall.
-- **Dashed rounded rectangles.** The canvas draws circular corners from its own start
-  point. The dash phase of the focus ring differs from Swift by 1–3 px along some
-  sides (as few as 32% of ring tiles align within 2 px on the overview function board).
-  SwiftUI's corner style for `Path(roundedRect:)` is not verified.
+- **Dashed rounded rectangles.** SwiftUI's `Path(roundedRect:)` starts at (maxX, midY), runs
+  clockwise and has continuous corners by default (Apple's `init(roundedRect:cornerRadius:style:)`
+  documentation; the dash phase of the native captures' focus ring fits that start within 0.25 px).
+  The classic dashed focus ring here still uses the canvas `roundRect`, which starts at the
+  top-left corner and has circular corners, so its dash phase differs from Swift by 1–3 px along
+  some sides (as few as 32% of ring tiles align within 2 px on the overview function board).
+  The v2 focus ring traces SwiftUI's start and direction (`src/focus-ring.ts`), so its draw-on
+  matches Swift's `trimmedPath`. It keeps circular corners, which moves a draw-on tip on a straight
+  side by under 0.3 u.
 - **Glow.** SwiftUI shadow filters become canvas shadows with blur = 2 × radius
   (sigma = radius). The sweep of 0–2.5 against the 14 PNG boards (seven stills, seven
   overview boards) put the lowest mean error at 2. A `shadowBlurPerRadius` override in

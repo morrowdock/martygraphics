@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "0491176e6864ae818755f5254c0b0bb13ceca75552e51e988e3fe29b3d037bce"
+      "sha256": "eb8bbf50e7d34c60498249a171af532540d0e12e39838fc898a812fd9eda49ac"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1611,7 +1611,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/FocusMotionTests.swift",
-      "sha256": "79924f0b6c09fd440e8b4803aaad1d739f8e06e2e821da84bf8ebf55dc36e420"
+      "sha256": "1a6f6e7049ae95e28233aa20cce4f17880e5f8cd85a1398dde6ae91fe30e392c"
     },
     {
       "path": "Tests/MartyGraphicsTests/FrameGridTests.swift",
@@ -4155,7 +4155,7 @@
     },
     {
       "path": "tools/web-renderer/README.md",
-      "sha256": "ff8d87ecf43a7547542cba79bfbd15a6a450fa3ada0412d28e360ec0cf015f17"
+      "sha256": "6bd1c5a91a47897a81b4ca1e60f50ec4847cec7d91bf24afef5af7e2dffd6375"
     },
     {
       "path": "tools/web-renderer/package-lock.json",
@@ -4167,7 +4167,7 @@
     },
     {
       "path": "tools/web-renderer/parity/focus-motion.json",
-      "sha256": "eb25246075f25289dd61c90e28111c5bf82dd5816f3f50976845311ab3ec3562"
+      "sha256": "f8b58747d6110edbce9533bbc490516fbf8aff6f0298a8564e87cf75f88b1bee"
     },
     {
       "path": "tools/web-renderer/parity/frame-grid.json",
@@ -4230,6 +4230,10 @@
       "sha256": "64e311ba0726378a5ec1463232c21359f1f4c83089881786c5f50ef5e7f9e0bf"
     },
     {
+      "path": "tools/web-renderer/src/focus-ring.ts",
+      "sha256": "dd89d8684530dd846b22aac5579e62ed6ded75b09b17f6ef07e98eaf5b6de947"
+    },
+    {
       "path": "tools/web-renderer/src/format.ts",
       "sha256": "78989652ce04c75ca0f3b1e09a484bc3600ae355a86e05069ce464d9a9f87895"
     },
@@ -4251,7 +4255,7 @@
     },
     {
       "path": "tools/web-renderer/src/index.ts",
-      "sha256": "c6eb2cf698a2ac26db426e707634c15d7bbeb2eca0e99ec4c0db55f808d3e195"
+      "sha256": "960f6fc85719bb27309abee5508e44c09514b0095ca083a59b7aa95c703c50d2"
     },
     {
       "path": "tools/web-renderer/src/json.ts",
@@ -4291,7 +4295,7 @@
     },
     {
       "path": "tools/web-renderer/src/renderer.ts",
-      "sha256": "7fb3fcd1c0ad5f732d18901b92fc3e2451fcc29fdfbf747197747250a31fed5c"
+      "sha256": "153844d2aed196c3e052a8ac84ce312a2f1396d1f36df8e9037273654b7d6a7c"
     },
     {
       "path": "tools/web-renderer/src/templates-core.ts",
@@ -4387,11 +4391,11 @@
     },
     {
       "path": "tools/web-renderer/test/design-v2.render.test.mjs",
-      "sha256": "38fc42499ecb4741cb380bc9d8dab282b4f7a6c042915fdcfa307fdd5e19c219"
+      "sha256": "b214b9de2b3866e82a0944a3cf5c22ba01f807badc0bf149df52e36b49542b24"
     },
     {
       "path": "tools/web-renderer/test/design-v2.unit.test.mjs",
-      "sha256": "00ae11b5faa32c0eacda11f1f69711914a3d70368cae221a8d3f86a2354d886f"
+      "sha256": "9d707ce7a78d4b2b5d7e0053b4656b87e969093a01005de56a0745d935b307ea"
     },
     {
       "path": "tools/web-renderer/test/engine.unit.test.mjs",

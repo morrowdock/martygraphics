@@ -14,6 +14,7 @@ import {
 import { MGLimits } from "./limits.js";
 import { type MGItem, type MGKind, type MGPoint, type MGScene, P, add, isEmptyTable, lerp, n, polar, sub } from "./model.js";
 import { type FocusMotion, SETTLED } from "./focus-motion.js";
+import { type RingShape, ringFor, traceRing } from "./focus-ring.js";
 import { type RGBA, type Theme, board, color as roleColor, css, opacity } from "./theme.js";
 import { spring } from "./timeline.js";
 
@@ -49,14 +50,27 @@ export function focusOpacity(item: MGItem, focusID: string | undefined, theme: T
   }
 }
 
+/** A focus ring's shape and its whole path (the wash fills it). */
+interface FocusShape {
+  ring: RingShape;
+  path: Path2D;
+}
+
+/** The ring traced from (maxX, midY), clockwise, as SwiftUI builds it; open and trimmed below `progress` 1. */
+function ringPath(ring: RingShape, progress = 1): Path2D {
+  const p = new Path2D();
+  traceRing(p, ring, progress);
+  return p;
+}
+
 /** Swift `MGCanvasRenderer.focusShape`: 10 u outside the bounds, an ellipse for nodes and balls; none for vectors and plots. */
-function focusShape(target: MGItem, items: MGItem[], vp: Viewport, unit: number): { path: Path2D; box: Rect; round: boolean } | null {
+function focusShape(target: MGItem, items: MGItem[], vp: Viewport, unit: number): FocusShape | null {
   if (target.kind === "vector" || target.kind === "plot") return null;
   const r = bounds(target, items, vp);
   if (!r) return null;
   const box = inset(r, -10 * unit, -10 * unit)!;
-  const round = target.kind === "node" || target.flags.has("ball");
-  return { path: round ? ellipse(box) : roundedRect(box, 10 * unit), box, round };
+  const ring = ringFor(box, target.kind === "node" || target.flags.has("ball"), 10 * unit);
+  return { ring, path: ringPath(ring) };
 }
 
 /** Swift `MGCanvasRenderer.plotFocusPoint`: the plotted point near three quarters of the trace. */
@@ -68,31 +82,28 @@ export function plotFocusPoint(item: MGItem, vp: Viewport): Pt | null {
 }
 
 /** Swift `ringShape`: `focusShape`, or for a plot a 10 u circle on `plotFocusPoint` once the plot has drawn on. */
-function ringShape(target: MGItem, items: MGItem[], vp: Viewport, unit: number, appear: Record<string, number>):
-  { path: Path2D; box: Rect; round: boolean } | null {
+function ringShape(target: MGItem, items: MGItem[], vp: Viewport, unit: number, appear: Record<string, number>): FocusShape | null {
   if (target.kind !== "plot") return focusShape(target, items, vp, unit);
   if (!((appear[target.id] ?? 1) >= 1)) return null;
   const point = plotFocusPoint(target, vp);
   if (!point) return null;
   const radius = 10 * unit;
-  const box = rect(point.x - radius, point.y - radius, 2 * radius, 2 * radius);
-  return { path: ellipse(box), box, round: true };
+  const ring = ringFor(rect(point.x - radius, point.y - radius, 2 * radius, 2 * radius), true, radius);
+  return { ring, path: ringPath(ring) };
 }
 
-/** Swift `drawFocusRing`: `heavy` (8 u) in the ring colour over a (8 + 6) u stage casing; drawn on tail to tip or faded. */
-function focusRing(ctx: CanvasRenderingContext2D, shape: { path: Path2D; box: Rect; round: boolean }, theme: Theme, unit: number,
-                   progress: number, drawsOn: boolean): void {
+/**
+ * Swift `drawFocusRing`: `heavy` (8 u) in the ring colour over a (8 + 6) u stage casing. While it draws on, the stroke
+ * is the path's first `progress` of length from (maxX, midY), clockwise (`trimmedPath(from: 0, to: progress)`), with
+ * round caps at both ends; otherwise `progress` is its opacity.
+ */
+function focusRing(ctx: CanvasRenderingContext2D, shape: FocusShape, theme: Theme, unit: number, progress: number, drawsOn: boolean): void {
   if (!(progress > 0) || !theme.ring) return;
-  const { box } = shape;
-  const radius = Math.min(10 * unit, box.w / 2, box.h / 2);
-  const length = shape.round
-    ? Math.PI * (3 * (box.w + box.h) / 2 - Math.sqrt((3 * box.w + box.h) * (box.w + 3 * box.h)) / 2)
-    : 2 * (box.w + box.h) - 8 * radius + 2 * Math.PI * radius;
-  const dash = drawsOn && progress < 1 ? [length * progress, length] : undefined;
+  const path = drawsOn && progress < 1 ? ringPath(shape.ring, progress) : shape.path;
   ctx.save();
   if (!drawsOn && progress < 1) ctx.globalAlpha *= progress;
-  stroke(ctx, shape.path, css(theme.backgroundTop), { width: (8 + 6) * unit, cap: "round", join: "round", dash });
-  stroke(ctx, shape.path, css(theme.ring), { width: 8 * unit, cap: "round", join: "round", dash });
+  stroke(ctx, path, css(theme.backgroundTop), { width: (8 + 6) * unit, cap: "round", join: "round" });
+  stroke(ctx, path, css(theme.ring), { width: 8 * unit, cap: "round", join: "round" });
   ctx.restore();
 }
 

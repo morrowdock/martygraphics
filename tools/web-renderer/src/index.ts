@@ -16,6 +16,7 @@ export { draw, focusOpacity, plotFocusPoint } from "./renderer.js";
 export { frameFormat, frameSafeArea, frameType, frameUnit, readoutHeight, readoutLayers, scopeChipHeight } from "./frame-grid.js";
 export { drawGlyph, glyphShape, glyphSpokenName, glyphStrokeWidth, scopeIcon, scopeParts, statusRole } from "./glyphs.js";
 export { EASING, SETTLED as settledFocus, bezierAt, focusMotionAt } from "./focus-motion.js";
+export { ringFor, ringLength, ringPointAt, ringStart, ringTip } from "./focus-ring.js";
 export { board as boardTheme } from "./theme.js";
 export { knownPacks } from "./templates.js";
 export { COLOR_ROLES, KINDS } from "./model.js";

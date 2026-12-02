@@ -8,7 +8,12 @@ import XCTest
 /// reads (tools/web-renderer/parity/focus-motion.json); and the Paper focus ring, which stays ink.
 final class FocusMotionTests: XCTestCase {
     struct Row: Decodable { let frame: Int, ring: Double, ringDrawsOn: Bool, wash: Double, dim: Double, leaving: Double }
-    struct Table: Decodable { let full: [Row], reduced: [Row] }
+    struct Point: Decodable { let x: Double, y: Double }
+    struct Box: Decodable { let x: Double, y: Double, width: Double, height: Double }
+    struct Tip: Decodable { let frame: Int, x: Double, y: Double }
+    struct RingCase: Decodable { let name: String, round: Bool, radius: Double, box: Box, start: Point, tolerance: Double, tips: [Tip] }
+    struct DrawOn: Decodable { let shapes: [RingCase] }
+    struct Table: Decodable { let full: [Row], reduced: [Row], drawOn: DrawOn }
 
     static func table() throws -> Table {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -28,6 +33,35 @@ final class FocusMotionTests: XCTestCase {
                 XCTAssertEqual(m.wash, row.wash, accuracy: 1e-9, name)
                 XCTAssertEqual(m.dim, row.dim, accuracy: 1e-9, name)
                 XCTAssertEqual(m.leaving, row.leaving, accuracy: 1e-9, name)
+            }
+        }
+    }
+
+    /// The ring's draw-on frames, as `focusShape`, `ringShape` and `drawFocusRing` build them: `Path(roundedRect:
+    /// cornerRadius:)` or `Path(ellipseIn:)`, trimmed from 0 to the motion's `ring`. The shared table (`drawOn`) says
+    /// where the path starts, (maxX, midY), and where the drawn end is at f38 to f45, running clockwise on screen; the
+    /// web port traces the same path, so mid-draw-on frames match.
+    func testRingDrawOnStartsAtMidRightAndRunsClockwise() throws {
+        let shapes: [RingCase] = try Self.table().drawOn.shapes
+        XCTAssertGreaterThanOrEqual(shapes.count, 2)
+        for shape in shapes {
+            let box = CGRect(x: shape.box.x, y: shape.box.y, width: shape.box.width, height: shape.box.height)
+            let path: Path = shape.round ? Path(ellipseIn: box) : Path(roundedRect: box, cornerRadius: CGFloat(shape.radius))
+            for tip in shape.tips {
+                let name = "\(shape.name) f\(tip.frame)"
+                let motion = MGFocusMotion.at(Double(tip.frame) / 30, reduceMotion: false)
+                XCTAssertTrue(motion.ringDrawsOn, name)
+                let trimmed: Path = path.trimmedPath(from: 0, to: CGFloat(motion.ring))
+                var first: CGPoint? = nil
+                trimmed.forEach { element in
+                    if first == nil, case .move(let to) = element { first = to }
+                }
+                let start: CGPoint = try XCTUnwrap(first, name)
+                XCTAssertEqual(Double(start.x), shape.start.x, accuracy: 0.5, "\(name) start")
+                XCTAssertEqual(Double(start.y), shape.start.y, accuracy: 0.5, "\(name) start")
+                let end: CGPoint = try XCTUnwrap(trimmed.currentPoint, name)
+                XCTAssertEqual(Double(end.x), tip.x, accuracy: shape.tolerance, "\(name) tip")
+                XCTAssertEqual(Double(end.y), tip.y, accuracy: shape.tolerance, "\(name) tip")
             }
         }
     }

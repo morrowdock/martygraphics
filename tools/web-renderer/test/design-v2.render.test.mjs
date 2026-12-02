@@ -65,6 +65,51 @@ test("the ring draws on with the focus motion and is absent before f37", async (
   assert.ok(part > 0 && part < full, `part ${part} full ${full}`);
 });
 
+/**
+ * Amber pixels within 3 px of points along the focus ring of SCENE's "a" at frame `f`: the ring's path is the renderer's
+ * own (`ringFor` on the target's bounds, 10 u out), and each point is `ringPointAt` an arc length `s`.
+ */
+const alongRing = (f, lengths) => session.page.evaluate(({ scene, f, lengths }) => {
+  const MG = window.MGWeb.MG;
+  const canvas = document.createElement("canvas");
+  canvas.width = 480; canvas.height = 320;
+  const ctx = canvas.getContext("2d");
+  const { input } = MG.prepareFrame(MG.loadScene(new TextEncoder().encode(scene)), { width: 480, height: 320, theme: "studio" });
+  input.focusMotion = MG.focusMotionAt(f / 30, false);
+  MG.draw(input, ctx, 1);
+  const unit = Math.max(0.5, 320 / 1080);
+  const b = MG.bounds(input.items.find((i) => i.id === "a"), input.items, input.viewport);
+  const ring = MG.ringFor({ x: b.x - 10 * unit, y: b.y - 10 * unit, w: b.w + 20 * unit, h: b.h + 20 * unit }, false, 10 * unit);
+  const total = MG.ringLength(ring);
+  const tip = input.focusMotion.ring * total;
+  const data = ctx.getImageData(0, 0, 480, 320).data;
+  const amberNear = (p) => {
+    let n = 0;
+    for (let y = Math.round(p.y) - 3; y <= Math.round(p.y) + 3; y++) {
+      for (let x = Math.round(p.x) - 3; x <= Math.round(p.x) + 3; x++) {
+        const i = (y * 480 + x) * 4;
+        if (Math.abs(data[i] - 0xff) <= 6 && Math.abs(data[i + 1] - 0xbe) <= 6 && Math.abs(data[i + 2] - 0x2e) <= 6) n++;
+      }
+    }
+    return n;
+  };
+  return { total, tip, counts: lengths.map((s) => amberNear(MG.ringPointAt(ring, typeof s === "number" ? s : s === "end" ? total - 6 : tip + s.fromTip))) };
+}, { scene: SCENE, f, lengths });
+
+test("the ring draws on from mid-right, clockwise, up to its tip (Swift trimmedPath)", async () => {
+  for (const f of [38, 39, 40, 41, 42]) {
+    // Just after the start (down the right side), well behind the tip, well past the tip, just before the start.
+    const { total, tip, counts: [start, behind, past, end] } = await alongRing(f, [6, { fromTip: -14 }, { fromTip: 14 }, "end"]);
+    assert.ok(tip + 14 < total - 6, `f${f}: tip ${tip} of ${total}`);
+    assert.ok(start > 0, `f${f}: drawn just after the start`);
+    assert.ok(behind > 0, `f${f}: drawn behind the tip`);
+    assert.equal(past, 0, `f${f}: nothing past the tip`);
+    assert.equal(end, 0, `f${f}: the stretch before the start is drawn last`);
+  }
+  const { counts: [settled] } = await alongRing(46, ["end"]);
+  assert.ok(settled > 0, "settled at f46: the whole ring");
+});
+
 const PLOT = JSON.stringify({
   v: 1, title: "Plot", world: { w: 12, h: 8 },
   items: [

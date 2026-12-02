@@ -67,5 +67,40 @@
     {"frame": 10, "ring": 1.0, "ringDrawsOn": false, "wash": 1.0, "dim": 1.0, "leaving": 0.0},
     {"frame": 11, "ring": 1.0, "ringDrawsOn": false, "wash": 1.0, "dim": 1.0, "leaving": 0.0},
     {"frame": 12, "ring": 1.0, "ringDrawsOn": false, "wash": 1.0, "dim": 1.0, "leaving": 0.0}
-  ]
+  ],
+  "drawOn": {
+    "about": "The ring's draw-on at f38 to f45 (ring from `full`): where the path starts and where its drawn end is. Swift draws `Path(roundedRect:cornerRadius:)` or `Path(ellipseIn:)` trimmed with `trimmedPath(from: 0, to: ring)`; both start at (maxX, midY) and run clockwise on screen (y down). The start and direction were measured from the dash phase of the v1 dashed focus ring in docs/assets/native. Tips are computed from the path's length with circular corners; SwiftUI's default continuous corners move a tip on a straight side by under 0.3 px, inside `tolerance` (px). Every rounded-rectangle tip is at least 23 px from a corner. Read by FocusMotionTests.swift and design-v2.unit.test.mjs.",
+    "shapes": [
+      {
+        "name": "rounded rectangle", "round": false, "radius": 10,
+        "box": {"x": 120, "y": 80, "width": 178, "height": 200},
+        "start": {"x": 298.0, "y": 180.0}, "tolerance": 0.75,
+        "tips": [
+          {"frame": 38, "x": 173.014102, "y": 280.0, "side": "bottom"},
+          {"frame": 39, "x": 120.0, "y": 158.465235, "side": "left"},
+          {"frame": 40, "x": 173.351443, "y": 80.0, "side": "top"},
+          {"frame": 41, "x": 264.974583, "y": 80.0, "side": "top"},
+          {"frame": 42, "x": 298.0, "y": 113.21624, "side": "right"},
+          {"frame": 43, "x": 298.0, "y": 151.34354, "side": "right"},
+          {"frame": 44, "x": 298.0, "y": 171.329102, "side": "right"},
+          {"frame": 45, "x": 298.0, "y": 178.888359, "side": "right"}
+        ]
+      },
+      {
+        "name": "circle", "round": true, "radius": 10,
+        "box": {"x": 400, "y": 100, "width": 120, "height": 120},
+        "start": {"x": 520.0, "y": 160.0}, "tolerance": 0.5,
+        "tips": [
+          {"frame": 38, "x": 441.923367, "y": 217.212196},
+          {"frame": 39, "x": 401.003358, "y": 149.073142},
+          {"frame": 40, "x": 442.087572, "y": 102.736181},
+          {"frame": 41, "x": 487.494713, "y": 106.670451},
+          {"frame": 42, "x": 510.580537, "y": 127.726028},
+          {"frame": 43, "x": 518.227099, "y": 145.522262},
+          {"frame": 44, "x": 519.83695, "y": 155.579657},
+          {"frame": 45, "x": 519.997319, "y": 159.43279}
+        ]
+      }
+    ]
+  }
 }

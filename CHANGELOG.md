@@ -401,6 +401,12 @@
   Legacy scene parsing remains unchanged unless `programmaticVideo: true` is supplied.
 
 ### Fixed
+- Web prototype: the v2 focus ring now starts its draw-on where the Swift board does. SwiftUI's
+  `Path(roundedRect:)` and `Path(ellipseIn:)` start at (maxX, midY) and run clockwise; the canvas `roundRect`
+  started at the top-left corner, so mid-draw-on frames differed. The port traces the ring from (maxX, midY) and
+  trims it by length, as `trimmedPath(from: 0, to:)` does. `tools/web-renderer/parity/focus-motion.json` (`drawOn`)
+  pins the start and the drawn end of frames 38 to 45. The web tests and `FocusMotionTests` read it; the Swift test
+  is pending Mac verification.
 - A scene whose JSON repeats an object key is refused with `scene.key.duplicate.<path>` (for example
   `scene.key.duplicate.items.1.at`). The strict parser kept one value and the stream preview the other, so the same
   text could preview one way and parse another. Every scene `Data` entry point and `MGStreamParser.finish()` now give

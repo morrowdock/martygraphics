@@ -15,6 +15,7 @@ import {
   glyphShape, glyphSpokenName, glyphStrokeWidth, scopeIcon, scopeParts, statusGlyphGap, statusGlyphSize, statusRole,
 } from "../dist/glyphs.js";
 import { focusMotionAt } from "../dist/focus-motion.js";
+import { ringFor, ringLength, ringPointAt, ringStart, ringTip, traceRing } from "../dist/focus-ring.js";
 import { focusOpacity } from "../dist/renderer.js";
 import { board, color, paper, studio } from "../dist/theme.js";
 
@@ -67,6 +68,58 @@ test("focus choreography matches the Swift frame table", () => {
       assert.equal(m.ringDrawsOn, row.ringDrawsOn, name);
     }
   }
+});
+
+/** A sink that records where tracing goes: the first point and the current point. */
+function recorder() {
+  const out = { first: null, at: null, calls: [] };
+  const go = (p) => {
+    if (!out.first) out.first = p;
+    out.at = p;
+  };
+  return {
+    out,
+    moveTo(x, y) { out.calls.push("move"); go({ x, y }); },
+    lineTo(x, y) { out.calls.push("line"); go({ x, y }); },
+    ellipse(cx, cy, rx, ry, rot, start, end) { out.calls.push("arc"); go({ x: cx + rx * Math.cos(end), y: cy + ry * Math.sin(end) }); },
+    closePath() { out.calls.push("close"); out.at = out.first; },
+  };
+}
+
+test("the ring draws on from (maxX, midY), clockwise, as Swift trims it (shared tips)", () => {
+  const { full, drawOn } = parity("focus-motion.json");
+  const table = new Map(full.map((row) => [row.frame, row.ring]));
+  assert.ok(drawOn.shapes.length >= 2);
+  for (const sh of drawOn.shapes) {
+    const shape = ringFor({ x: sh.box.x, y: sh.box.y, w: sh.box.width, h: sh.box.height }, sh.round, sh.radius);
+    assert.deepEqual(ringStart(shape), sh.start, sh.name);
+    assert.deepEqual(sh.tips.map((t) => t.frame), [38, 39, 40, 41, 42, 43, 44, 45], sh.name);
+    for (const t of sh.tips) {
+      const name = `${sh.name} f${t.frame}`;
+      const m = focusMotionAt(t.frame / 30, false);
+      assert.ok(m.ringDrawsOn, name);
+      assert.ok(Math.abs(m.ring - table.get(t.frame)) < 1e-12, name);
+      const tip = ringTip(shape, m.ring);
+      assert.ok(Math.abs(tip.x - t.x) < 1e-5 && Math.abs(tip.y - t.y) < 1e-5, `${name}: ${JSON.stringify(tip)}`);
+      // The traced, trimmed path starts at the start and ends at the tip.
+      const r = recorder();
+      traceRing(r, shape, m.ring);
+      assert.deepEqual(r.out.first, sh.start, name);
+      assert.ok(Math.hypot(r.out.at.x - t.x, r.out.at.y - t.y) < 1e-5, `${name} trace end ${JSON.stringify(r.out.at)}`);
+      assert.ok(!r.out.calls.includes("close"), name);
+    }
+    // Clockwise on screen: the first stretch goes down the right side (or round past the bottom of the ellipse).
+    const early = ringPointAt(shape, 4);
+    assert.ok(early.y > sh.start.y && early.x <= sh.start.x + 1e-9, `${sh.name} runs clockwise: ${JSON.stringify(early)}`);
+    const whole = recorder();
+    traceRing(whole, shape, 1);
+    assert.equal(whole.out.calls.at(-1), "close", sh.name);
+    assert.ok(ringLength(shape) > 0);
+  }
+  // Nothing is traced before the ring starts.
+  const none = recorder();
+  traceRing(none, ringFor({ x: 0, y: 0, w: 40, h: 30 }, false, 10), 0);
+  assert.deepEqual(none.out.calls, []);
 });
 
 test("focus dimming and ring colours follow the Swift board", () => {
