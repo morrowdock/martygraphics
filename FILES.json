@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "d332279bfdd3e31036209c7d9c6e99b305b5a8bb101452fa650d41448948983c"
+      "sha256": "7567248ff9f95048c2a31471f1c2daa27dce309d0b0b91e5b82c44397a500c47"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -2651,7 +2651,7 @@
     },
     {
       "path": "docs/PORTABILITY-STEP2-TEXT.md",
-      "sha256": "c9a176a137107624cd1f05c57ff697cfe666fa59db59bf67aa651a7835801c94"
+      "sha256": "6a5e0214113e73b85a1008edf9e2f1cdda4c41060e98cb765bda4804c13f19e7"
     },
     {
       "path": "docs/PROTOCOL.md",
@@ -3119,7 +3119,7 @@
     },
     {
       "path": "docs/fixtures/semantics/README.md",
-      "sha256": "8c6afdcda77568a623a2c2fc976a0ba722c221effb70f2cd2610eb7264687ff4"
+      "sha256": "5d3fd4016569fa576a25c74494fa3c31055c439235950666693717378ffb12bd"
     },
     {
       "path": "docs/fixtures/semantics/numeric/array-cells.expected.json",
@@ -3667,7 +3667,7 @@
     },
     {
       "path": "docs/fixtures/semantics/text/cases.json",
-      "sha256": "12825583c5ebb57758917f87fdfa1a8167d4f5ef2993d1cbc027704264983e38"
+      "sha256": "3dd56de443c5556de35ba0f1a121c2dad4f073acd7b8cfa8325b01b9c7448852"
     },
     {
       "path": "docs/fixtures/semantics/timeline/blend.expected.json",
@@ -4239,7 +4239,7 @@
     },
     {
       "path": "tools/tests/test_text_classes.py",
-      "sha256": "2277d06205e23b8209fa3bfb9ca551e929f167b65c7ec196ba5f0f08207de2e3"
+      "sha256": "35d4711ff3971f5de46e7e66a53f8244d6726d2f7cdac2e41dee1adcc3bf22ad"
     },
     {
       "path": "tools/tests/test_typecheck_guard.py",
@@ -4255,7 +4255,7 @@
     },
     {
       "path": "tools/text-classes/snapshot-check/main.swift",
-      "sha256": "9eda756eae33572363601fe335fd9fb2add04c630abbff372436b838c893f6c2"
+      "sha256": "7d6c7d9db31d2de98f26bca246c3a3580d96bbd9f4b6a759a0b414fbb75e93b5"
     },
     {
       "path": "tools/text_classes.py",

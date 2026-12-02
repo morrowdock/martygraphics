@@ -510,6 +510,35 @@
       "scalar": "U+10FFFF",
       "in": [],
       "about": "last scalar (noncharacter)"
+    },
+    {
+      "scalar": "U+E0100",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "VS17 (Mn): not a control on any measured system"
+    },
+    {
+      "scalar": "U+E0101",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "VS18 (Mn): a control on macOS 26.7 only (allowlisted)"
+    },
+    {
+      "scalar": "U+E017F",
+      "in": [
+        "letters",
+        "alphanumerics"
+      ],
+      "about": "VS144 (Mn): last of the macOS 26.7 VS run"
+    },
+    {
+      "scalar": "U+E0201",
+      "in": [],
+      "about": "unassigned: a control on macOS 26.7 only (allowlisted)"
     }
   ],
   "scenes": [
@@ -854,6 +883,30 @@
       "utf8": "{\"v\":1,\"zz\":1,\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
       "reason": "scene.unknown.zz",
       "about": "an ASCII key is named"
+    },
+    {
+      "name": "title-ivs-kudzu-vs18",
+      "utf8": "{\"v\":1,\"title\":\"\\u845b\\udb40\\udd01\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "an ideographic variation sequence: U+845B then VS18 (U+E0101, Mn); refused on macOS 26.7 before the tables"
+    },
+    {
+      "name": "title-only-vs17",
+      "utf8": "{\"v\":1,\"title\":\"\\udb40\\udd00\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "VS17 (U+E0100, Mn) alone is not blank and not a control"
+    },
+    {
+      "name": "title-unassigned-plane-14",
+      "utf8": "{\"v\":1,\"title\":\"\\udb40\\udc80\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "U+E0080 is unassigned (Cn), not a control"
+    },
+    {
+      "name": "title-unassigned-e0201",
+      "utf8": "{\"v\":1,\"title\":\"a\\udb40\\ude01b\",\"items\":[{\"id\":\"dot\",\"k\":\"body\",\"at\":[3,4]}]}",
+      "reason": null,
+      "about": "U+E0201 is unassigned (Cn); in the macOS 26.7 allowlist"
     }
   ]
 }

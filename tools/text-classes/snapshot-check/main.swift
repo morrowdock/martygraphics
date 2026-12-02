@@ -50,8 +50,28 @@ for text in ["", "0041-", "0041 0042", "0041-110000", "+041", "D800-DFFF", "D7FF
     check(MGTextClass.Table(text, ifMalformed: true).contains("A"), "malformed \(text.debugDescription) refuses")
     check(!MGTextClass.Table(text, ifMalformed: false).contains("A"), "malformed \(text.debugDescription) allows nothing")
 }
+// The reviewed macOS 26.7 allowlist (apple-os-differences.json): exactly the repeated tag page, and none of it is a
+// control in the table, so a regenerated table or a widened list cannot pass silently.
+let differences = try object("docs/fixtures/semantics/text/apple-os-differences.json")
+let systems = differences["systems"] as? [String: [String: Any]] ?? [:]
+let macos26 = (systems["macOS 26.7"]?["differences"] as? [String: [String: [String]]]) ?? [:]
+let expected = (0xE01...0xEFF).flatMap { (b: Int) -> [String] in
+    let h = String(b, radix: 16, uppercase: true)
+    return [h + "01", h + "20-" + h + "7F"]
+}
+check(Array(macos26.keys) == ["controlCharacters"], "macOS 26.7 lists controlCharacters only")
+check(macos26["controlCharacters"]?["appleOnly"] == expected, "macOS 26.7 appleOnly is exactly the repeated tag page")
+check(macos26["controlCharacters"]?["tableOnly"] == [], "macOS 26.7 tableOnly is empty")
+var pinned = 0
+for (low, high) in expected.compactMap(bounds) {
+    for v in low...high {
+        pinned += 1
+        if let u = Unicode.Scalar(v) { check(!MGTextClass.control.contains(u), "U+\(String(v, radix: 16)) is a control") }
+    }
+}
+check(pinned == 24735, "macOS 26.7 allowlist holds 24,735 scalars")
 check(MGTextClass.trimming("\u{3000}Ab\u{200B}", MGTextClass.whitespaceOrNewline) == "Ab", "trimming")
 check(MGTextClass.trimming(" \u{0301}", MGTextClass.whitespaceOrNewline).unicodeScalars.elementsEqual(["\u{0301}"]), "trimming keeps a mark")
 
-print("text-class snapshot check: \(MGTextClass.all.count) tables, \(classes.count) class fixtures, \(failures) failures")
+print("text-class snapshot check: \(MGTextClass.all.count) tables, \(classes.count) class fixtures, \(pinned) allowlisted scalars, \(failures) failures")
 exit(failures == 0 ? 0 : 1)

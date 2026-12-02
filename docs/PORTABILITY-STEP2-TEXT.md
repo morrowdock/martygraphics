@@ -139,18 +139,22 @@ These still use `CharacterSet` or `trimmingCharacters`. Each one is a later, sep
 
 "Any Swift host" means the test uses no Apple API. The XCTest cases have run only on macOS, because the package
 does not build on Linux today. The standalone snapshot check needs only the two table files. It ran on Linux
-(Swift 6.4.3, Ubuntu on WSL2, 2026-12-02): 5 tables, 74 class fixtures, 0 failures.
+(Swift 6.4.3, Ubuntu on WSL2, 2026-12-02): 5 tables, 78 class fixtures, the 24,735 scalars of the macOS 26.7 allowlist,
+0 failures.
 
 The fixtures are in [`fixtures/semantics/text/cases.json`](fixtures/semantics/text/cases.json). They use the
 manifest format of the [scene parse fixtures](fixtures/scene-parse-parity/expectations.json): `reason` is the
 Python checker's result, and an `expectedDifference` would record a different Swift result with a reason.
 
-- 74 class fixtures: the first and last scalar of each class run, the scalar just outside it, U+2028 and U+2029,
+- 78 class fixtures: the first and last scalar of each class run, the scalar just outside it, U+2028 and U+2029,
   U+200B, combining marks (Mn, Mc, Me), number classes (Nd, Nl, No), non-BMP letters and controls (U+10000,
-  U+1D400, U+110BD, U+E0001…U+E007F), the Apple `letters` gaps (U+17000, U+105C0) and U+10FFFF.
-- 57 scene fixtures: control and format characters in a title, blank titles, trimming, combining marks, non-BMP
+  U+1D400, U+110BD, U+E0001…U+E007F), the Apple `letters` gaps (U+17000, U+105C0), U+10FFFF, and the macOS 26.7
+  difference (VS17 U+E0100, VS18 U+E0101, VS144 U+E017F, unassigned U+E0201).
+- 61 scene fixtures: control and format characters in a title, blank titles, trimming, combining marks, non-BMP
   text, an emoji ZWJ sequence (refused: U+200D is Cf), line feeds in narration and code, U+2028 and U+0085 in
-  narration, all-whitespace code, identifiers, placeholder names and unknown-key reason names.
+  narration, all-whitespace code, identifiers, placeholder names and unknown-key reason names. Four scenes cover
+  the macOS 26.7 difference: U+845B U+E0101 (an ideographic variation sequence), U+E0100 alone, U+E0080 and U+E0201.
+  All four are accepted, by the tables and by the Python checker.
 
 The [semantic fixture runner](../tools/semantic_fixtures.py) skips the `text/` folder, which has its own tests.
 
@@ -159,7 +163,7 @@ The [semantic fixture runner](../tools/semantic_fixtures.py) skips the `text/` f
 `tools/scene_v1_check.py` was not changed. It refuses Cc, Cf, Zl and Zp with `unicodedata` and treats a text as
 blank with `str.strip()`. Its result depends on the Unicode data of the Python that runs it:
 
-| Python (Unicode data) | Refusal set vs `control` + U+2028 + U+2029 | Blank test vs `whitespaceOrNewline` | 57 scene fixtures |
+| Python (Unicode data) | Refusal set vs `control` + U+2028 + U+2029 | Blank test vs `whitespaceOrNewline` | 61 scene fixtures |
 | --- | --- | --- | --- |
 | 3.13.14 (15.1), Windows | 0 differences | 0 differences | all agree |
 | 3.10.12 (13.0), Ubuntu on WSL2 | 9 differences | 0 differences | all agree |
@@ -213,8 +217,28 @@ there (as a control character, with the field's reason). It is now accepted, as 
   U+E0100 on every system, and all 240 supplement selectors on macOS 27.2.1, so this change does not add that
   risk. It does make it uniform.
 
-The Python test checks that every allowlisted scalar is neither Cc, Cf, Zl nor Zp, and that the macOS 26.7 entry
-is exactly this pattern.
+**Decision (FD, 2026-12-02): allow.** The tables keep the macOS 27.2.1 result and accept these scalars on every
+system. Reasons: the macOS 26.7 set is an Apple defect, not a Unicode rule (VS17 is not a control character but
+VS18 is), variation selectors are Mn, and unassigned code points are Cn; Unicode classes none of them as a control.
+The other choice, refusing them in the tables, would change results on macOS 27.2.1.
+
+The allowlist entry `macOS 26.7` in
+[`apple-os-differences.json`](fixtures/semantics/text/apple-os-differences.json) lists 510 ranges, all `appleOnly`
+in `controlCharacters` (`tableOnly` is empty):
+
+- U+E0101 and U+E0120…U+E017F (block E01: variation selectors);
+- U+Ex01 and U+Ex20…U+Ex7F for each block x = E02 … EFF (unassigned).
+
+Three checks pin it, so a regenerated table or a changed list cannot pass silently:
+
+- `tools/tests/test_text_classes.py` checks that the entry is exactly this pattern (24,735 scalars: 97 Mn, the rest
+  Cn), that no allowlisted scalar is Cc, Cf, Zl or Zp, and that the snapshot's `controlCharacters` holds none of them.
+- The Linux snapshot check (`tools/text-classes/snapshot-check`) checks the same pattern against the compiled
+  `MGTextClass.control`.
+- `TextClassTests.testTablesEqualAppleCharacterSet` on macOS 26.7 fails on any difference outside the entry.
+
+The four scene fixtures above are accepted by both the tables and the Python checker
+(`tools/scene_v1_check.py`, unchanged) on Python 3.13 and on Python 3.10.
 
 ### Not measured
 

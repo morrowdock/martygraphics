@@ -24,7 +24,7 @@ to it in order.
 | `templates/` | 14 | Items and steps that `two_pointers` and `bst` resolve to, `hide`/`over`, and template parameter refusals. Two of these refusals are visible only to Swift |
 | `patches/` | 1 | A 13-patch transaction sequence: accepted patches, a failed update that rolls back a valid first op, a stale revision, references, closed envelopes, unknown ops, immutable keys, step range, op count and bad JSON |
 | `streams/` | 6 | Preview growth and strict `finish()`, including streams that previewed and then failed (one on a repeated key) |
-| `text/` | 74 + 57 | Portability step 2: text-class fixtures and scene fixtures for control and format characters, blank text, trimming, combining marks, non-BMP text, identifiers and placeholder names. Its own manifest (`cases.json`) and table snapshot; see [step 2](../../PORTABILITY-STEP2-TEXT.md) |
+| `text/` | 78 + 61 | Portability step 2: text-class fixtures and scene fixtures for control and format characters, blank text, trimming, combining marks, non-BMP text, identifiers and placeholder names. Its own manifest (`cases.json`) and table snapshot; see [step 2](../../PORTABILITY-STEP2-TEXT.md) |
 | `timeline/` | 3 | `move` easing and vector following, step visibility with cumulative edits, patch blending of angles and points, and the spring curve |
 
 The `text/` folder does not use the format below. It uses the manifest format of the

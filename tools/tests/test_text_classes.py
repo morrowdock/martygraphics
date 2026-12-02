@@ -74,6 +74,8 @@ class TextClassTests(unittest.TestCase):
         self.assertEqual((len(values), len(selectors)), (24735, 97))
         self.assertTrue(all(unicodedata.category(chr(v)) == "Mn" for v in selectors))
         self.assertTrue(all(unicodedata.category(chr(v)) == "Cn" for v in values if v not in selectors))
+        control = self.tables["controlCharacters"]
+        self.assertFalse([v for v in values if tc.contains(control, v)], "the table must accept every allowlisted scalar")
 
     def test_malformed_tables_are_refused(self):
         for tokens in ([], ["0041-"], ["0041-0030"], ["0041", "0042"], ["0041-005A", "0050"], ["41"], ["110000"],
