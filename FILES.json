@@ -1067,7 +1067,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGModel.swift",
-      "sha256": "a6db649c4757acbf549a9ae76ebac765ac4a16c893a8edef9d1ee6cdca2d8809"
+      "sha256": "12fc0de004f4563be2513ee8344f8f66aefd5046161a6609149eadff8a7eacb6"
     },
     {
       "path": "Sources/MartyGraphics/MGMovieWriter.swift",
