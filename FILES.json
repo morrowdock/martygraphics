@@ -2631,7 +2631,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "36d05ba6224e052569dca2415e78967b50465fa9c39509b65ff68188a65b4108"
+      "sha256": "880e189354a2900888fab754782ebb37017dce78b224a56a3fcc56847e78e8d4"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -4003,7 +4003,7 @@
     },
     {
       "path": "tools/parity/README.md",
-      "sha256": "975bf5253497b041091d91b0b3e9a8aa9fe9e87ad42d418bd61e3e1d71e0274a"
+      "sha256": "803626b7b5157971edf9adc6eb8fd3fa0328d0500fc04add35a427ee313c4c93"
     },
     {
       "path": "tools/parity/calibration.json",
@@ -4031,7 +4031,7 @@
     },
     {
       "path": "tools/parity/chip_tolerance.py",
-      "sha256": "2edf0db0f0df4367ff87b227e02e1e3dbe7d9eeac9d5198515cde8c8d520f71d"
+      "sha256": "03bfc06b4ad02fcfba604fc65d03b5051f0e92acbc56b0a5c7713af9dd0c42d7"
     },
     {
       "path": "tools/parity/compare.py",
@@ -4155,7 +4155,7 @@
     },
     {
       "path": "tools/tests/test_chip_tolerance.py",
-      "sha256": "83803f83ad71c50153fe00047115ee36eafa88c843a959a8cb0547133a64c5bf"
+      "sha256": "da6d6e682bd49e559ee03bb13fdfededbf007199e3202c6bea64ad2f88f9d666"
     },
     {
       "path": "tools/tests/test_design_palette.py",

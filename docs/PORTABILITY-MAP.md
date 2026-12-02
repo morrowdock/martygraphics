@@ -395,7 +395,7 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/scene_v1_check.py` | argparse, json, math, mg_expr, mg_math, os, pathlib, re, stat, tools, unicodedata |
 | `tools/semantic_fixtures.py` | argparse, json, math, pathlib, scene_v1_check, sys |
 | `tools/tests/test_check_dco.py` | os, pathlib, subprocess, sys, tempfile, unittest |
-| `tools/tests/test_chip_tolerance.py` | chip_tolerance, importlib, pathlib, sys, unittest |
+| `tools/tests/test_chip_tolerance.py` | PIL, chip_tolerance, importlib, pathlib, sys, tempfile, unittest |
 | `tools/tests/test_design_palette.py` | itertools, math, pathlib, re, unittest |
 | `tools/tests/test_design_v2_glyphs.py` | pathlib, re, unittest |
 | `tools/tests/test_design_v2_parity.py` | pathlib, re, unittest |

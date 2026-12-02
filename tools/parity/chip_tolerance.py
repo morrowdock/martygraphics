@@ -6,8 +6,9 @@
 
 SwiftUI's `ImageRenderer.cgImage` draws the same chip in a few raster states, chosen by what the process drew before.
 Two frames of one chip are the same chip when they differ only as those states do (`check`). Without `--box`, the box is
-the bounding box of the pixels that differ from the top-left pixel in either frame: a chip on an empty board. Exit 0
-when the frames match within the tolerance, 1 when not. Loading PNGs needs Pillow; `check` itself does not.
+the bounding box of the pixels that differ from the top-left pixel of OLD, the reference: a chip on an empty board. A
+change that only NEW has lies outside that box and fails. When OLD is one flat colour, the frames must be identical.
+Exit 0 when the frames match within the tolerance, 1 when not. Loading PNGs needs Pillow; `check` itself does not.
 """
 import argparse
 import sys
@@ -20,15 +21,15 @@ EDGE_ROWS = 2  # the outline's bottom edge: the last rows of the box
 ONE_SHARE = 0.03  # share of the box's pixels that may differ by exactly 1
 
 
-def box_of(old, new, width, height):
-    """The bounding box (x, y, w, h) of the pixels that differ from the top-left pixel in either frame, or None."""
+def box_of(reference, width):
+    """The bounding box (x, y, w, h) of the pixels of the reference frame that differ from its top-left pixel, or None
+    when it is one flat colour. Only the reference sets the box, so a change in the candidate cannot widen it."""
+    ground = reference[0]
     xs, ys = [], []
-    for frame in (old, new):
-        ground = frame[0]
-        for i, pixel in enumerate(frame):
-            if pixel != ground:
-                xs.append(i % width)
-                ys.append(i // width)
+    for i, pixel in enumerate(reference):
+        if pixel != ground:
+            xs.append(i % width)
+            ys.append(i // width)
     if not xs:
         return None
     return (min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1)
@@ -83,10 +84,12 @@ def main(argv=None):
     if (width, height) != (new_width, new_height):
         print(f"FAIL: sizes differ, {width}x{height} and {new_width}x{new_height}")
         return 1
-    box = tuple(int(v) for v in args.box.split(",")) if args.box else box_of(old, new, width, height)
+    box = tuple(int(v) for v in args.box.split(",")) if args.box else box_of(old, width)
     if box is None:
-        print("SAME: both frames are one flat colour")
-        return 0
+        same = old == new
+        print(("PASS" if same else "FAIL") + ": the reference is one flat colour; the frames are "
+              + ("identical" if same else "not identical"))
+        return 0 if same else 1
     ok, stats = check(old, new, width, height, box)
     print(("PASS" if ok else "FAIL") + f": box {box}, " + ", ".join(f"{k} {v}" for k, v in stats.items()))
     return 0 if ok else 1

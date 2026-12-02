@@ -180,10 +180,12 @@ Results with no detection (`limit` in `cases.json`, reported and not asserted): 
 up to 114 px, with a worst channel delta of 46. The changes were on the edges of the chip text and on the bottom row of
 the outline.
 
-**Cause: SwiftUI, outside our code.** `ImageRenderer.cgImage` draws a stroke or a text run that the process drew
-before in another raster state than its first draw. After one or two draws of the same content, the bytes change once
-and then stay. Fills do not change. Which state a still gets depends on what the process drew before it. Evidence
-(macOS 27.2.1, Apple M1, `588ea96`):
+**What is observed: `cgImage` output depends on the process, not only on the input.** The same `Canvas` content
+through `ImageRenderer.cgImage` gives different bytes depending on what the process drew before it, and a fresh
+process does not always start in the same state. In the runs below, the bytes changed once after one or two draws of
+the same content and then stayed. The mechanism inside SwiftUI (a cache or anything else) is not known, and these
+runs do not show whether text has a warm-up of its own. Every hash below is of the frame after `srgb8`, the 8-bit sRGB
+redraw in `NativeWebParityFrameTests`. Evidence (macOS 27.2.1, Apple M1, `588ea96`):
 
 - [ChipRasterDeterminismTests.swift](../../Tests/MartyGraphicsTests/ChipRasterDeterminismTests.swift) draws the 8
   chip stills 6 times in one process. The 3 Studio stills give first-draw bytes, then repeat bytes in rounds 2–6.
@@ -196,16 +198,17 @@ and then stay. Fills do not change. Which state a still gets depends on what the
   (960 × 540, step 0) at its third. The Paper stills looked stable only because every run drew them after the Studio
   ones. Twelve other boards (4 showcase scenes × 3 themes, last step) did not change by their third draw.
 - One probe per process: a pill outline stroke, a plain rectangle stroke and the chip text each change at their third
-  draw. The pill fill does not change in 3 draws, and neither did one whole chip drawn over an extra board fill, so
+  draw. The rectangle probe draws no chip and no text, so the change needs neither the chip layout nor a font. The pill fill does not change in 3 draws, and neither did one whole chip drawn over an extra board fill, so
   the number of draws before the change is not fixed.
-- `Canvas(rendersAsynchronously: true)`, `Canvas(opaque: true)` and `.drawingGroup()` give the same bytes as the
-  default in every round.
+- Only three settings were tried: `Canvas(rendersAsynchronously: true)`, `Canvas(opaque: true)` and
+  `.drawingGroup()`. Each gives the same bytes as the default in every round.
 
 The suspects named for this issue (font registration and warm-up, the variable-font instance, scale and colour space,
-the sub-pixel origin of the text and the outline) cannot explain it on their own: one input in one process gives
-different bytes at its first and later draws, and a new process repeats the same sequence.
+the sub-pixel origin of the text and the outline) are not needed for the change: a plain rectangle stroke shows it,
+and one input in one process gives different bytes at its first and later draws. Whether any of them adds to it for
+text is not resolved.
 
-**Not used: a raster path with no such cache.** `ImageRenderer.render(rasterizationScale:renderer:)` into an 8-bit
+**Not used: a raster path that does not change between draws.** `ImageRenderer.render(rasterizationScale:renderer:)` into an 8-bit
 sRGB `CGContext` gives the same bytes for the 8 chip stills at every draw and in every process (3 processes, 6
 rounds, drawn before and after `cgImage`). But it rasterizes differently, so it would change every native frame. The 1 px chip outline covers two rows
 at about half strength, where `cgImage` covers one. The plot grid's out-of-range `grid.opacity(1.5)` is clamped. On
@@ -219,8 +222,10 @@ python3 -m pip install pillow    # only to read the PNGs
 python3 tools/parity/chip_tolerance.py OLD.png NEW.png [--box X,Y,W,H]
 ```
 
-The box is the chip with its outline, in pixels. Without `--box`, the box is the bounding box of the pixels that
-differ from the top-left pixel: a chip alone on an empty board, as in the review stills. The frames match when:
+The box is the chip with its outline, in pixels. Without `--box`, the box is the bounding box of the pixels of OLD,
+the reference, that differ from its top-left pixel: a chip alone on an empty board, as in the review stills. Only OLD
+sets the box, so a change that only NEW has falls outside it and fails. When OLD is one flat colour, the frames must be
+identical. The frames match when:
 
 - no pixel outside the box differs;
 - a pixel differs by more than 1 (worst channel) only in the bottom 2 rows of the box, the outline's bottom edge, by
@@ -229,7 +234,7 @@ differ from the top-left pixel: a chip alone on an empty board, as in the review
 
 The command exits 0 on a match and 1 when not. Calibration: every pair of measured states of the 8 chip stills (9
 pairs, from the stored stills, the repro runs and the setting runs). The final repro run's 5 pairs also pass. The worst pair has 85 pixels 1 apart (2.2 % of its box) and
-88 pixels on the bottom row, up to 49 apart (Paper, 320 px phone). All 9 pairs pass. These fail: the `CGContext`
+88 pixels on the bottom row, up to 49 apart (Paper, 320 px phone). All 9 pairs pass with either frame as the reference. These fail: the `CGContext`
 raster above (all 8 stills), the chip moved by 1 px across or down, the chip ink 3 levels more red, and another scope.
 [chip-states](chip-states) holds two measured first-draw and repeat-draw pairs (cropped to the top 200 rows), and
 `tools/tests/test_chip_tolerance.py` checks the rule on them and on synthetic frames.
