@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "3bc5fc087e6cfdaab5859c8615ba3d2e227dec618dea08fef4b5366561a6bd38"
+      "sha256": "36b250e700e78c89f7f42f9a37c0e790022739f7dee47a53b4694047046a9193"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1698,6 +1698,10 @@
       "sha256": "12469a224de99fdc4a846e486f729a4151b96ba2fe9153e491a99e17d7606407"
     },
     {
+      "path": "Tests/MartyGraphicsTests/NativeWebParityFrameTests.swift",
+      "sha256": "3421dd2a9fb34018e258d0e30e0059574f9d9b0bd6247ca52dae82e6f00c8612"
+    },
+    {
       "path": "Tests/MartyGraphicsTests/ParserRegressionTests.swift",
       "sha256": "9b1b53049255b8dce77a3009952d8ffacf9e1b5d11529f2f21f96c08796147c4"
     },
@@ -2623,7 +2627,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "4fea1a29d5d4fa759161c3d994d31010a4a995bd775ee4b59055efee8b31227e"
+      "sha256": "04024dbf4542647a22cb56cd2b4cdb6a8c08471e95d0cdfdd67726b01aa51402"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -3986,6 +3990,42 @@
       "sha256": "671d2a206782997310f24e60278ba616fda0e2fe4c384aa7dc7862bf5d868da4"
     },
     {
+      "path": "tools/parity/.gitignore",
+      "sha256": "a888b9df89402a815bdb15d30c5280b090be11655ab4cc2299ce748d44cd6ed4"
+    },
+    {
+      "path": "tools/parity/BASELINE-2026-12-01.md",
+      "sha256": "aa1d842371df25887c3aa9e1d57c375adcdb888c2aafa6f28837d36cfab9fd94"
+    },
+    {
+      "path": "tools/parity/README.md",
+      "sha256": "b347b2ae56100f2fd0ad2cb6343b01c1d95143a1c109c72148215bef54c97e81"
+    },
+    {
+      "path": "tools/parity/calibration.json",
+      "sha256": "ac0670749c113a0a684c2c74a5b08fbd91c4f967260ae5a3631c281dcd6e595e"
+    },
+    {
+      "path": "tools/parity/cases.json",
+      "sha256": "35c0b71737e191cc07d1cf31dadefe573e4e6c7828da53c2e43a56ac97c30679"
+    },
+    {
+      "path": "tools/parity/compare.py",
+      "sha256": "5b86a7033abef283cb92d54031543e63bff4dcddd4f39bdc5885c78aec34d384"
+    },
+    {
+      "path": "tools/parity/controls/handoff-queue-moved.json",
+      "sha256": "ab4ee98ce677a3d1629f503c0534770a67f14e949339403b20dc02dc66cc7d35"
+    },
+    {
+      "path": "tools/parity/controls/handoff-queue-store.json",
+      "sha256": "c57181615587a814d1ef177368aa85c52efde68a759a0b03eb59c7e4d3156ddb"
+    },
+    {
+      "path": "tools/parity/render_web.mjs",
+      "sha256": "6e53452add14e1c9e110cc59d136ac4f7847aa756270e56ce3dea73b7a19260b"
+    },
+    {
       "path": "tools/portability_map.py",
       "sha256": "5e6c2af5141526b8ad5b6ae14596a854a13dd2e9c9085d3f35347f67199e231b"
     },
@@ -4100,6 +4140,10 @@
     {
       "path": "tools/tests/test_design_v2_parity.py",
       "sha256": "a72f62eb464d6cda4259cc20e91ac26017a5378e99078f9d1f7bdb5bcb85bfd7"
+    },
+    {
+      "path": "tools/tests/test_frame_parity.py",
+      "sha256": "7c3ab86a9526d0d28e566911004e33b48a69917a60ae95d3f93357acd64ace47"
     },
     {
       "path": "tools/tests/test_mg_expr.py",

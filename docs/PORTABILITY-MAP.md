@@ -374,6 +374,7 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/check_dco.py` | re, subprocess, sys |
 | `tools/mg_expr.py` | fractions, math, unicodedata |
 | `tools/mg_math.py` | math, mg_expr, sys, tools |
+| `tools/parity/compare.py` | PIL, argparse, hashlib, json, numpy, pathlib, sys |
 | `tools/portability_map.py` | argparse, ast, collections, pathlib, re, sys |
 | `tools/render-blender/mgrender/__init__.py` | — |
 | `tools/render-blender/mgrender/busyguard.py` | os, re, subprocess, sys |
@@ -396,6 +397,7 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/tests/test_design_palette.py` | itertools, math, pathlib, re, unittest |
 | `tools/tests/test_design_v2_glyphs.py` | pathlib, re, unittest |
 | `tools/tests/test_design_v2_parity.py` | pathlib, re, unittest |
+| `tools/tests/test_frame_parity.py` | compare, importlib, json, numpy, pathlib, sys, tempfile, unittest |
 | `tools/tests/test_mg_expr.py` | fractions, json, math, mg_expr, pathlib, sys, unittest |
 | `tools/tests/test_mg_math.py` | json, mg_math, pathlib, scene_v1_check, sys, unittest |
 | `tools/tests/test_portability_tools.py` | copy, importlib, json, pathlib, subprocess, sys, tempfile, unittest |

@@ -1,0 +1,211 @@
+# Native↔web frame parity
+
+This harness compares the pixels of native frames from `MGCanvasRenderer` (Swift) with frames from the web
+prototype (`tools/web-renderer`) for the same scene, step, time, theme and focus motion. The design v2 checks that
+existed before it compare tokens and frame tables only (`tools/tests/test_design_v2_parity.py`,
+`tools/web-renderer/parity/focus-motion.json`). This harness compares drawn frames.
+
+It does not claim pixel parity. A pass means that the frames agree within the tolerance below. The tolerance was
+calibrated on real Swift captures.
+
+## What it compares
+
+[cases.json](cases.json) has 8 cases at 1920 × 1080 px, scale 1 (u = 1). Both halves read it.
+
+| Case | Scene | Step | Theme | Focus motion |
+| --- | --- | ---: | --- | --- |
+| `handoff-studio-settled` | Showcase `handoff` (node, edge, highlight) | 1 | Studio | settled |
+| `handoff-paper-settled` | `handoff` | 1 | Paper | settled |
+| `handoff-studio-drawon-f41` | `handoff` | 1 | Studio | f41: the ring is half drawn on |
+| `tree-paper-drawon-f41` | Showcase `tree` (`bst` template) | 2 | Paper | f41 |
+| `function-studio-reduce-f3` | Showcase `function` (plot ring) | 0 | Studio | Reduce Motion f3: the 6-frame crossfade at 50% |
+| `function-paper-settled` | `function` | 0 | Paper | settled |
+| `motion-paper-reduce-f3` | Showcase `motion` (ball, path, text), t = 1 s | 0 | Paper | Reduce Motion f3 |
+| `motion-studio-settled` | `motion`, t = 1 s | 0 | Studio | settled |
+
+Each frame is the board as `MartyGraphicsView` draws it. It uses `MGTimeline.items` of the step at `time` and the
+step camera (else the scene camera), fitted to the whole canvas. The focus motion is
+`MGFocusMotion.at(frame / 30, reduceMotion:)`, or `focusMotionAt` on the web. Both sides compute the motion from the
+same frame number.
+
+**Masks.** The native board draws a scope chip for `bst` and plot scenes. The web prototype does not draw it yet; a
+separate branch (`feat/web-v2-chrome`) ports it. Only that chip is masked, and only on the three cases that have one.
+The native board path draws no title and no caption bar, so nothing else is masked.
+
+| Mask | Rectangle (x, y, w, h) | Cases | Share of frame |
+| --- | --- | --- | ---: |
+| `chip` | 1041, 64, 783, 60 | `tree-paper-drawon-f41`, `function-studio-reduce-f3`, `function-paper-settled` | 2.3% |
+
+At u = 1 the chip is 56 px tall (1.85 × the 30 px caption). It sits at y 65, right-aligned 1 px inside the safe
+area, and has a 2 u outline. Its width follows its text and was not measured, because there is no native frame yet. A
+chip wider than the band shows as a failure left of the band.
+
+**What a pass does not establish.** A pass says nothing about pixels inside the band:
+
+- It does not establish that the chip matches.
+- In `tree-paper-drawon-f41` the band covers the top of the root node "12" and its outline (2761 drawn px in the web
+  frame, x 1238–1360, y 82–123). A missing or recoloured upper part of that node is not detected. The rest of the
+  node, its edges and its label are compared.
+- The function frames draw nothing else in the band.
+- Label placement that the chip pushes is compared, because the labels lie outside the band.
+
+The report repeats this statement and gives `hidden_px` for each case: the drawn pixels under a mask in either frame.
+The residual search only takes unmasked pixels as match candidates, in both directions. A pixel beside the band
+therefore cannot match a colour inside it. When the web chrome lands, remove the mask and recalibrate.
+
+## Run it
+
+### Web half (StarkPC or any machine with Node 20+)
+
+```sh
+cd tools/web-renderer && npm ci && npm run build && cd ../..
+node tools/parity/render_web.mjs                                  # tools/parity/out/web/<id>.png, controls/, manifest.json
+python3 tools/parity/compare.py --controls --web tools/parity/out/web
+```
+
+`render_web.mjs` uses the web renderer's headless Chromium session (`scripts/browser.mjs`: `--mute-audio`, sRGB,
+no LCD text, no network). It uses `tools/web-renderer` in read-only mode. The manifest records the commit, the
+platform, Node, the Chromium version and the SHA-256 of each PNG. Two runs on the same machine give byte-identical
+PNGs.
+
+### Native half (macOS, on the Mac mini)
+
+From a clean checkout of the same commit:
+
+```sh
+MG_PARITY_OUT="$PWD/tools/parity/out/native" MG_PARITY_COMMIT="$(git rev-parse HEAD)" \
+  swift test --filter NativeWebParityFrameTests
+```
+
+[NativeWebParityFrameTests.swift](../../Tests/MartyGraphicsTests/NativeWebParityFrameTests.swift) writes
+`<id>.png` (8-bit sRGB) and `manifest.json` to `MG_PARITY_OUT`. If `MG_PARITY_OUT` is not set, the test skips and
+writes nothing, so CI and a plain `swift test` are not affected. Copy `tools/parity/out/native/` to the machine that
+has the web frames.
+
+### Compare
+
+```sh
+python3 -m pip install numpy pillow    # the comparison needs both; the case-file tests do not
+python3 tools/parity/compare.py --native tools/parity/out/native --web tools/parity/out/web
+```
+
+This command writes `tools/parity/out/report/report.md`, `result.json` and one `<id>-diff.png` per case. Each diff
+PNG shows native, web and the residual × 2 side by side. Masks are hatched grey, tiles over the changed-area limit are
+outlined red, and the worst region is outlined orange. The command exits 1 if a case fails, if a frame is missing,
+or if the frame sizes do not match `cases.json`. It warns if the native and web commits differ.
+
+### Recalibrate
+
+```sh
+node tools/web-renderer/scripts/parity-native.mjs --out tools/parity/out/swift-pairs
+python3 tools/parity/compare.py --calibrate tools/parity/out/swift-pairs --web tools/parity/out/web --out tools/parity/out/calibration
+```
+
+The command checks that all 60 expected pairs are present before it grades any: the 58 frames of `parityCases()`
+and both negative controls of `negativeControls()` (`tools/web-renderer/scripts/parity-cases.mjs`). It stops with an
+error if a pair is missing or unexpected. It exits 1 if a control or a Swift pair gets the wrong verdict. Its result
+is in
+[calibration.json](calibration.json).
+
+## The metric
+
+`compare.py` does not test byte equality. It calculates four numbers over the unmasked pixels:
+
+- **`mae`**: the mean absolute RGB difference, 0–255, with no shift.
+- **`residual`**: for each pixel, the worst-channel difference to the best-matching pixel within 2 px in the other
+  frame, taken both ways. A mark that moved by 2 px or less, or that has different anti-aliasing, scores near 0. A
+  missing, extra or recoloured mark keeps its full contrast.
+- **`region_residual`**: the largest mean residual over an 8 × 4 grid of regions. Regions that are more than 75%
+  masked are skipped.
+- **`changed_area`**: the largest area of residual > 64, in u², in any 64 u tile. This number finds small missing or
+  moved marks, such as a ring arc or a node.
+- **`ssim`**: a mean SSIM on Rec. 709 luma at half resolution (2 × 2 box), 7 × 7 uniform window, standard constants.
+
+## Thresholds
+
+| Metric | Limit | Real Swift↔web pairs that must pass (52) | Negative controls |
+| --- | ---: | --- | --- |
+| `mae` | ≤ 4.0 | worst 2.05 (overview shortest-path) | wrong theme 222 |
+| `region_residual` | ≤ 8.0 | worst 3.46 (overview shortest-path) | wrong step 19.9; wrong theme 234 |
+| `ssim` | ≥ 0.90 | worst 0.924 (overview function) | wrong theme 0.09 |
+| `changed_area` | ≤ 96 u² | worst 40 (overview motion) | Swift: label Queue→Store 156, "B" removed 232; web: draw-on 537, Reduce Motion 497, wrong step 701, node moved 6 px 1058 |
+
+The real pairs are the November Swift captures in `docs/assets/native` (provenance there), cropped and paired with
+web renders by `tools/web-renderer/scripts/parity-native.mjs`. The set is the 7 stills, every GIF frame and the 7
+overview boards: 60 pairs with that script's 2 negative controls. These captures use the classic theme with SF Pro
+against Segoe UI. They are the only native pixels in the repository. They include real font and anti-aliasing
+differences, and the thresholds must allow for these.
+
+Why each limit is set where it is:
+
+- **`changed_area` ≤ 96 u²** is the main gate. It is 2.4 × the worst real pass (40) and below the smallest real
+  failure (156, one changed label). Every design v2 state control fails at 5 × the limit or more.
+- **`mae` ≤ 4.0** and **`region_residual` ≤ 8.0** are about 2 × the worst real pass. They catch broad changes with
+  low contrast that stay under the changed level of 64: a wrong fill, a wrong dim level or a colour shift.
+  `test_frame_parity.py` has a synthetic example of each.
+- **`ssim` ≥ 0.90** is a backstop for structural changes. The worst real pass is 0.924, and small boards with thin
+  text score lowest.
+
+Results that fail and are known:
+
+- All 6 two-pointers frames fail with `changed_area` 196–200. Their callout is 2.5 pt narrower on the web (SF Pro
+  against Segoe UI). The web renderer README lists this gap. The verdict for these frames is reported and not
+  asserted.
+
+Results with no detection (expected `limit` in `cases.json`):
+
+- A label change on the v2 board (`ctl-relabel`, Queue → Store) changes 31 u². This is below the limit, so the metric
+  does not detect it. Small text changes are not detected. The web renderer's edge-tile metric also has thin margins
+  on text (see its README).
+
+## Limits
+
+- The thresholds come from classic-theme captures at 760 × 440 and 500 × 270. No design v2 native frame has been
+  compared yet. After the first native run, check the report before you change a limit. Do not loosen a limit to
+  make a case pass. Record the reason first.
+- The native frames use Bricolage Grotesque and DM Mono for v2 labels. The web prototype uses the system font stack.
+  Expect text tiles to show residual.
+- Web frames depend on the platform's fonts. The evidence below comes from Windows only.
+- The harness covers 2D board frames only: no export chrome, no step transitions, no 3D.
+
+## Web results (2026-12-01, StarkPC)
+
+At commit `26f0662`, Windows 11, Node 24.14.1, Playwright 1.65.1, Chromium 159.0.8154.6 headless shell, Python 3.13
+with numpy 2.5 and Pillow 12.2:
+
+- `render_web.mjs` rendered all 8 cases and 6 rendered controls. A second run gave byte-identical PNGs.
+- `compare.py --calibrate` gave the expected verdict for all 7 gated web controls and all 60 Swift pairs: 52 pass, 2
+  negative controls fail and 6 two-pointers frames fail as known. Exit 0.
+- Native frames: see "Baseline status" below.
+- Re-baseline after the mask change (chip mask only, no masked match candidates): the web frames stayed
+  byte-identical, and all 60 Swift pairs gave the same numbers and verdicts (they are unmasked). The web controls
+  kept every verdict and every `changed_area`. Only `mae` and `ssim` moved slightly, because they now average over
+  more unmasked area: for example, the wrong theme `mae` went from 221.0 to 222.4. No threshold changed.
+
+## Baseline status (first native run, 2026-12-01)
+
+The first native run used the mini at `d518a27`. It was compared with the web frames above, and **all 8 cases
+fail**. Full numbers, provenance and frame hashes are in [BASELINE-2026-12-01.md](BASELINE-2026-12-01.md).
+
+| Case | Verdict | Main margin |
+| --- | --- | --- |
+| `handoff-studio-settled` | fail | `changed_area` 3799 u² (39.6 × the limit) |
+| `handoff-paper-settled` | fail | `changed_area` 3822 u² (39.8 ×); `region_residual` 10.8 (1.35 ×) |
+| `handoff-studio-drawon-f41` | fail | `changed_area` 3229 u² (33.6 ×) |
+| `tree-paper-drawon-f41` | fail | `changed_area` 3291 u² (34.3 ×); `region_residual` 11.8 (1.47 ×) |
+| `function-studio-reduce-f3` | fail | `changed_area` 447 u² (4.7 ×); `region_residual` 14.1; `mae` 5.14; `ssim` 0.898 |
+| `function-paper-settled` | fail | `changed_area` 408 u² (4.3 ×); `region_residual` 8.46 (1.06 ×) |
+| `motion-paper-reduce-f3` | fail | `changed_area` 3075 u² (32.0 ×) |
+| `motion-studio-settled` | fail | `changed_area` 3166 u² (33.0 ×) |
+
+Suspected causes. These are observations from the code and a few pixel checks, not conclusions:
+
+- The web keeps the classic node and body look in Studio and Paper. Native v2 uses `objectFill` for nodes and a 25%
+  fill for bodies.
+- The web has no v2 text scaling or fonts, and draws plain text in the item hue, not in `ink`.
+- The web plot keeps its panel, glow and item colour. Native v2 draws the first plot in blue, with no panel, and sets
+  its ticks lower and larger.
+
+The baseline file has file:line references for each cause. The fixes belong to the web renderer
+(`feat/web-v2-chrome`). The thresholds are unchanged, and these failures are far outside the calibrated range.
+`compare.py` stays a manual tool and is not run in CI.

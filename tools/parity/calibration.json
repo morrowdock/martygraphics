@@ -1,0 +1,648 @@
+{
+ "about": "Calibration of tools/parity/compare.py (README.md, Thresholds): the web controls of cases.json and the 60 Swift capture pairs written by tools/web-renderer/scripts/parity-native.mjs. Regenerate with the commands in README.md.",
+ "thresholds": {
+  "mae": 4.0,
+  "region_residual": 8.0,
+  "ssim": 0.9,
+  "changed_area": 96.0
+ },
+ "web": {
+  "renderer": "web",
+  "commit": "af655f4f9b9cb5999a843f14fda3c06be045b3aa",
+  "platform": "Windows_NT 10.0.26300 x64",
+  "node": "v24.14.1",
+  "chromium": "159.0.8154.6"
+ },
+ "controls": [
+  {
+   "id": "ctl-theme",
+   "expect": "fail",
+   "got": "fail",
+   "why": "Wrong theme.",
+   "hidden_px": 0,
+   "mae": 222.421,
+   "region_residual": 234.0,
+   "ssim": 0.0953,
+   "changed_area": 4096.0
+  },
+  {
+   "id": "ctl-drawon",
+   "expect": "fail",
+   "got": "fail",
+   "why": "Ring half drawn on instead of settled.",
+   "hidden_px": 0,
+   "mae": 0.117,
+   "region_residual": 2.956,
+   "ssim": 0.9989,
+   "changed_area": 537.0
+  },
+  {
+   "id": "ctl-reduce",
+   "expect": "fail",
+   "got": "fail",
+   "why": "Reduce Motion crossfade at 50% instead of settled.",
+   "hidden_px": 0,
+   "mae": 0.789,
+   "region_residual": 4.043,
+   "ssim": 0.9961,
+   "changed_area": 497.0
+  },
+  {
+   "id": "ctl-step",
+   "expect": "fail",
+   "got": "fail",
+   "why": "Focus and highlight on the wrong node.",
+   "hidden_px": 0,
+   "mae": 2.122,
+   "region_residual": 19.88,
+   "ssim": 0.9803,
+   "changed_area": 701.0
+  },
+  {
+   "id": "ctl-moved",
+   "expect": "fail",
+   "got": "fail",
+   "why": "The focused node moved 0.05 world units (about 6 px).",
+   "hidden_px": 0,
+   "mae": 0.603,
+   "region_residual": 4.194,
+   "ssim": 0.9878,
+   "changed_area": 1058.0
+  },
+  {
+   "id": "ctl-relabel",
+   "expect": "limit",
+   "got": "pass",
+   "why": "Node label Queue changed to Store. A known blind spot: the node text is small on the v2 board, so the change covers about 31 u², under the 96 u² floor.",
+   "hidden_px": 0,
+   "mae": 0.017,
+   "region_residual": 0.054,
+   "ssim": 0.9995,
+   "changed_area": 31.0
+  },
+  {
+   "id": "ctl-shift1",
+   "expect": "pass",
+   "got": "pass",
+   "why": "Whole frame shifted 1 px right and down.",
+   "hidden_px": 2895,
+   "mae": 0.304,
+   "region_residual": 0.001,
+   "ssim": 0.9913,
+   "changed_area": 0.0
+  },
+  {
+   "id": "ctl-blur",
+   "expect": "pass",
+   "got": "pass",
+   "why": "Gaussian blur, sigma 0.5 px: an anti-aliasing difference.",
+   "hidden_px": 0,
+   "mae": 0.082,
+   "region_residual": 0.324,
+   "ssim": 0.9998,
+   "changed_area": 0.0
+  }
+ ],
+ "swift_pairs": [
+  {
+   "id": "tree_png",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 0.663,
+   "region_residual": 1.279,
+   "ssim": 0.9965,
+   "changed_area": 12.0
+  },
+  {
+   "id": "two-pointers_png",
+   "expect": "known",
+   "got": "fail",
+   "mae": 1.111,
+   "region_residual": 2.17,
+   "ssim": 0.9821,
+   "changed_area": 200.0
+  },
+  {
+   "id": "handoff_png",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.068,
+   "region_residual": 1.467,
+   "ssim": 0.9882,
+   "changed_area": 0.0
+  },
+  {
+   "id": "function_png",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.114,
+   "region_residual": 1.296,
+   "ssim": 0.9705,
+   "changed_area": 0.0
+  },
+  {
+   "id": "counts_png",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.239,
+   "region_residual": 1.432,
+   "ssim": 0.979,
+   "changed_area": 16.0
+  },
+  {
+   "id": "motion_png",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 0.523,
+   "region_residual": 0.695,
+   "ssim": 0.9961,
+   "changed_area": 0.0
+  },
+  {
+   "id": "shortest-path_png",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.347,
+   "region_residual": 1.555,
+   "ssim": 0.9831,
+   "changed_area": 28.0
+  },
+  {
+   "id": "two-pointers_gif_0",
+   "expect": "known",
+   "got": "fail",
+   "mae": 1.693,
+   "region_residual": 2.879,
+   "ssim": 0.9799,
+   "changed_area": 200.0
+  },
+  {
+   "id": "two-pointers_gif_1",
+   "expect": "known",
+   "got": "fail",
+   "mae": 1.692,
+   "region_residual": 2.879,
+   "ssim": 0.9799,
+   "changed_area": 200.0
+  },
+  {
+   "id": "two-pointers_gif_2",
+   "expect": "known",
+   "got": "fail",
+   "mae": 1.692,
+   "region_residual": 2.879,
+   "ssim": 0.9799,
+   "changed_area": 200.0
+  },
+  {
+   "id": "two-pointers_gif_3",
+   "expect": "known",
+   "got": "fail",
+   "mae": 1.679,
+   "region_residual": 2.879,
+   "ssim": 0.98,
+   "changed_area": 200.0
+  },
+  {
+   "id": "shortest-path_gif_0",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.887,
+   "region_residual": 2.645,
+   "ssim": 0.9813,
+   "changed_area": 28.0
+  },
+  {
+   "id": "shortest-path_gif_1",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.882,
+   "region_residual": 2.747,
+   "ssim": 0.9813,
+   "changed_area": 40.0
+  },
+  {
+   "id": "shortest-path_gif_2",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.898,
+   "region_residual": 2.912,
+   "ssim": 0.9818,
+   "changed_area": 28.0
+  },
+  {
+   "id": "shortest-path_gif_3",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.893,
+   "region_residual": 2.739,
+   "ssim": 0.9816,
+   "changed_area": 28.0
+  },
+  {
+   "id": "shortest-path_gif_4",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.948,
+   "region_residual": 2.714,
+   "ssim": 0.9812,
+   "changed_area": 28.0
+  },
+  {
+   "id": "shortest-path_gif_5",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.916,
+   "region_residual": 2.753,
+   "ssim": 0.981,
+   "changed_area": 32.0
+  },
+  {
+   "id": "shortest-path_gif_6",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.903,
+   "region_residual": 2.69,
+   "ssim": 0.981,
+   "changed_area": 28.0
+  },
+  {
+   "id": "shortest-path_gif_7",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.917,
+   "region_residual": 2.69,
+   "ssim": 0.981,
+   "changed_area": 28.0
+  },
+  {
+   "id": "motion_gif_0",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.108,
+   "region_residual": 2.23,
+   "ssim": 0.9939,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_1",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.115,
+   "region_residual": 2.23,
+   "ssim": 0.9937,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_2",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.117,
+   "region_residual": 2.24,
+   "ssim": 0.9935,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_3",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.122,
+   "region_residual": 2.273,
+   "ssim": 0.9933,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_4",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.12,
+   "region_residual": 2.23,
+   "ssim": 0.9936,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_5",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.121,
+   "region_residual": 2.237,
+   "ssim": 0.9937,
+   "changed_area": 4.0
+  },
+  {
+   "id": "motion_gif_6",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.118,
+   "region_residual": 2.242,
+   "ssim": 0.9938,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_7",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.112,
+   "region_residual": 2.23,
+   "ssim": 0.9938,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_8",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.105,
+   "region_residual": 2.23,
+   "ssim": 0.9937,
+   "changed_area": 4.0
+  },
+  {
+   "id": "motion_gif_9",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.099,
+   "region_residual": 2.23,
+   "ssim": 0.9941,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_10",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.094,
+   "region_residual": 2.225,
+   "ssim": 0.9943,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_11",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.09,
+   "region_residual": 2.25,
+   "ssim": 0.9944,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_12",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.088,
+   "region_residual": 2.213,
+   "ssim": 0.9944,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_13",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.092,
+   "region_residual": 2.27,
+   "ssim": 0.9941,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_14",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.095,
+   "region_residual": 2.252,
+   "ssim": 0.994,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_15",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.104,
+   "region_residual": 2.234,
+   "ssim": 0.9939,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_16",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.109,
+   "region_residual": 2.246,
+   "ssim": 0.9938,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_17",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.116,
+   "region_residual": 2.251,
+   "ssim": 0.9937,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_18",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.118,
+   "region_residual": 2.336,
+   "ssim": 0.9935,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_19",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.122,
+   "region_residual": 2.364,
+   "ssim": 0.9933,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_20",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.12,
+   "region_residual": 2.285,
+   "ssim": 0.9936,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_21",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.12,
+   "region_residual": 2.304,
+   "ssim": 0.9937,
+   "changed_area": 4.0
+  },
+  {
+   "id": "motion_gif_22",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.117,
+   "region_residual": 2.238,
+   "ssim": 0.9938,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_23",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.11,
+   "region_residual": 2.23,
+   "ssim": 0.9939,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_24",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.102,
+   "region_residual": 2.23,
+   "ssim": 0.9938,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_25",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.097,
+   "region_residual": 2.23,
+   "ssim": 0.9942,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_26",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.093,
+   "region_residual": 2.23,
+   "ssim": 0.9943,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_27",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.089,
+   "region_residual": 2.23,
+   "ssim": 0.9944,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_28",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.088,
+   "region_residual": 2.23,
+   "ssim": 0.9944,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_29",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.093,
+   "region_residual": 2.23,
+   "ssim": 0.9941,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_30",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.096,
+   "region_residual": 2.23,
+   "ssim": 0.994,
+   "changed_area": 0.0
+  },
+  {
+   "id": "motion_gif_31",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.105,
+   "region_residual": 2.23,
+   "ssim": 0.9939,
+   "changed_area": 0.0
+  },
+  {
+   "id": "overview_png_tree",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 0.751,
+   "region_residual": 1.597,
+   "ssim": 0.9957,
+   "changed_area": 0.0
+  },
+  {
+   "id": "overview_png_two-pointers",
+   "expect": "known",
+   "got": "fail",
+   "mae": 1.821,
+   "region_residual": 4.691,
+   "ssim": 0.9699,
+   "changed_area": 196.0
+  },
+  {
+   "id": "overview_png_handoff",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.796,
+   "region_residual": 2.454,
+   "ssim": 0.9822,
+   "changed_area": 20.0
+  },
+  {
+   "id": "overview_png_function",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 1.979,
+   "region_residual": 2.139,
+   "ssim": 0.9238,
+   "changed_area": 0.0
+  },
+  {
+   "id": "overview_png_counts",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 2.015,
+   "region_residual": 2.301,
+   "ssim": 0.9666,
+   "changed_area": 12.0
+  },
+  {
+   "id": "overview_png_motion",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 0.641,
+   "region_residual": 0.948,
+   "ssim": 0.9928,
+   "changed_area": 40.0
+  },
+  {
+   "id": "overview_png_shortest-path",
+   "expect": "pass",
+   "got": "pass",
+   "mae": 2.048,
+   "region_residual": 3.463,
+   "ssim": 0.9746,
+   "changed_area": 32.0
+  },
+  {
+   "id": "control_motion_png-without-B",
+   "expect": "fail",
+   "got": "fail",
+   "mae": 0.53,
+   "region_residual": 1.558,
+   "ssim": 0.9952,
+   "changed_area": 232.0
+  },
+  {
+   "id": "control_handoff_png-label-Queue-to-Store",
+   "expect": "fail",
+   "got": "fail",
+   "mae": 1.105,
+   "region_residual": 1.467,
+   "ssim": 0.9869,
+   "changed_area": 156.0
+  }
+ ]
+}
