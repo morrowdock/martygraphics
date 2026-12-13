@@ -8,6 +8,18 @@ this schema. Exit codes are 0 for a draft pass, 1 for a refused scene, 2 for
 invalid command usage and 3 for an unreadable path. The output identifies
 template scenes that still require Swift expansion.
 
+For repeated preflight, give the renderer driver all paths in one invocation.
+
+~~~sh
+python -I tools/web-renderer/scripts/python_checker_driver.py --files --pack graphs docs/fixtures/v1/scene.json docs/fixtures/v1/shortest-path.scene.json
+~~~
+
+The JSON array has one result per argument in order, including repeated paths.
+Each entry has a file and a status, with a template for a pass or a reason for
+a failure. A deferred pass still needs Swift expansion. Omit the pack for
+default registry parity. Unreadable inputs give exit 3 even if other scenes
+fail. Otherwise any rejection gives 1, all passes give 0 and usage errors give 2.
+
 The draft describes a standalone scene object. Statement envelopes, patches,
 lessons, explainer documents and opt-in programmatic video have their own
 protocols. Swift's `MGParser.scene(data:)` is the authority for acceptance.

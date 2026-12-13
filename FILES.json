@@ -2679,7 +2679,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "e0ed723021ccbe9ab47fc1801cb0e2b2aa3fa1ec99d46ab3c1a05c73a8048ce4"
+      "sha256": "8b076e66859918f41499a0ae8edde4be89fef3f208de97dc196b934fd6aee1e9"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -3963,7 +3963,7 @@
     },
     {
       "path": "docs/schemas/evidence/scene-v1/SWIFT-PARITY.md",
-      "sha256": "dc29ba2a65575e31d0bf3ad3f3c024f7a6a1faf659dd805794529f475b63577d"
+      "sha256": "725adc826d92e52d013cfc2196a7ce706b233b2ea1a7ff196817c2e772b337f5"
     },
     {
       "path": "docs/schemas/evidence/scene-v1/studio-draft.json",
@@ -3983,7 +3983,7 @@
     },
     {
       "path": "docs/schemas/scene-v1.schema-notes.md",
-      "sha256": "3810b33855ce4c2aec472c6bc0842e06139133fb2cbc3ac5e431f56251b8618e"
+      "sha256": "7306ca1c91af833edd519244facbbd5c72d405771645ce27ab4d1bf8badc8e62"
     },
     {
       "path": "evals/dev-authoring/FREEZE.json",
@@ -4387,7 +4387,7 @@
     },
     {
       "path": "tools/tests/test_scene_v1_schema.py",
-      "sha256": "1980cdb90b03e7163c2867a945c81dfddabdc57508894b081e5a7ab2232aa439"
+      "sha256": "9d88cefa0bfec0581a7ae0d133c9932519084d9c589ca44d4ee8996ddb308602"
     },
     {
       "path": "tools/tests/test_text_classes.py",
@@ -4487,7 +4487,7 @@
     },
     {
       "path": "tools/web-renderer/scripts/python_checker_driver.py",
-      "sha256": "fd3b9e8b68f6b5b38e7cacedc305ab57876a7dc43162c67cd36e17befff29632"
+      "sha256": "d56fa1d4ac56e41f1c2b4c828a66cdccc886ee12e0f1ccaf19e238a980e37b1c"
     },
     {
       "path": "tools/web-renderer/scripts/update-snapshots.mjs",

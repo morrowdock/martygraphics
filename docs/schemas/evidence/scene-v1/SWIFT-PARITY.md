@@ -6,6 +6,13 @@ reason where both rejected. The two differences involved opt-in
 `shortest_path` scenes. The updated checker subsequently matched all 40
 recorded Swift results in default mode.
 
+## Repeating the Python checks
+
+Run `python -m unittest tools.tests.test_scene_v1_schema` from the repository
+root. The shared parse fixtures run through the [batch preflight](../../scene-v1.schema-notes.md)
+in one process. The tests check each recorded Python reason, including the
+documented difference from Swift. Single-file CLI tests run separately.
+
 ## Current follow-up
 
 On 2026-11-26, the Python checks below used Windows Python **3.12.13** and

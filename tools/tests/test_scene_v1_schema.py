@@ -3,8 +3,10 @@
 
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -12,6 +14,7 @@ from tools import scene_v1_check as checker
 
 
 FIXTURES = checker.ROOT / "docs/fixtures/v1"
+DRIVER = checker.ROOT / "tools/web-renderer/scripts/python_checker_driver.py"
 SHOWCASE = checker.ROOT / "Examples/Showcase/Sources/MartyShowcase/Scenes"
 PROTOCOL_NEGATIVES = {
     "highlight-cycle.scene.json": "highlight.cycle",
@@ -25,17 +28,58 @@ class SceneV1Tests(unittest.TestCase):
             checker.check(data, **options)
         self.assertEqual(str(failure.exception), reason)
 
+    def batch(self, code, *args):
+        run = subprocess.run([sys.executable, "-I", str(DRIVER), "--files", *args], capture_output=True)
+        self.assertEqual(run.returncode, code, run.stderr)
+        self.assertEqual(run.stderr, b"")
+        return json.loads(run.stdout)
+
     def test_shared_scene_parse_parity(self):
         fixtures = checker.ROOT / "docs/fixtures/scene-parse-parity"
         cases = json.loads((fixtures / "expectations.json").read_bytes())
-        for case in cases:
+        paths = [str(fixtures / case["file"]) for case in cases]
+        results = self.batch(1, *paths)
+        self.assertEqual([row["file"] for row in results], paths)
+        for case, row in zip(cases, results):
             with self.subTest(file=case["file"]):
-                data = (fixtures / case["file"]).read_bytes()
-                reason = case["reason"]
-                if reason is None:
-                    checker.check(data)
+                if case["reason"] is None:
+                    self.assertIn(row["status"], ("pass", "pass-deferred"))
                 else:
-                    self.assert_invalid(data, reason)
+                    self.assertEqual(row["status"], "fail")
+                    self.assertEqual(row["reason"], case["reason"])
+
+    def test_batch_preserves_order_and_single_cli_diagnostics(self):
+        with tempfile.TemporaryDirectory() as directory:
+            scene = Path(directory) / "caf\u00e9 \u2603.json"
+            data = (FIXTURES / "scene.json").read_bytes()
+            scene.write_bytes(data.ljust(checker.INPUT_BYTES, b" "))
+            over = scene.with_name("over.json")
+            over.write_bytes(scene.read_bytes() + b" ")
+            paths = [scene, scene.with_name("missing"), Path(directory), over, scene]
+            results = self.batch(3, *paths)
+            self.assertEqual([r["file"] for r in results], list(map(str, paths)))
+            for path, result in zip(paths, results):
+                single = subprocess.run([sys.executable, str(checker.ROOT / "tools/scene_v1_check.py"), path],
+                                        capture_output=True, text=True)
+                self.assertEqual(single.returncode, {"pass": 0, "fail": 1, "unreadable": 3}[result["status"]])
+                self.assertEqual(single.stderr, "")
+                if single.returncode:
+                    self.assertIn(ascii(result["reason"]), single.stdout)
+
+    def test_batch_pack_and_renderer_manifest(self):
+        scene = str(SHOWCASE / "shortest-path.json")
+        fail = {"status": "fail", "reason": "template.unknown"}
+        passed = {"status": "pass-deferred", "template": "shortest_path"}
+        self.assertEqual(self.batch(0, "--pack", "graphs", "--pack", "graphs", scene),
+                         [{"file": scene, **passed}])
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "manifest.json"
+            manifest.write_text(json.dumps([{"name": "default", "file": scene, "packs": []},
+                                            {"name": "enabled", "file": scene, "packs": ["graphs"]}]),
+                                encoding="utf-8")
+            output = subprocess.check_output([sys.executable, "-I", str(DRIVER),
+                                              str(checker.ROOT / "tools/scene_v1_check.py"), manifest])
+            self.assertEqual(json.loads(output), {"default": fail, "enabled": passed})
 
     def test_valid_protocol_and_showcase_scenes(self):
         scenes = [
