@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import unicodedata
 import unittest
 from urllib.parse import unquote, urlsplit
@@ -13,9 +14,12 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
+import scene_v1_check  # noqa: E402
 import validate_local  # noqa: E402
 
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
+# One choice of two options: `x` with `y`, or `r`.
+CURVE_FORMS = [[["x", "y"], ["r"]]]
 HEADING = re.compile(r" {0,3}#{1,6}[ \t]+(.*)")
 
 
@@ -55,6 +59,28 @@ def kinds():
     return [match[2] or match[1] for line in cases for match in re.finditer(r'(\w+)(?: = "(\w+)")?', line)]
 
 
+def alternatives(rule):
+    """The either/or keys of an item schema: each choice is a list of options, each option a list of keys."""
+    return [[option["required"] for option in part["oneOf"]] for part in rule.get("allOf", ()) if "oneOf" in part]
+
+
+def broken_heading_links(root, names):
+    """`page: link` for each link to a Markdown page in the repository whose fragment is not one of its headings."""
+    root, cache, broken = root.resolve(), {}, []
+    for name in names:
+        page = root / name
+        for link in validate_local.markdown_links(page.read_text(encoding="utf-8")):
+            split = urlsplit(link)
+            target = (page.parent / unquote(split.path)).resolve() if split.path else page
+            if split.scheme or not split.fragment or target.suffix != ".md":
+                continue
+            if target not in cache:
+                cache[target] = anchors(target.read_text(encoding="utf-8"))
+            if unquote(split.fragment) not in cache[target]:
+                broken.append(f"{name}: {link}")
+    return broken
+
+
 class DocFacts(unittest.TestCase):
     def test_kinds_reader(self):
         schema = json.loads(read("docs/schemas/scene-v1.draft.schema.json"))
@@ -69,8 +95,26 @@ class DocFacts(unittest.TestCase):
         schema = json.loads(read("docs/schemas/scene-v1.draft.schema.json"))["$defs"]
         for kind, cell in rows.items():
             with self.subTest(kind=kind):
-                required = set(schema[kind]["required"]) - {"id", "k"}
-                self.assertLessEqual(required, set(re.findall(r"`(\w+)`", cell)))
+                choices = alternatives(schema[kind]) + CURVE_FORMS * (kind == "curve")
+                stated = set(schema[kind]["required"]) - {"id", "k"}
+                stated.update(key for choice in choices for option in choice for key in option)
+                self.assertEqual(set(re.findall(r"`(\w+)`", cell)), stated)
+                for first, second in choices:
+                    self.assertRegex(cell, rf"`{first[-1]}`[^`]*\bor `{second[0]}`")
+
+    def test_curve_forms(self):
+        # MGParser refuses any other mix with `curve.form`; the schema cannot say so, so the checker is asked.
+        curve = {"id": "c", "k": "curve", "at": [1, 1], "w": 4, "h": 4, "xr": [-2, 2], "yr": [-2, 2]}
+        values = {"x": "cos(theta)", "y": "sin(theta)", "r": "1"}
+        accepted = []
+        for keys in ("", "x", "y", "r", "xy", "xr", "yr", "xyr"):
+            item = curve | {key: values[key] for key in keys}
+            try:
+                scene_v1_check.check(json.dumps({"v": 1, "items": [item]}).encode())
+                accepted.append(list(keys))
+            except scene_v1_check.Invalid as error:
+                self.assertEqual(str(error), "curve.form", keys)
+        self.assertEqual(sorted(accepted), sorted(CURVE_FORMS[0]))
 
     def test_concepts_names_every_scene_key(self):
         page = read("docs/CONCEPTS.md")
@@ -87,23 +131,19 @@ class DocFacts(unittest.TestCase):
         page = "# A `b.c`: d\n## Same\n## Same\n```\n# not one\n```\n## [Link](x.md) + é_1\n"
         self.assertEqual(anchors(page), {"a-bc-d", "same", "same-1", "link--é_1"})
 
+    def test_broken_heading_links_are_found(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "docs").mkdir()
+            (root / "docs/b.md").write_text("# There\n[up](../a.md#top) [gone](../a.md#gone)\n", encoding="utf-8")
+            (root / "a.md").write_text("# Top\n[ok](docs/b.md#there) [bad](docs/b.md#here) [in](#top) [out](#nope)\n"
+                                       "[web](https://example.org/x.md#any) [source](b.swift#L1)\n", encoding="utf-8")
+            self.assertEqual(broken_heading_links(root, ["a.md", "docs/b.md"]),
+                             ["a.md: docs/b.md#here", "a.md: #nope", "docs/b.md: ../a.md#gone"])
+
     def test_heading_links_resolve(self):
         pages = subprocess.check_output(["git", "ls-files", "-z", "*.md"], cwd=ROOT).decode().split("\0")
-        cache, broken, checked = {}, [], 0
-        for name in filter(None, pages):
-            page = ROOT / name
-            for link in validate_local.markdown_links(page.read_text(encoding="utf-8")):
-                split = urlsplit(link)
-                target = (page.parent / unquote(split.path)).resolve() if split.path else page
-                if split.scheme or not split.fragment or target.suffix != ".md":
-                    continue
-                checked += 1
-                if target not in cache:
-                    cache[target] = anchors(target.read_text(encoding="utf-8"))
-                if unquote(split.fragment) not in cache[target]:
-                    broken.append(f"{name}: {link}")
-        self.assertEqual(broken, [])
-        self.assertGreater(checked, 100)
+        self.assertEqual(broken_heading_links(ROOT, filter(None, pages)), [])
 
 
 if __name__ == "__main__":

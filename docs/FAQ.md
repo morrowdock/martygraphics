@@ -57,7 +57,7 @@ The reason names the rule and the place, not the file line. Common ones:
 | `item.kind` | `k` is not one of the [22 kinds](CONCEPTS.md#items). |
 | `id.duplicate.<id>` | Two items share an id. |
 | `edge.nodes`, `vector.on`, `highlight.target` | A reference points to an item that does not exist or has the wrong kind. |
-| `step.say.placeholder.<name>` | Braces in narration. Only templates fill `{...}` placeholders. |
+| `step.say.placeholder.<name>` | Braces in narration with a name that nothing fills. A template fills its own names, and a `func` fills the `readouts` it lists, such as `{wave.slope}`. |
 | `bars.bars`, `items.count`, `scene.bytes` | Too many bars, items or bytes. See the [limits](CONCEPTS.md#limits). |
 | `template.unknown` | The template is not built in and not registered by the host. |
 

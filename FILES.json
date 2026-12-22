@@ -2611,7 +2611,7 @@
     },
     {
       "path": "docs/CONCEPTS.md",
-      "sha256": "7313c702dc8eefc743c916e76808a64b07ede25eb9ae8ba7706900917e496f82"
+      "sha256": "b5a95ba843b127713f97a66d490c998b01d66e5c407f1c42c43f922538e596ce"
     },
     {
       "path": "docs/COOKBOOK.md",
@@ -2635,7 +2635,7 @@
     },
     {
       "path": "docs/FAQ.md",
-      "sha256": "28de4273fac3c280860bf936240d18327607f0844bc7ef6e883b0fe10c2544ff"
+      "sha256": "846451974dd5ded4a4f42e53d3b78dfb0037df9fe2b65f58a8fb4abbec543edf"
     },
     {
       "path": "docs/FOR-TEACHERS.md",
@@ -4335,7 +4335,7 @@
     },
     {
       "path": "tools/tests/test_doc_facts.py",
-      "sha256": "81a8951bbd2f9331b559f243c954292bcb75ceecf5dfb501c3c46b6b0f3f1cb0"
+      "sha256": "adfd663af8de1a4037259f71b929a30bb6c0cea33333b831f3e26db6a93fc778"
     },
     {
       "path": "tools/tests/test_frame_parity.py",

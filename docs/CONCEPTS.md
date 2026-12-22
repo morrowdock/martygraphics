@@ -57,7 +57,7 @@ An item is one thing on the board. Every item has:
 | `body` | A box or a ball; can glide to a target with `move` | `at` |
 | `incline` | A ramp (a right triangle) | `at`, `base`, `angle` |
 | `line` | A line: `solid`, `dashed` or `ground` | `from`, `to` |
-| `vector` | An arrow from a point (`from`) or on an item (`on`) | `len`, `angle`, and `from` or `on` |
+| `vector` | An arrow from a point (`from`) or on an item (`on`) | `len`, `from` or `on`, and `angle` (or `dir` in a 3D scene) |
 | `axes` | A pair of axes | `at`, `w`, `h` |
 | `plot` | Supplied data points with axes | `at`, `w`, `h`, `xr`, `yr`, `pts` |
 | `spring` | A coil spring | `from`, `to` |
