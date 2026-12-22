@@ -22,6 +22,7 @@ EVAL = HERE.parent
 sys.path.insert(0, str(HERE))
 
 import attempt  # noqa: E402
+import frozen_runs  # noqa: E402
 import ml_check  # noqa: E402
 
 PLACEHOLDERS = {"", "-", "–", "—", "_", ".", "·", "∅", "empty", "null", "nil"}
@@ -1409,6 +1410,10 @@ def main(argv):
         print(json.dumps(result, indent=1, ensure_ascii=False))
         return 0
     results = [grade_request(run, r["id"], specs[r["id"]]) for r in requests]
+    missing = [r["id"] for r in results if r.get("missing")]
+    if missing and run in frozen_runs.FROZEN:
+        raise SystemExit(f"runs/{run} has no attempt for {len(missing)} of {len(results)} requests, so results/{run}.json, "
+                         "a frozen result, is not rewritten; use another run name for a partial run")
     summary = summarize(run, results, requests)
     folder = EVAL / "results"
     folder.mkdir(exist_ok=True)

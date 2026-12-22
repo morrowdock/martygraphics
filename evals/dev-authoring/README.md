@@ -48,7 +48,7 @@ are not in the checkout. They are in git history at
 [checklists](https://github.com/morrowdock/martygraphics/blob/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/evals/dev-authoring/runs/improved/CHECKLISTS.md)).
 
 [tools/frozen_runs.py](tools/frozen_runs.py) reads them from there, so the tests need a clone with full history and
-nothing else. From this folder:
+nothing else. They never read a `runs/baseline` or `runs/improved` folder. From this folder:
 
 ```sh
 python -m unittest discover -s tools -p "test_*.py"
@@ -61,6 +61,9 @@ from the snapshot into `runs/`:
 python tools/attempt.py my-run P01      # check runs/my-run/P01/attempt-N.json
 python tools/grade.py my-run            # grade all 40 and write results/my-run.json
 ```
+
+A request without an attempt counts as failed. For the names `baseline` and `improved`, `grade.py` rewrites the
+result file only when all 40 requests have an attempt.
 
 ## Independent author run
 

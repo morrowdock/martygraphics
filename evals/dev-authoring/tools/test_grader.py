@@ -14,6 +14,7 @@ import io
 import json
 from pathlib import Path
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest import mock
@@ -152,6 +153,7 @@ class RunFolders(unittest.TestCase):
     def workspace(self, folder):
         for name in ("specs.json", "requests.json"):
             (folder / name).write_bytes((EVAL / name).read_bytes())
+        baseline()  # skip here, not inside a subtest, when the history is not available
         return folder
 
     def test_a_request_without_an_attempt_counts_as_failed(self):
@@ -166,6 +168,35 @@ class RunFolders(unittest.TestCase):
         self.assertEqual(len(missing), 39)
         self.assertTrue(all((r["passed"], r["correct"], r["total"]) == (0, False, len(r["checks"])) for r in missing))
         self.assertIn("FAIL P02: no attempt", printed)
+
+    def test_a_frozen_result_is_not_rewritten_from_an_incomplete_run(self):
+        for run in frozen_runs.FROZEN:
+            for attempts in (0, 39):
+                with self.subTest(run=run, attempts=attempts), tempfile.TemporaryDirectory() as temporary:
+                    folder = self.workspace(Path(temporary))
+                    (folder / "runs" / run).mkdir(parents=True)
+                    (folder / "results").mkdir()
+                    result = folder / f"results/{run}.json"
+                    result.write_bytes(b"frozen")
+                    for identifier in list(baseline())[:attempts]:
+                        (folder / "runs" / run / identifier).mkdir()
+                        (folder / "runs" / run / identifier / "attempt-1.json").write_bytes(baseline()[identifier][1])
+                    with self.assertRaisesRegex(SystemExit, f"no attempt for {40 - attempts} of 40 requests"):
+                        self.grade(folder, run)
+                    self.assertEqual(result.read_bytes(), b"frozen")
+
+    def test_a_complete_frozen_run_reproduces_the_checked_in_result(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = self.workspace(Path(temporary))
+            archive = frozen_runs.git("archive", "--format=tar", frozen_runs.COMMIT, "evals/dev-authoring/runs/baseline")
+            with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+                for member in tar:
+                    if member.isfile():
+                        path = folder / Path(member.name).relative_to("evals/dev-authoring")
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_bytes(tar.extractfile(member).read())
+            self.grade(folder, "baseline")
+            self.assertEqual((folder / "results/baseline.json").read_bytes(), (EVAL / "results/baseline.json").read_bytes())
 
     def test_a_missing_run_is_refused_before_results_are_written(self):
         with tempfile.TemporaryDirectory() as temporary:
