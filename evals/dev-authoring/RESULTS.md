@@ -8,7 +8,7 @@ git history does not either (an intermediate commit of the freeze was declined i
 
 ## Starting point: the public benchmark summary
 
-The published test ([showcase](../../docs/SHOWCASE.md#from-a-prompt), [README](../../README.md#honesty-and-limits))
+The published test ([showcase](../../docs/SHOWCASE.md#from-a-prompt), [README](../../README.md#what-it-checks-and-what-it-does-not))
 covered Solid 3D mechanisms, not 2D scenes. Claude Haiku 5.5 got 40 of 40 in-scope questions accepted within three
 repairs, but only 29 of 40 were fully correct in mechanics, and 4 of 50 explanations had a critical error. Its
 failure categories:

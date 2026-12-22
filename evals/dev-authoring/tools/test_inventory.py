@@ -13,13 +13,17 @@ import unittest
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import frozen_runs  # noqa: E402
 import inventory  # noqa: E402
 
 
 class AuthorIndependentCounts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.summary = inventory.summary()
+        try:
+            cls.summary = inventory.summary()
+        except frozen_runs.Unavailable as error:
+            raise unittest.SkipTest(str(error)) from error
         cls.results = (HERE.parent / "RESULTS.md").read_text(encoding="utf-8")
 
     def test_conventions(self):

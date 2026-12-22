@@ -1341,7 +1341,8 @@ def grade_request(run, identifier, spec):
     path = final_attempt(run, identifier)
     if path is None:
         return {"id": identifier, "missing": True, "valid": False, "attempts": 0,
-                "checks": [{"t": c["t"], "cat": c["cat"], "pass": False} for c in spec["checks"]]}
+                "checks": [{"t": c["t"], "cat": c["cat"], "pass": False} for c in spec["checks"]],
+                "passed": 0, "total": len(spec["checks"]), "correct": False}
     data = path.read_bytes()
     valid, message, reason = attempt.validate(data, "baseline")
     attempts_used = int(path.stem.split("-")[1])
@@ -1395,7 +1396,11 @@ def summarize(run, results, requests):
 
 
 def main(argv):
+    if len(argv) < 2:
+        raise SystemExit(__doc__)
     run = argv[1]
+    if not (EVAL / "runs" / run).is_dir():
+        raise SystemExit(f"no folder runs/{run} to grade; README.md says where the frozen runs are")
     specs = json.loads((EVAL / "specs.json").read_text(encoding="utf-8"))["specs"]
     requests = json.loads((EVAL / "requests.json").read_text(encoding="utf-8"))["requests"]
     if "--id" in argv:
@@ -1418,7 +1423,8 @@ def main(argv):
     for r in results:
         if not r["correct"]:
             failed = [f"{c['t']}({c['cat']})" for c in r["checks"] if not c["pass"]]
-            print(f"  FAIL {r['id']}: " + ("invalid: " + str(r.get("reason")) if not r["valid"] else ", ".join(failed)))
+            why = "no attempt" if r.get("missing") else "invalid: " + str(r.get("reason")) if not r["valid"] else ", ".join(failed)
+            print(f"  FAIL {r['id']}: {why}")
     return 0
 
 

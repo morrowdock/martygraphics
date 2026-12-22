@@ -55,15 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "1e38134b44176d8c363b4265c6442789bddfe94dfb043d4258d2976f7c07de88"
-    },
-    {
-      "path": "CHANGELOG.md",
-      "sha256": "1e38134b44176d8c363b4265c6442789bddfe94dfb043d4258d2976f7c07de88"
-    },
-    {
-      "path": "CHANGELOG.md",
-      "sha256": "1e38134b44176d8c363b4265c6442789bddfe94dfb043d4258d2976f7c07de88"
+      "sha256": "5dce4801eb813ecbb0897810e6cf4014b7ea3b23716acdb906e53e57756bf7a5"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -915,7 +907,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "f6be41c262d766b54334d9405fcaa7775cbd15115d2b264926b4cc1a95ed6dbb"
+      "sha256": "d3e8e96d670b5099abddf0b378af2652145c79f83fabbc1a31be022c04061cf7"
     },
     {
       "path": "SECURITY.md",
@@ -2615,11 +2607,11 @@
     },
     {
       "path": "docs/CAPABILITIES.md",
-      "sha256": "fd677257c51888cc8decd5cbca15eb34c0024142473abcf979d82b05b1496fd4"
+      "sha256": "53f6ac46b612d198a1ad061468a1ace071615cd64775bfa5944211e2e4eb864c"
     },
     {
       "path": "docs/CONCEPTS.md",
-      "sha256": "8565bf402c7e377b3a06c47881bfb10f6735480bc4445c94e9de24faea02c8a9"
+      "sha256": "7313c702dc8eefc743c916e76808a64b07ede25eb9ae8ba7706900917e496f82"
     },
     {
       "path": "docs/COOKBOOK.md",
@@ -2627,7 +2619,7 @@
     },
     {
       "path": "docs/DISTRIBUTION.md",
-      "sha256": "1c4e02122cd0812594f358a438d2b31b3cac50dc0727ddec7b507dd513701b8c"
+      "sha256": "0ab5af4a296b6523e1978f1547d40e7cb46afbf857a6e06728162ed93d4b1919"
     },
     {
       "path": "docs/ENGINE.md",
@@ -2643,7 +2635,7 @@
     },
     {
       "path": "docs/FAQ.md",
-      "sha256": "873c8e80d10063d40e28b2854979c3b45845525dfba2466a6328b24c5a3d5879"
+      "sha256": "28de4273fac3c280860bf936240d18327607f0844bc7ef6e883b0fe10c2544ff"
     },
     {
       "path": "docs/FOR-TEACHERS.md",
@@ -2683,7 +2675,7 @@
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
-      "sha256": "3a780ed7613afae785c483bf786d3022386e2939fc79b4f9185d995de92b9e85"
+      "sha256": "f8c40e338879117967cec08bb1e2a43ebf4b0e63d0b939d3190edad0be31c935"
     },
     {
       "path": "docs/PORTABILITY-STEP2-ENCODE.md",
@@ -2703,7 +2695,7 @@
     },
     {
       "path": "docs/PROTOCOL.md",
-      "sha256": "4758e11f3f58b4e0b6fc382ce40878f4942869c5a96eb1b1a7e60b9aa0be2c3e"
+      "sha256": "d194c80dbc9e2d543b33779b48e61fb93ce5447f4c629d46cec016edef5196a5"
     },
     {
       "path": "docs/PUBLIC-SYNC.md",
@@ -2723,7 +2715,7 @@
     },
     {
       "path": "docs/SOLID-3D.md",
-      "sha256": "17727323f60bdb3919925084223eeda281f0fab84cea4acfc135db55e55c41a3"
+      "sha256": "4df41bf69d4da89c1acc8dc3da596c0c3eff51ecfade5d37c3aa01cd3c682362"
     },
     {
       "path": "docs/THIRD-PARTY.md",
@@ -3991,11 +3983,11 @@
     },
     {
       "path": "evals/dev-authoring/README.md",
-      "sha256": "7163d19feb15102e955bcf139eef49b4f06ef33f3ef6cecbb63586978bb091be"
+      "sha256": "59ef3a42f42652927bd0800d05eb589fb75d462a0de8ea33d22bbc3276f2c75c"
     },
     {
       "path": "evals/dev-authoring/RESULTS.md",
-      "sha256": "b4229b0175aeb8871357ccc3e6704e1164a3f9c6f7c5348b18a00e59847c027e"
+      "sha256": "7d35ea5e1fa78e76c47933f74d7e1ebc0bfbff380ae852856fbe92aa1f4da0ed"
     },
     {
       "path": "evals/dev-authoring/SPEC-CONTRACT.md",
@@ -4042,8 +4034,12 @@
       "sha256": "32b4c408fe4339837b9ca55377ccd29fbf8294e81be24a0b10b201b3fa85ecc4"
     },
     {
+      "path": "evals/dev-authoring/tools/frozen_runs.py",
+      "sha256": "dca17f5856706b42ff42ff28d72a2942c95a64077e25b541084612954f489f02"
+    },
+    {
       "path": "evals/dev-authoring/tools/grade.py",
-      "sha256": "70cdf0d664ffacb7def32ed07b29f826e1238010df40c1b335b7d3123bea1f5a"
+      "sha256": "b295ead3a5505c6671e796210deb7b52247cac2165ff06706e452d2b2d6e9e6f"
     },
     {
       "path": "evals/dev-authoring/tools/grammar_doc.py",
@@ -4059,7 +4055,7 @@
     },
     {
       "path": "evals/dev-authoring/tools/inventory.py",
-      "sha256": "3b52d71f0dc0268ae2afbb723f4f23d1147ad4cad80394a3215cf0a39bcd7461"
+      "sha256": "a0bae4c97cc0634a46d2f7f3c39c1b3d2615f5691747a570df96f8202a6e4b0b"
     },
     {
       "path": "evals/dev-authoring/tools/ml_check.py",
@@ -4067,11 +4063,11 @@
     },
     {
       "path": "evals/dev-authoring/tools/test_grader.py",
-      "sha256": "307ad440e77e6733f83f9aa8a745db932f308d218f08e7abb371d906a2a98038"
+      "sha256": "0826a6e685d30e2b5d764f90e8c9ab33c89a24bfc11bd201a005e66a97236d9d"
     },
     {
       "path": "evals/dev-authoring/tools/test_inventory.py",
-      "sha256": "22e94193e59666bf7c5f39ee2dd00c928a9b01d84b973af53ea8f4fa01c8f12b"
+      "sha256": "fbd1246d1d1f1e0d0804d48d1ab8ed52c0df1a12a4d5ac752f4b95b901a37895"
     },
     {
       "path": "evals/dev-authoring/vendor/docs/schemas/scene-v1.draft.schema.json",
@@ -4299,7 +4295,7 @@
     },
     {
       "path": "tools/scene_lint.py",
-      "sha256": "18785232d00593643d7ebf95640d0b8dd04db660ac1e3305de5b609307a7238e"
+      "sha256": "859bb03b5e750bae6ed29ef25c5426c39ad7954b36fdc2b3a5e156f446baa864"
     },
     {
       "path": "tools/scene_v1_check.py",
@@ -4307,7 +4303,7 @@
     },
     {
       "path": "tools/semantic_fixtures.py",
-      "sha256": "43e3e3a1c508acf885e95312478c2e2ad1b24d6f133b59b3f76e340907a76087"
+      "sha256": "947362c89900a26457791533a8662fbacdbce5943b5f135d23e9274c07525d81"
     },
     {
       "path": "tools/showcase.sh",
@@ -4363,7 +4359,7 @@
     },
     {
       "path": "tools/tests/test_portability_tools.py",
-      "sha256": "2dd7e711f1703ed7da7c7381e34da91cc4c3e90cd0ad72e5e6a11769cd3c2be3"
+      "sha256": "17e6c03fa1589127c538b7480c94cc73901d26ae559b30361f6e355a06a90c59"
     },
     {
       "path": "tools/tests/test_release_install.py",
@@ -4383,7 +4379,7 @@
     },
     {
       "path": "tools/tests/test_scene_lint.py",
-      "sha256": "925110c72c20af6f0c2a6507ca422260fb225b5ed720b7925bf57c971c7e6d1e"
+      "sha256": "da757669cd50b99891ff2672b68816d4064dc2d92c4da4daca1f61327c3e38ea"
     },
     {
       "path": "tools/tests/test_scene_v1_schema.py",

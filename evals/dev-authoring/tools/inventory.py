@@ -14,7 +14,7 @@ The counts do not depend on who authored the runs:
   kind-field family, ten dynamic forms and the slider reasons built from a key, an id or a func reason), how many
   the baseline validator gave extra text, and how many have a fix hint now;
 - ML reasons: every `MGMLReason` case, and how many have a hint;
-- lint: `tools/scene_lint.py` on the final scene of every run.
+- lint: `tools/scene_lint.py` on the final scene of every run (`frozen_runs.py` reads the runs from git history).
 """
 
 import hashlib
@@ -30,6 +30,7 @@ ROOT = EVAL.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "tools"))
 
+import frozen_runs  # noqa: E402
 import hints  # noqa: E402
 import scene_lint  # noqa: E402
 
@@ -97,12 +98,10 @@ def probe_matches(inventory, text):
 
 
 def final_scenes(run):
-    for directory in sorted((EVAL / "runs" / run).iterdir()):
-        attempts = sorted(directory.glob("attempt-*.json"), key=lambda p: int(p.stem.split("-")[1]))
-        if directory.is_dir() and attempts:
-            scene = json.loads(attempts[-1].read_text(encoding="utf-8"))
-            if "kind" not in scene:  # ML documents are not scenes
-                yield directory.name, scene
+    for identifier, (_, data) in frozen_runs.final_outputs(run).items():
+        scene = json.loads(data.decode("utf-8"))
+        if "kind" not in scene:  # ML documents are not scenes
+            yield identifier, scene
 
 
 def lint_counts(run):

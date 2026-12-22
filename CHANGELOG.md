@@ -502,6 +502,11 @@
   Legacy scene parsing remains unchanged unless `programmaticVideo: true` is supplied.
 
 ### Fixed
+- The dev authoring eval's tests run in a plain clone again. The frozen `baseline` and `improved` runs left the checkout
+  with the showcase media, and the documented test command then stopped with four errors. `evals/dev-authoring/tools/frozen_runs.py`
+  reads them from the public snapshot commit in git history; a shallow clone skips those tests and says how to fetch
+  it. `grade.py` now grades a run in which some requests have no attempt (they count as failed) and refuses a run
+  folder that does not exist, instead of stopping with a traceback in both cases.
 - Web prototype: the v2 focus ring now starts its draw-on where the Swift board does. SwiftUI's
   `Path(roundedRect:)` and `Path(ellipseIn:)` start at (maxX, midY) and run clockwise; the canvas `roundRect`
   started at the top-left corner, so mid-draw-on frames differed. The port traces the ring from (maxX, midY) and
