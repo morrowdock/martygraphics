@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "a2a974c59d37fa79121b0b8aea10bf440ac0a3c79a35fcdaaca917072ff9563c"
+      "sha256": "ac08a52ca8dd697ab61f874bf7c9ac6499f0b50594ca1f8a7db6f44f98438d35"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -2671,7 +2671,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "2234607763dcf5234b612a730ffa301c84f79d926953b5b45888e3056d1c023d"
+      "sha256": "72de63529b0cfcbbb84e4799fec4fd72aa6fe1881a36f32b2b02ae432db9678f"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -4167,7 +4167,7 @@
     },
     {
       "path": "tools/parity/README.md",
-      "sha256": "6168e888c1dd5434bf04a2a94a61ee5ca6480398da235ef1bd5bed1fef79214f"
+      "sha256": "6dfd778af3ce4a250f64087fcd4595d85682177db1680d8edffe5b893a55b502"
     },
     {
       "path": "tools/parity/calibration.json",
@@ -4199,7 +4199,7 @@
     },
     {
       "path": "tools/parity/compare.py",
-      "sha256": "5b86a7033abef283cb92d54031543e63bff4dcddd4f39bdc5885c78aec34d384"
+      "sha256": "c4ae2b14a01e5563a84716111fa0fc6e5fbfcf5e9c8a45888ba9a8c9e8c30603"
     },
     {
       "path": "tools/parity/controls/handoff-queue-moved.json",
@@ -4223,7 +4223,7 @@
     },
     {
       "path": "tools/render-blender/README.md",
-      "sha256": "59591483d5e1db325fe6d3b6ab16161670913eccbae626bdcdb9dc1aaf39105e"
+      "sha256": "6dd5c1312783c2fe2bff2dfc60919ca7c8d0fda6c6ce3a34f496685080e6d588"
     },
     {
       "path": "tools/render-blender/assets.lock.json",
@@ -4267,7 +4267,7 @@
     },
     {
       "path": "tools/render-blender/mgrender/manifest.py",
-      "sha256": "2e1728d436524f3576e7c347849c3f91b32b0781fef1e007ad20de4e8ca85b5e"
+      "sha256": "e6f041d06c8a7ff4acc05f82f0584622c76a245711ef1116c338aeebe1c4dfcd"
     },
     {
       "path": "tools/render-blender/mgrender/presets.py",
@@ -4275,7 +4275,7 @@
     },
     {
       "path": "tools/render-blender/render.py",
-      "sha256": "94b805066a36a649653da32a1a785d98632e23b3bb3ca9f002184663db17b914"
+      "sha256": "78d120ecbffd9de7f94b471fbf38ccb4b5870d0a1b080868e7a8a799c4f117f8"
     },
     {
       "path": "tools/render-blender/render_variants.py",
@@ -4339,7 +4339,7 @@
     },
     {
       "path": "tools/tests/test_frame_parity.py",
-      "sha256": "7c3ab86a9526d0d28e566911004e33b48a69917a60ae95d3f93357acd64ace47"
+      "sha256": "156aa4e1a15f3a546eb4f1d000e60a87b1d059d8433cf05af5488e991db4401f"
     },
     {
       "path": "tools/tests/test_json_decode.py",
@@ -4371,7 +4371,7 @@
     },
     {
       "path": "tools/tests/test_render_blender.py",
-      "sha256": "7ef3db28a9c8ef061da0f6af48c8fff2dca728ab2e46d14a295b3bfdaa8b4f81"
+      "sha256": "e47b265ac129e95e3ac15890dc2af5d1c6f3b8ae93fcccab564f065a29e86574"
     },
     {
       "path": "tools/tests/test_render_loop.py",

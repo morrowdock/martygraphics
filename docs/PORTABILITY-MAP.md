@@ -410,7 +410,7 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/mg_math.py` | math, mg_expr, sys, tools |
 | `tools/number_format.py` | argparse, decimal, json, math, pathlib, struct, sys |
 | `tools/parity/chip_tolerance.py` | PIL, argparse, sys |
-| `tools/parity/compare.py` | PIL, argparse, hashlib, json, numpy, pathlib, sys |
+| `tools/parity/compare.py` | PIL, argparse, hashlib, io, json, numpy, pathlib, sys |
 | `tools/portability_map.py` | argparse, ast, collections, pathlib, re, sys |
 | `tools/render-blender/mgrender/__init__.py` | — |
 | `tools/render-blender/mgrender/busyguard.py` | os, re, subprocess, sys |
@@ -423,7 +423,7 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/render-blender/mgrender/loop.py` | math |
 | `tools/render-blender/mgrender/manifest.py` | .loop, .presets, hashlib, json, math, os, re, struct, sys |
 | `tools/render-blender/mgrender/presets.py` | re |
-| `tools/render-blender/render.py` | bpy, hashlib, json, mathutils, mgrender, os, shutil, subprocess, sys, time, traceback |
+| `tools/render-blender/render.py` | bpy, hashlib, json, math, mathutils, mgrender, os, shutil, subprocess, sys, time, traceback |
 | `tools/render-blender/render_variants.py` | argparse, mgrender, os, pathlib, subprocess |
 | `tools/render-blender/selftest_scene.py` | bmesh, bpy, hashlib, json, math, os, sys |
 | `tools/scene_lint.py` | json, math, pathlib, sys |
@@ -435,7 +435,7 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/tests/test_design_v2_glyphs.py` | pathlib, re, unittest |
 | `tools/tests/test_design_v2_parity.py` | pathlib, re, unittest |
 | `tools/tests/test_doc_facts.py` | json, pathlib, re, scene_v1_check, subprocess, sys, tempfile, unicodedata, unittest, urllib, validate_local |
-| `tools/tests/test_frame_parity.py` | compare, importlib, json, numpy, pathlib, sys, tempfile, unittest |
+| `tools/tests/test_frame_parity.py` | PIL, compare, hashlib, importlib, io, json, numpy, pathlib, sys, tempfile, unittest |
 | `tools/tests/test_json_decode.py` | json, json_decode, pathlib, re, scene_v1_check, semantic_fixtures, sys, unittest |
 | `tools/tests/test_json_encode.py` | json, json_encode, pathlib, random, re, semantic_fixtures, sys, unittest |
 | `tools/tests/test_mg_expr.py` | fractions, json, math, mg_expr, pathlib, sys, unittest |
@@ -443,7 +443,7 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/tests/test_number_format.py` | json, math, mg_expr, number_format, pathlib, re, semantic_fixtures, struct, sys, unittest |
 | `tools/tests/test_portability_tools.py` | copy, importlib, json, pathlib, subprocess, sys, tempfile, unittest |
 | `tools/tests/test_release_install.py` | argparse, contextlib, importlib, io, json, pathlib, subprocess, sys, tempfile, unittest |
-| `tools/tests/test_render_blender.py` | hashlib, json, math, mgrender, os, pathlib, re, render, render_variants, shutil, struct, subprocess, sys, tempfile, unittest |
+| `tools/tests/test_render_blender.py` | hashlib, json, math, mgrender, os, pathlib, re, render, render_variants, shutil, struct, subprocess, sys, tempfile, types, unittest |
 | `tools/tests/test_render_loop.py` | math, mgrender, pathlib, sys, tempfile, test_render_blender, unittest |
 | `tools/tests/test_repair_hints.py` | importlib, json, pathlib, re, sys, unittest |
 | `tools/tests/test_scene_lint.py` | json, pathlib, re, scene_lint, scene_v1_check, subprocess, sys, tempfile, unittest |

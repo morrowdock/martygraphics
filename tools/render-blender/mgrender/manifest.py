@@ -99,7 +99,7 @@ def _item(seq, i, what):
 
 
 def read_accessor(gltf, binary, index, max_count=None):
-    """Return the accessor as a list of tuples of floats (normalized ints decoded).
+    """Return the accessor as a list of tuples of finite floats (normalized ints decoded).
 
     The element count must be at least 1 (and at most `max_count` when given). Every element must lie inside the
     accessor's bufferView, and the bufferView inside buffer 0 as its `byteLength` declares it. That buffer is the GLB
@@ -148,6 +148,8 @@ def read_accessor(gltf, binary, index, max_count=None):
     out = []
     for i in range(count):
         vals = struct.unpack_from("<" + fmt * n, binary, base + i * stride)
+        if not all(map(math.isfinite, vals)):       # glTF forbids them, and NaN passes every later comparison
+            raise ExportError(f"accessor {index}: element {i} is not finite")
         out.append(tuple(max(v / norm, -1.0) if norm else float(v) for v in vals))
     return out
 
@@ -179,6 +181,11 @@ BLENDER_TO_GLTF = [[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]]
 
 def to_blender(m):
     return mat_mul(mat_mul(GLTF_TO_BLENDER, m), BLENDER_TO_GLTF)
+
+
+def _has_length(rotation):
+    """False for a quaternion that gives no rotation: length zero, or too large to normalize."""
+    return 0 < sum(v * v for v in rotation) < math.inf
 
 
 # ---------------------------------------------------------------- animation
@@ -245,6 +252,8 @@ class Animation:
                 raise ExportError(f"animation '{self.name}': sampler key/value count mismatch")
             if any(b < a for a, b in zip(times, times[1:])):
                 raise ExportError(f"animation '{self.name}': key times are not increasing")
+            if path == "rotation" and not all(map(_has_length, values)):
+                raise ExportError(f"animation '{self.name}': node {node} has a rotation key of length zero")
             self.channels.setdefault(node, {})[path] = (times, values, interp)
             self.times.update(times)
 
@@ -322,10 +331,22 @@ def check_hierarchy(gltf):
     return list(_item(scenes, gltf.get("scene", 0), "GLB scene").get("nodes", roots))
 
 
+def check_transforms(gltf):
+    """Check the static transform of every node: finite numbers only (Python's JSON reader also accepts NaN, Infinity
+    and 1e999), and a rotation that can be normalized."""
+    for i, node in enumerate(gltf.get("nodes", [])):
+        for key in ("matrix",) + TRS_PATHS:
+            if key in node:
+                _require(all(map(math.isfinite, node[key])), f"GLB node {i}: {key} is not finite")
+        _require("rotation" not in node or _has_length(node["rotation"]),
+                 f"GLB node {i}: rotation has length zero or is too large")
+
+
 def world_matrices(gltf, anim=None, t=0.0):
     """Return {node index: 4x4 world matrix in glTF space} for the default scene.
 
-    `check_hierarchy` checks every node first, so the walk visits each node at most once.
+    `check_hierarchy` checks every node first, so the walk visits each node at most once. Raises ExportError when a
+    matrix is not finite: finite transforms can still overflow in the product.
     """
     nodes = gltf.get("nodes", [])
     out, stack = {}, [(r, None) for r in check_hierarchy(gltf)]
@@ -333,6 +354,8 @@ def world_matrices(gltf, anim=None, t=0.0):
     while stack:
         idx, parent = stack.pop()
         m = mat_mul(parent if parent else identity, local_matrix(gltf, idx, anim, t))
+        _require(all(math.isfinite(v) for row in m for v in row),
+                 f"GLB node {idx}: world matrix is not finite at t={t}")
         out[idx] = m
         stack.extend((c, m) for c in nodes[idx].get("children", []))
     return out
@@ -460,9 +483,10 @@ def _verify(manifest_path):
         _require(hit and "camera" in hit[0], f"manifest camera '{c.get('name')}' is not a GLB camera node")
     poster = m.get("posterFrame", count // 2)
     _require(isinstance(poster, int) and 0 <= poster < count, "manifest posterFrame is outside the frames")
-    # The hierarchy of every node, then every transform of the default scene at the first and the last key, so
-    # render.py's per-frame evaluation cannot meet a malformed node later.
+    # The hierarchy and static transform of every node, then every transform of the default scene at the first and the
+    # last key, so render.py's per-frame evaluation cannot meet a malformed node later.
     check_hierarchy(gltf)
+    check_transforms(gltf)
     world_matrices(gltf, anim, times[0])
     world_matrices(gltf, anim, times[-1])
     try:

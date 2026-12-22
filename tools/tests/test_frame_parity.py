@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 """The native↔web frame parity harness (tools/parity): the case file both halves read, and the metric on synthetic
 frames. The metric tests need numpy and Pillow and are skipped without them."""
+import hashlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "parity"))
@@ -68,6 +71,74 @@ class CaseFileTests(unittest.TestCase):
                     (Path(tmp) / f"{name}-{side}.png").write_bytes(b"")
             with self.assertRaisesRegex(ValueError, "missing pairs"):
                 compare.run_pairs(tmp)
+
+
+class ManifestTests(unittest.TestCase):
+    SPEC = {"width": 64, "height": 64, "masks": [], "cases": [{"id": "a"}], "controls": []}
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+
+    def side(self, name, data, sha256=None, copies=1):
+        """A native or web directory with frame `a`; a hash is recorded only when given."""
+        (self.dir / name).mkdir()
+        (self.dir / name / "a.png").write_bytes(data)
+        frame = {"id": "a", "file": "a.png", "width": 64, "height": 64}
+        if sha256:
+            frame["sha256"] = sha256
+        manifest = {"commit": "c", "platform": "p", "chromium": "1", "frames": [frame] * copies}
+        (self.dir / name / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        return str(self.dir / name)
+
+    def compare(self, native, web, controls=()):
+        cases = self.dir / "cases.json"
+        cases.write_text(json.dumps(dict(self.SPEC, controls=controls)), encoding="utf-8")
+        side = ["--native", native] if native else ["--controls"]
+        with mock.patch.object(sys, "stdout", io.TextIOWrapper(io.BytesIO())):
+            return compare.main([*side, "--web", web, "--cases", str(cases), "--out", str(self.dir / "out")])
+
+    def test_duplicate_ids_are_refused(self):
+        digest = hashlib.sha256(b"png").hexdigest()
+        one, two = self.side("one", b"png", digest), self.side("two", b"png", digest, copies=2)
+        for native, web in ((two, one), (one, two)):
+            with self.assertRaisesRegex(ValueError, "duplicate frame id a"):
+                self.compare(native, web)
+        path = self.dir / "masks.json"
+        path.write_text(json.dumps(dict(self.SPEC, masks=[{"name": "chip"}] * 2)), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "duplicate mask name"):
+            compare.load_spec(path)
+
+    def test_a_png_that_differs_from_its_recorded_hash_is_refused(self):
+        # The bytes are not PNGs: the hash check comes before the decoder, so this needs no numpy or Pillow.
+        good, wrong = hashlib.sha256(b"png").hexdigest(), hashlib.sha256(b"old").hexdigest()
+        native, web = self.side("native", b"png"), self.side("web", b"png", good)
+        for n, w, message in ((native, self.side("stale-web", b"png", wrong), "differs from the manifest"),
+                              (self.side("stale-native", b"png", wrong), web, "differs from the manifest"),
+                              (native, self.side("no-hash", b"png"), "records no sha256")):
+            with self.subTest(native=n, web=w), self.assertRaisesRegex(ValueError, message):
+                self.compare(n, w)
+
+    def test_controls_check_the_web_hashes(self):
+        controls = [{"id": "k", "base": "a", "transform": "shift1", "expect": "pass", "why": ""}]
+        web = self.side("web", b"png", hashlib.sha256(b"old").hexdigest())
+        with mock.patch.object(compare, "valid_mask"):     # needs numpy
+            with self.assertRaisesRegex(ValueError, "differs from the manifest"):
+                self.compare(None, web, controls)
+            unlisted = self.side("unlisted", b"png", copies=0)     # a.png from an older run
+            with self.assertRaisesRegex(ValueError, "does not list a"):
+                self.compare(None, unlisted, controls)
+
+    @unittest.skipUnless(HAVE_NUMPY, "numpy and Pillow are not installed")
+    def test_matching_frames_are_measured_and_reported_with_their_hashes(self):
+        from PIL import Image
+        png = io.BytesIO()
+        Image.new("RGB", (64, 64), (20, 90, 160)).save(png, "PNG")
+        digest = hashlib.sha256(png.getvalue()).hexdigest()
+        self.assertEqual(self.compare(self.side("native", png.getvalue()), self.side("web", png.getvalue(), digest)), 0)
+        row = json.loads((self.dir / "out" / "result.json").read_text(encoding="utf-8"))["cases"][0]
+        self.assertEqual((row["verdict"], row["native_sha256"], row["web_sha256"]), ("pass", digest, digest))
 
 
 @unittest.skipUnless(HAVE_NUMPY, "numpy and Pillow are not installed")

@@ -523,6 +523,11 @@
   which some requests have no attempt (they count as failed) and refuses a run folder that does not exist, instead of
   stopping with a traceback in both cases. It never rewrites the frozen `baseline` and `improved` results from a run
   with missing attempts, or from a run named with another spelling of them, such as `./baseline`.
+- `tools/render-blender`: an export with a NaN or infinite accessor value, node transform or world matrix is refused, and
+  so is a rotation of length zero. NaN loses every comparison, so a NaN rotation key passed the motion check with an
+  error of 0. The check also refuses a matrix or bounds from Blender that are not finite.
+- `tools/parity/compare.py` refuses a manifest that lists a frame twice, which used the last entry, and a web PNG that
+  does not match the SHA-256 in its manifest. It measures the same bytes that it hashed.
 - Web prototype: the v2 focus ring now starts its draw-on where the Swift board does. SwiftUI's
   `Path(roundedRect:)` and `Path(ellipseIn:)` start at (maxX, midY) and run clockwise; the canvas `roundRect`
   started at the top-left corner, so mid-draw-on frames differed. The port traces the ring from (maxX, midY) and
