@@ -518,10 +518,10 @@
 - The dev authoring eval's tests run in a plain clone again. The frozen `baseline` and `improved` runs left the checkout
   with the showcase media, and the documented test command then stopped with four errors. `evals/dev-authoring/tools/frozen_runs.py`
   reads them from the public snapshot commit in git history, never from a local folder of the same name. A shallow
-  clone skips those tests and says how to fetch it; any other git failure is an error. `grade.py` now grades a run in
+  clone skips the tests whose commit it does not have and says how to fetch it; any other git failure is an error. `grade.py` now grades a run in
   which some requests have no attempt (they count as failed) and refuses a run folder that does not exist, instead of
   stopping with a traceback in both cases. It never rewrites the frozen `baseline` and `improved` results from a run
-  with missing attempts.
+  with missing attempts, or from a run named with another spelling of them, such as `./baseline`.
 - Web prototype: the v2 focus ring now starts its draw-on where the Swift board does. SwiftUI's
   `Path(roundedRect:)` and `Path(ellipseIn:)` start at (maxX, midY) and run clockwise; the canvas `roundRect`
   started at the top-left corner, so mid-draw-on frames differed. The port traces the ring from (maxX, midY) and

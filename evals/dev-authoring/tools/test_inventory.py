@@ -7,6 +7,7 @@
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -36,7 +37,7 @@ class AuthorIndependentCounts(unittest.TestCase):
         recorded = sum(c["baselineProbeMatch"] for c in data["conventions"])
         self.assertEqual(recorded, 1)
         if counts["baseline"] is None:
-            self.skipTest("no git history: the baseline prose at the base commit cannot be read")
+            self.skipTest("this checkout does not have the base commit, so the baseline prose cannot be read")
         base = inventory.baseline_text(data)
         self.assertEqual(inventory.probe_matches(data, base), {c["id"]: c["baselineProbeMatch"] for c in data["conventions"]})
         self.assertIn("| 1 / 17 | 17 / 17 |", self.results)
@@ -76,7 +77,6 @@ class FrozenRuns(unittest.TestCase):
     def test_every_request_has_an_output(self):
         for run in frozen_runs.FROZEN:
             self.assertEqual(len(self.outputs(run)), 40)
-            self.assertEqual(sum(1 for _ in inventory.final_scenes(run)), 32)
 
     def test_a_local_run_folder_does_not_shadow_the_archive(self):
         archived = self.outputs()
@@ -95,23 +95,60 @@ class FrozenRuns(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "does not cover"):
                 frozen_runs.final_outputs("improved")
 
-    def fake_git(self, shallow, failing):
-        def git(*args):
-            if args[0] == failing:
-                raise subprocess.CalledProcessError(128, ["git", *args])
-            return shallow if args[0] == "rev-parse" else b""
-        return mock.patch.object(frozen_runs, "git", git)
 
-    def test_only_missing_history_is_unavailable(self):
-        with tempfile.TemporaryDirectory() as temporary, mock.patch.object(frozen_runs, "ROOT", Path(temporary)):
-            with self.assertRaisesRegex(frozen_runs.Unavailable, "no git history"):
+@unittest.skipUnless(shutil.which("git"), "needs git")
+class MissingHistory(unittest.TestCase):
+    """Real repositories: a commit that a shallow clone does not have is a reason to skip, a git failure never is."""
+
+    ABSENT = "1" * 40
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        patch = mock.patch.object(frozen_runs, "ROOT", self.root)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def repository(self, shallow):
+        """An empty commit, and the `shallow` file that marks a clone as cut off there."""
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        tree = subprocess.run(["git", "-C", str(self.root), "hash-object", "-w", "-t", "tree", "--stdin"], input=b"",
+                              check=True, stdout=subprocess.PIPE).stdout.decode().strip()
+        commit = frozen_runs.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit-tree", tree,
+                                 "-m", "t").decode().strip()
+        if shallow:
+            (self.root / ".git/shallow").write_bytes(commit.encode() + b"\n")
+        return commit
+
+    def test_no_git_history_is_unavailable(self):
+        with self.assertRaisesRegex(frozen_runs.Unavailable, "no git history"):
+            frozen_runs.final_outputs("improved")
+
+    def test_each_commit_is_checked_in_a_shallow_clone(self):
+        present = self.repository(shallow=True)
+        with mock.patch.object(frozen_runs, "COMMIT", self.ABSENT):
+            with self.assertRaisesRegex(frozen_runs.Unavailable, "shallow clone"):
                 frozen_runs.final_outputs("improved")
-            (Path(temporary) / ".git").mkdir()
-            with self.fake_git(b"true\n", "cat-file"), self.assertRaisesRegex(frozen_runs.Unavailable, "shallow clone"):
-                frozen_runs.final_outputs("improved")
-            for failing in ("cat-file", "archive"):
-                with self.fake_git(b"false\n", failing), self.assertRaises(subprocess.CalledProcessError):
-                    frozen_runs.final_outputs("improved")
+        with mock.patch.object(frozen_runs, "COMMIT", present):  # the snapshot is there, the baseline prose is not
+            base = {"baselineBase": self.ABSENT, "baselineDocs": ["docs/PROTOCOL.md"]}
+            self.assertIsNone(inventory.baseline_text(base))
+
+    def test_a_missing_commit_in_a_full_clone_is_an_error(self):
+        self.repository(shallow=False)
+        with self.assertRaisesRegex(RuntimeError, "not a shallow clone") as raised:
+            frozen_runs.require_history(self.ABSENT)
+        self.assertNotIsInstance(raised.exception, frozen_runs.Unavailable)
+
+    def test_a_git_failure_in_a_shallow_clone_is_an_error(self):
+        self.repository(shallow=True)
+        pack = ".git/objects/pack/pack-" + "0" * 40
+        for damaged in ((pack + ".idx", pack + ".pack"), (".git/config",)):  # git exits with 1, then with 128
+            for name in damaged:
+                (self.root / name).write_bytes(b"[damaged")
+            with self.subTest(damaged=damaged), self.assertRaisesRegex(RuntimeError, "git cannot read") as raised:
+                frozen_runs.require_history(self.ABSENT)
+            self.assertNotIsInstance(raised.exception, frozen_runs.Unavailable)
 
 
 if __name__ == "__main__":

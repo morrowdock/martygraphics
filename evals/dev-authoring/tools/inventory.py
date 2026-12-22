@@ -72,12 +72,13 @@ def normalise(text):
 
 
 def baseline_text(inventory):
-    """Baseline prose at the recorded base, hash-checked against the baseline manifest. None without git history."""
+    """Baseline prose at the recorded base, hash-checked against the baseline manifest. None when this checkout
+    does not have that commit."""
     manifest = json.loads((EVAL / "guidance/baseline/MANIFEST.json").read_text(encoding="utf-8"))
     hashes = {entry["path"]: entry["sha256"] for entry in manifest["files"]}
     parts = []
     try:
-        frozen_runs.require_history()
+        frozen_runs.require_history(inventory["baselineBase"])
     except frozen_runs.Unavailable:
         return None
     for path in inventory["baselineDocs"]:

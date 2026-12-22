@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "bc48b3f58216e16e9948b80ee3fb48ac90e57ce2e51fe5da502ac421b5235417"
+      "sha256": "98efa0e9636df8f8e379aada6f0baa02a6413bcf8f98c57e47c32e3782ecf84d"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -4035,11 +4035,11 @@
     },
     {
       "path": "evals/dev-authoring/tools/frozen_runs.py",
-      "sha256": "18ef6a1b502669810cb09ec6962cec654e6c691e1d446a5767eda70be2280509"
+      "sha256": "ac5565b34d840b690aa1da5038ead8f87d6d10705a9f6834107d03e00940e43a"
     },
     {
       "path": "evals/dev-authoring/tools/grade.py",
-      "sha256": "0a1c85adbb3c5547d8e3768eb3944e532bbb62dc23af2f1667415a51ea3701c3"
+      "sha256": "1bb08b8523f8862300dd099bb5fa589a549b954912d9c393391cdf648813369f"
     },
     {
       "path": "evals/dev-authoring/tools/grammar_doc.py",
@@ -4055,7 +4055,7 @@
     },
     {
       "path": "evals/dev-authoring/tools/inventory.py",
-      "sha256": "d1e35a3f3ce106bb2903ca5afa02770ce7ca17a05ca8757561b12e5029999dec"
+      "sha256": "224c08cdcf1eca1bf4f794ac95fdd8fb9695c986db49c81636f24c6188019504"
     },
     {
       "path": "evals/dev-authoring/tools/ml_check.py",
@@ -4063,11 +4063,11 @@
     },
     {
       "path": "evals/dev-authoring/tools/test_grader.py",
-      "sha256": "00fddd4a8832d4a39bc2ca5695f7a2bd8ba91c723d208c684b982b4b75aa598f"
+      "sha256": "1b77eb762f0dd56c34c34749ca4a8499572b99c4c136e3724506cfcfa6a6bff1"
     },
     {
       "path": "evals/dev-authoring/tools/test_inventory.py",
-      "sha256": "2b14b81faf39b9db97fc12989851370be1f4f348875e17a78e6a363a7b631860"
+      "sha256": "67145ad0cb0cd7997c0b3a9479f2917a8288efd5f716ae4f0159428c394136a8"
     },
     {
       "path": "evals/dev-authoring/vendor/docs/schemas/scene-v1.draft.schema.json",

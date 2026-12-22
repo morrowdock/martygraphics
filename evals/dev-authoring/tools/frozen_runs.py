@@ -19,7 +19,7 @@ FROZEN = ("baseline", "improved")
 
 
 class Unavailable(RuntimeError):
-    """This checkout does not have the snapshot commit: a shallow clone, or a source archive without git history."""
+    """This checkout does not have a commit the eval reads: a shallow clone, or a source archive without git history."""
 
 
 def request_ids():
@@ -34,7 +34,7 @@ def final_outputs(run):
     request, is an error."""
     if run not in FROZEN:
         raise ValueError(f"{run!r} is not one of the frozen runs ({', '.join(FROZEN)})")
-    require_history()
+    require_history(COMMIT)
     prefix = f"evals/dev-authoring/runs/{run}/"
     final = {}
     with tarfile.open(fileobj=io.BytesIO(git("archive", "--format=tar", COMMIT, prefix))) as archive:
@@ -50,16 +50,23 @@ def final_outputs(run):
     return dict(sorted(final.items()))
 
 
-def require_history():
+def require_history(commit):
+    """Raise `Unavailable` when this checkout does not have `commit` (a full SHA); any other git failure is an error.
+
+    For a full SHA without `^{commit}`, `cat-file -e` exits with 1 and prints nothing when the object is missing. It
+    exits with 128 when git refuses the repository, and it prints a message when a pack is damaged."""
     if not (ROOT / ".git").exists():
-        raise Unavailable(f"the frozen runs are in git history at {COMMIT[:7]}, and this checkout has no git history")
-    try:
-        git("cat-file", "-e", COMMIT + "^{commit}")
-    except subprocess.CalledProcessError:
-        if git("rev-parse", "--is-shallow-repository").strip() != b"true":
-            raise
-        raise Unavailable(f"the frozen runs are in git history at {COMMIT[:7]}, which this shallow clone does not have; "
-                          "fetch the full history (`git fetch --unshallow`)") from None
+        raise Unavailable(f"the eval reads commit {commit[:7]} from git history, and this checkout has no git history")
+    found = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", commit], stderr=subprocess.PIPE)
+    if found.returncode == 0:
+        return
+    message = found.stderr.decode("utf-8", "replace").strip()
+    if found.returncode == 1 and not message:
+        if git("rev-parse", "--is-shallow-repository").strip() == b"true":
+            raise Unavailable(f"the eval reads commit {commit[:7]} from git history, and this shallow clone does not "
+                              "have it; fetch the full history (`git fetch --unshallow`)")
+        message = "the commit is missing, and this is not a shallow clone"
+    raise RuntimeError(f"git cannot read commit {commit[:7]}: {message or f'exit status {found.returncode}'}")
 
 
 def git(*args):

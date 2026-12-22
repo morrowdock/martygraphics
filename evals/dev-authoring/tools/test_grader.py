@@ -12,6 +12,7 @@ import copy
 import functools
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tarfile
@@ -153,7 +154,6 @@ class RunFolders(unittest.TestCase):
     def workspace(self, folder):
         for name in ("specs.json", "requests.json"):
             (folder / name).write_bytes((EVAL / name).read_bytes())
-        baseline()  # skip here, not inside a subtest, when the history is not available
         return folder
 
     def test_a_request_without_an_attempt_counts_as_failed(self):
@@ -170,6 +170,7 @@ class RunFolders(unittest.TestCase):
         self.assertIn("FAIL P02: no attempt", printed)
 
     def test_a_frozen_result_is_not_rewritten_from_an_incomplete_run(self):
+        baseline()  # skip here, not inside a subtest, when the history is not available
         for run in frozen_runs.FROZEN:
             for attempts in (0, 39):
                 with self.subTest(run=run, attempts=attempts), tempfile.TemporaryDirectory() as temporary:
@@ -185,7 +186,26 @@ class RunFolders(unittest.TestCase):
                         self.grade(folder, run)
                     self.assertEqual(result.read_bytes(), b"frozen")
 
+    def test_another_spelling_of_a_frozen_run_does_not_replace_its_result(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = self.workspace(Path(temporary))
+            for name in ("runs/baseline", "runs/Baseline", "runs/x", "runs/linked", "results/x", "results/baseline"):
+                (folder / name).mkdir(parents=True, exist_ok=True)
+            result = folder / "results/baseline.json"
+            spellings = ("./baseline", "x/../baseline", "Baseline", str(folder / "results/baseline"))
+            for spelling in spellings:  # protected before the frozen result exists too
+                with self.subTest(spelling=spelling), self.assertRaisesRegex(SystemExit, "would replace"):
+                    self.grade(folder, spelling)
+                self.assertFalse(result.exists())
+            result.write_bytes(b"frozen")
+            os.link(result, folder / "results/linked.json")
+            for spelling in (*spellings, "linked"):
+                with self.subTest(spelling=spelling), self.assertRaisesRegex(SystemExit, "would replace"):
+                    self.grade(folder, spelling)
+                self.assertEqual(result.read_bytes(), b"frozen")
+
     def test_a_complete_frozen_run_reproduces_the_checked_in_result(self):
+        baseline()  # skip when the history is not available
         with tempfile.TemporaryDirectory() as temporary:
             folder = self.workspace(Path(temporary))
             archive = frozen_runs.git("archive", "--format=tar", frozen_runs.COMMIT, "evals/dev-authoring/runs/baseline")

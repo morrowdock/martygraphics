@@ -1396,6 +1396,20 @@ def summarize(run, results, requests):
     return out
 
 
+def frozen_result(path):
+    """The frozen run whose checked-in result a write to `path` would replace, or None.
+
+    The resolved paths are compared without case on every system, because the file may not exist yet and Windows and
+    macOS usually ignore case. `samefile` adds what a path does not show, such as a hard link."""
+    for run in frozen_runs.FROZEN:
+        frozen = EVAL / "results" / f"{run}.json"
+        if str(path.resolve()).casefold() == str(frozen.resolve()).casefold():
+            return run
+        if path.exists() and frozen.exists() and path.samefile(frozen):
+            return run
+    return None
+
+
 def main(argv):
     if len(argv) < 2:
         raise SystemExit(__doc__)
@@ -1409,15 +1423,19 @@ def main(argv):
         result = grade_request(run, identifier, specs[identifier])
         print(json.dumps(result, indent=1, ensure_ascii=False))
         return 0
+    output = EVAL / "results" / f"{run}.json"
+    frozen = frozen_result(output)
+    if frozen and run != frozen:  # even a complete run would put this spelling in the frozen file as its "run"
+        raise SystemExit(f"the result of {run!r} would replace results/{frozen}.json, a frozen result; use another run "
+                         f"name, or {frozen!r} for the frozen run itself")
     results = [grade_request(run, r["id"], specs[r["id"]]) for r in requests]
     missing = [r["id"] for r in results if r.get("missing")]
-    if missing and run in frozen_runs.FROZEN:
+    if missing and frozen:
         raise SystemExit(f"runs/{run} has no attempt for {len(missing)} of {len(results)} requests, so results/{run}.json, "
                          "a frozen result, is not rewritten; use another run name for a partial run")
     summary = summarize(run, results, requests)
-    folder = EVAL / "results"
-    folder.mkdir(exist_ok=True)
-    (folder / f"{run}.json").write_bytes(
+    (EVAL / "results").mkdir(exist_ok=True)
+    output.write_bytes(
         (json.dumps({"summary": summary, "results": results}, indent=1, ensure_ascii=False) + "\n").encode("utf-8"))
     print(f"{run}: {summary['correct']}/{summary['requests']} mechanically correct, {summary['valid']} valid, "
           f"{summary['firstTryValid']} valid on the first try, checks {summary['checksPassed']}/{summary['checksTotal']}")
