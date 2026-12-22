@@ -25,6 +25,9 @@ import math
 from pathlib import Path
 import sys
 
+# What malformed input raises: JSON nested too deep to decode, a number too large for a double, a missing key or a value
+# of another type. One such file is reported, and the next one is checked.
+MALFORMED = (ArithmeticError, AttributeError, LookupError, RecursionError, TypeError, ValueError)
 REVIEW_CUES = {"step0.edits", "line.ground.side", "body.move"}
 
 
@@ -275,7 +278,7 @@ def lint(scene):
 
 
 def main(argv):
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")  # an id can hold a lone surrogate
     if len(argv) < 2:
         print(__doc__.strip().splitlines()[2].strip(), file=sys.stderr)
         return 2
@@ -283,13 +286,13 @@ def main(argv):
     for name in argv[1:]:
         try:
             scene = json.loads(Path(name).read_text(encoding="utf-8"))
-        except (OSError, ValueError) as error:
+        except (OSError, RecursionError, ValueError) as error:
             print(f"{name}: unreadable: {error}")
             status = 3
             continue
         try:
             found = report(scene)
-        except (AttributeError, IndexError, KeyError, TypeError, ValueError) as error:
+        except MALFORMED as error:
             print(f"{name}: not a valid scene, validate it first: {type(error).__name__}: {error}")
             status = 3
             continue

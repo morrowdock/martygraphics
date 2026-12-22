@@ -428,13 +428,13 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/render-blender/selftest_scene.py` | bmesh, bpy, hashlib, json, math, os, sys |
 | `tools/scene_lint.py` | json, math, pathlib, sys |
 | `tools/scene_v1_check.py` | argparse, json, math, mg_expr, mg_math, os, pathlib, re, stat, tools, unicodedata |
-| `tools/semantic_fixtures.py` | argparse, json, math, pathlib, scene_v1_check, sys |
+| `tools/semantic_fixtures.py` | argparse, json, json_decode, json_encode, math, pathlib, scene_v1_check, sys |
 | `tools/tests/test_check_dco.py` | os, pathlib, subprocess, sys, tempfile, unittest |
 | `tools/tests/test_chip_tolerance.py` | PIL, chip_tolerance, importlib, pathlib, sys, tempfile, unittest |
 | `tools/tests/test_design_palette.py` | itertools, math, pathlib, re, unittest |
 | `tools/tests/test_design_v2_glyphs.py` | pathlib, re, unittest |
 | `tools/tests/test_design_v2_parity.py` | pathlib, re, unittest |
-| `tools/tests/test_doc_facts.py` | json, pathlib, re, subprocess, sys, unicodedata, unittest, urllib, validate_local |
+| `tools/tests/test_doc_facts.py` | json, pathlib, re, scene_v1_check, subprocess, sys, tempfile, unicodedata, unittest, urllib, validate_local |
 | `tools/tests/test_frame_parity.py` | compare, importlib, json, numpy, pathlib, sys, tempfile, unittest |
 | `tools/tests/test_json_decode.py` | json, json_decode, pathlib, re, scene_v1_check, semantic_fixtures, sys, unittest |
 | `tools/tests/test_json_encode.py` | json, json_encode, pathlib, random, re, semantic_fixtures, sys, unittest |

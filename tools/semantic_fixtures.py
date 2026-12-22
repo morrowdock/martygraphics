@@ -16,6 +16,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import json_decode  # noqa: E402
+import json_encode  # noqa: E402
 import scene_v1_check as preflight  # noqa: E402  (copied from feat/scene-v1-json-schema @ c2269d7)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -127,16 +129,19 @@ def op_shape(op):
             raise PatchError("patch.step")
 
 
-def refuse_constant(name):
-    raise ValueError("non-finite JSON constant " + name)
-
-
-def first_values(pairs):
-    """A repeated key keeps its first value, as in the Swift decoder. Only scenes refuse a repeated key."""
-    obj = {}
-    for key, value in pairs:
-        obj.setdefault(key, value)
-    return obj
+def canonical_size(value):
+    """The bytes of `MGJSON.canonicalData`, which spells numbers as `%.17g`."""
+    def tagged(v):
+        if v is None or isinstance(v, bool):
+            return {None: "n", True: "t", False: "f"}[v], None
+        if isinstance(v, str):
+            return "s", v
+        if isinstance(v, list):
+            return "a", [tagged(x) for x in v]
+        if isinstance(v, dict):
+            return "o", [(k, tagged(x)) for k, x in v.items()]
+        return "d", float(v)
+    return len(json_encode.encode(tagged(value)).encode("utf-8"))
 
 
 def parse_patch(entry):
@@ -146,16 +151,15 @@ def parse_patch(entry):
             raise PatchError("patch.json")
         try:
             preflight.check_depth(data.decode("utf-8"))
-            obj = json.loads(data, parse_constant=refuse_constant, object_pairs_hook=first_values)
-            json.dumps(obj, allow_nan=False)  # a number out of range, such as 1e999, is `patch.json` too
         except preflight.Invalid as error:
             raise PatchError("patch.depth" if str(error) == "scene.depth" else "patch.json") from error
-        except ValueError as error:
-            raise PatchError("patch.json") from error
+        # The decoder reads every value before it drops the later ones of a repeated key, so a dropped 1e999 still refuses.
+        obj = json_decode.decode(data)
+        if obj is json_decode.Refused:
+            raise PatchError("patch.json")
     else:
         obj = entry
-    canonical = json.dumps(obj, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
-    if len(canonical) > PATCH_BYTES or not isinstance(obj, dict):
+    if canonical_size(obj) > PATCH_BYTES or not isinstance(obj, dict):
         raise PatchError("patch.object")
     closed(obj, {"v", "ops"}, {"rev"}, "patch")
     ops = obj["ops"]

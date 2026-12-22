@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "7d798847c24f06f14ba2429693aa83b8652edd1b33cbe3b132effc5b7550da07"
+      "sha256": "bc48b3f58216e16e9948b80ee3fb48ac90e57ce2e51fe5da502ac421b5235417"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -2671,7 +2671,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "9316ab6d17108b654b29277505b3f65771e723ee928b3757fc63d41dead9201d"
+      "sha256": "2234607763dcf5234b612a730ffa301c84f79d926953b5b45888e3056d1c023d"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -4295,7 +4295,7 @@
     },
     {
       "path": "tools/scene_lint.py",
-      "sha256": "859bb03b5e750bae6ed29ef25c5426c39ad7954b36fdc2b3a5e156f446baa864"
+      "sha256": "f2df039cd324431ca64e49e2a7968501739f5e476b38c339f23ad0c5c729d37d"
     },
     {
       "path": "tools/scene_v1_check.py",
@@ -4303,7 +4303,7 @@
     },
     {
       "path": "tools/semantic_fixtures.py",
-      "sha256": "947362c89900a26457791533a8662fbacdbce5943b5f135d23e9274c07525d81"
+      "sha256": "a26a4ae1b862a86fe27de2df5336781f9e6850cde34e9f639ead47f6aba1bbfa"
     },
     {
       "path": "tools/showcase.sh",
@@ -4363,7 +4363,7 @@
     },
     {
       "path": "tools/tests/test_portability_tools.py",
-      "sha256": "17e6c03fa1589127c538b7480c94cc73901d26ae559b30361f6e355a06a90c59"
+      "sha256": "544fff5a2dfdcd6863f19bfdc23c5e7a961a3ebec6dc5e0e7d2271ab6bd3350c"
     },
     {
       "path": "tools/tests/test_release_install.py",
@@ -4383,7 +4383,7 @@
     },
     {
       "path": "tools/tests/test_scene_lint.py",
-      "sha256": "da757669cd50b99891ff2672b68816d4064dc2d92c4da4daca1f61327c3e38ea"
+      "sha256": "2991661ebf7eed9f667d17490194d5534ed8ac9cd841572726e9f27d7d4aa402"
     },
     {
       "path": "tools/tests/test_scene_v1_schema.py",

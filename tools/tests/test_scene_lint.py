@@ -135,7 +135,11 @@ class SceneLint(unittest.TestCase):
         self.assertEqual(found["warnings"], ["vector.zero: W has len 0 at step 1 and is not drawn"])
 
     def test_a_file_that_is_not_a_scene_does_not_stop_the_run(self):
-        texts = {"list.json": "[]", "text.json": '"s"', "null.json": "null", "broken.json": "{",
+        huge = "1" + "0" * 309   # an integer that does not fit a double
+        texts = {"huge.json": '{"v":1,"items":[{"id":"b","k":"body","at":[2,4],"size":%s}]}' % huge,
+                 "deep.json": "[" * 200000,
+                 "surrogate.json": '{"v":1,"items":[{"id":"\\ud800","k":"body","at":[40,4]}]}',
+                 "list.json": "[]", "text.json": '"s"', "null.json": "null", "broken.json": "{",
                  "item.json": '{"v":1,"items":[1]}', "kind.json": '{"v":1,"items":[{"id":"a"}]}',
                  "good.json": '{"v":1,"items":[{"id":"b","k":"body","at":[2,4]}]}'}
         with tempfile.TemporaryDirectory() as folder:
@@ -147,8 +151,12 @@ class SceneLint(unittest.TestCase):
             mixed = subprocess.run(command + paths, capture_output=True, text=True, encoding="utf-8")
             good = subprocess.run(command + paths[-1:], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual((mixed.returncode, mixed.stderr), (3, ""))
-        self.assertEqual(len(mixed.stdout.splitlines()), len(texts))
-        self.assertEqual(mixed.stdout.count("not a valid scene"), 5)
+        lines = [line for line in mixed.stdout.splitlines() if not line.startswith("  ")]
+        self.assertEqual(len(lines), len(texts))
+        self.assertIn("huge.json: not a valid scene, validate it first: OverflowError", lines[0])
+        self.assertIn("deep.json: unreadable: ", lines[1])
+        self.assertIn("surrogate.json: 1 warning(s)", lines[2])
+        self.assertEqual(mixed.stdout.count("not a valid scene"), 6)
         self.assertTrue(mixed.stdout.splitlines()[-1].endswith("good.json: 0 warning(s), 0 review cue(s)"))
         self.assertEqual((good.returncode, good.stderr), (0, ""))
 

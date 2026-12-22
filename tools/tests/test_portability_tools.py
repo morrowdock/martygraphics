@@ -146,6 +146,32 @@ class SemanticFixtureTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(self.patch(text), (reason, "Dot"))
 
+    def test_patch_model_decodes_like_swift(self):
+        # Each outcome was read from MGPatch.parse and MGScene.applying in a Linux build of the Swift sources.
+        op = '"ops":[{"op":"title","title":"B"}]'
+        cases = {'{"v":1,"v":1e999,%s}' % op: "patch.json",           # +inf refuses the text, also in a dropped value
+                 '{"v":1,"v":-1e999,%s}' % op: "accept",              # -inf refuses only a value that is kept
+                 '{"v":1,"\ufeffv":2,%s}' % op: "accept",             # one leading U+FEFF is dropped from a key
+                 '{"\ufeffv":1,"v":2,%s}' % op: "accept",
+                 '{"v":1,"\ufeffrev":7,%s}' % op: "patch.stale",
+                 '{"v":1,"ops":[{"op":"title","title":"\ufeffB"}]}': "accept",
+                 '{"v":1,"\u00e9":1,"e\u0301":2,%s}' % op: "patch.unknown.?",
+                 '{"v":1,%s,}' % op: "accept",
+                 '{"v":1e00000,%s}' % op: "patch.json",
+                 '{"v":1,"ops":[{"op":"title","title":"\\ud800"}]}': "patch.json",
+                 "null": "patch.json", "[1]": "patch.object",
+                 '{"v":1,"ops":%s%s}' % ("[" * 64, "]" * 64): "patch.depth"}
+        for text, outcome in cases.items():
+            with self.subTest(text=ascii(text[:70])):
+                self.assertEqual(self.patch(text), (outcome, "B" if outcome == "accept" else "Dot"))
+
+    def test_patch_size_counts_the_swift_number_spelling(self):
+        # 400 times 0.1 is 1.6 KB of input, but 0.10000000000000001 in canonical JSON, so over 4 KiB.
+        text = '{"v":1,"ops":[{"op":"camera","camera":{"zoom":[%s1]}}]}' % ("0.1," * 400)
+        self.assertLess(len(text), semantic.PATCH_BYTES)
+        self.assertEqual(self.patch(text), ("patch.object", "Dot"))
+        self.assertEqual(self.patch(text.replace("0.1,", "0.5,")), ("camera.zoom", "Dot"))
+
     def test_patch_model_refuses_numbers_out_of_range(self):
         for number in ("1e999", "-1e999", "NaN"):
             with self.subTest(number=number):
