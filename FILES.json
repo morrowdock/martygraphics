@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "ac08a52ca8dd697ab61f874bf7c9ac6499f0b50594ca1f8a7db6f44f98438d35"
+      "sha256": "3bb18d8c15576d159fde80b74eae71ca7106e5b83045f810ae74537cccffd286"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -907,7 +907,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "d3e8e96d670b5099abddf0b378af2652145c79f83fabbc1a31be022c04061cf7"
+      "sha256": "f749dcc912687be299b89d62657314384b59a0469c95dce7a197b96a21f0290d"
     },
     {
       "path": "SECURITY.md",
@@ -2671,7 +2671,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "72de63529b0cfcbbb84e4799fec4fd72aa6fe1881a36f32b2b02ae432db9678f"
+      "sha256": "a928676c0d0c46cbd479317ba9a066bda430849f916af11bd77d197501aaefc2"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -4335,7 +4335,7 @@
     },
     {
       "path": "tools/tests/test_doc_facts.py",
-      "sha256": "adfd663af8de1a4037259f71b929a30bb6c0cea33333b831f3e26db6a93fc778"
+      "sha256": "c4e4822810ff100659729ebe28c28e4fe33fa6c1371ab49f5d190347cc33b4ae"
     },
     {
       "path": "tools/tests/test_frame_parity.py",
@@ -4427,7 +4427,7 @@
     },
     {
       "path": "tools/web-renderer/README.md",
-      "sha256": "10d75000e0f660de999c15a39327020fa9e1c67b2dc64f059fa0c91555851f98"
+      "sha256": "01d6029bbd3f777e5cd66fa9b00b9f683818bcfb848fb8487aa522d03d50042f"
     },
     {
       "path": "tools/web-renderer/package-lock.json",

@@ -434,7 +434,7 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/tests/test_design_palette.py` | itertools, math, pathlib, re, unittest |
 | `tools/tests/test_design_v2_glyphs.py` | pathlib, re, unittest |
 | `tools/tests/test_design_v2_parity.py` | pathlib, re, unittest |
-| `tools/tests/test_doc_facts.py` | json, pathlib, re, scene_v1_check, subprocess, sys, tempfile, unicodedata, unittest, urllib, validate_local |
+| `tools/tests/test_doc_facts.py` | json, pathlib, re, scene_v1_check, subprocess, sys, tempfile, time, unicodedata, unittest, urllib, validate_local |
 | `tools/tests/test_frame_parity.py` | PIL, compare, hashlib, importlib, io, json, numpy, pathlib, sys, tempfile, unittest |
 | `tools/tests/test_json_decode.py` | json, json_decode, pathlib, re, scene_v1_check, semantic_fixtures, sys, unittest |
 | `tools/tests/test_json_encode.py` | json, json_encode, pathlib, random, re, semantic_fixtures, sys, unittest |

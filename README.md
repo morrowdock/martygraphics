@@ -168,11 +168,13 @@ flowchart TB
 
     timeline --> board["SwiftUI board"]
     pose --> studio["SceneKit view, stills,<br/>loop, story video"]
-    pose --> strict["<b>check --strict</b><br/>tooth contact over a turn,<br/>visible labels and arrows"]
+    pose --> strict["<b>check --strict</b><br/>sampled checks: tooth interference<br/>over a turn, label and arrow<br/>visibility in step stills"]
     strict -->|passes| gltf["glTF export"]
 ```
 
-The two paths share the JSON decoder and the rule that a document is checked whole before it is drawn. An
+The two paths share the JSON decoder and the rule that a complete document is checked whole before it is drawn. While
+a 2D scene is still streaming in, a host can draw provisional previews: each one is a valid scene built from values that
+have arrived in full, but the finished scene can still be refused. An
 [explainer](docs/EXPLAINER.md) puts a 2D board and a 3D assembly on one timeline, and each half goes through its own
 parser. [Concepts](docs/CONCEPTS.md#from-json-to-a-picture) names the source file for each 2D stage;
 [Solid 3D](docs/SOLID-3D.md#layers) does the same for 3D.
