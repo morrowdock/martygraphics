@@ -129,6 +129,47 @@ def op_shape(op):
             raise PatchError("patch.step")
 
 
+def finite(value):
+    """False for NaN, an infinity and an integer past the range of a double, which `MGJSON.number` cannot hold."""
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def is_text(value):
+    """True for a string that is valid Unicode: Swift strings hold no lone surrogate."""
+    return isinstance(value, str) and not any(0xD800 <= ord(c) <= 0xDFFF for c in value)
+
+
+def check_value(value):
+    """`MGJSON.checkEntry` for a direct object: `patch.number`, then `patch.depth`. A value that no `MGJSON` holds
+    (another type, a key that is not a string, a lone surrogate) is `patch.json`, as in `MGPatch.parse(object:)`.
+
+    The walk goes level by level without recursion. Past the limit it opens each container once, so a cycle ends."""
+    all_finite, level, opened, layer = True, 0, set(), [value]
+    while layer:
+        inner = {}
+        for v in layer:
+            if isinstance(v, (dict, list, tuple)):
+                if level >= json_decode.MAX_DEPTH:
+                    if id(v) in opened:
+                        continue
+                    opened.add(id(v))
+                if isinstance(v, dict) and not all(is_text(key) for key in v):
+                    raise PatchError("patch.json")
+                inner.update((id(x), x) for x in (v.values() if isinstance(v, dict) else v))
+            elif isinstance(v, (int, float)):
+                all_finite = all_finite and finite(v)
+            elif v is not None and not is_text(v):
+                raise PatchError("patch.json")
+        layer, level = list(inner.values()), level + 1
+    if not all_finite:
+        raise PatchError("patch.number")
+    if opened:
+        raise PatchError("patch.depth")
+
+
 def canonical_size(value):
     """The bytes of `MGJSON.canonicalData`, which spells numbers as `%.17g`."""
     def tagged(v):
@@ -136,7 +177,7 @@ def canonical_size(value):
             return {None: "n", True: "t", False: "f"}[v], None
         if isinstance(v, str):
             return "s", v
-        if isinstance(v, list):
+        if isinstance(v, (list, tuple)):
             return "a", [tagged(x) for x in v]
         if isinstance(v, dict):
             return "o", [(k, tagged(x)) for k, x in v.items()]
@@ -145,8 +186,11 @@ def canonical_size(value):
 
 
 def parse_patch(entry):
-    if isinstance(entry, dict) and entry.keys() == {"utf8"}:
-        data = entry["utf8"].encode("utf-8")
+    if isinstance(entry, dict) and entry.keys() == {"utf8"} and isinstance(entry["utf8"], str):
+        try:
+            data = entry["utf8"].encode("utf-8")
+        except UnicodeEncodeError as error:
+            raise PatchError("patch.json") from error
         if len(data) > 2 * PATCH_BYTES:
             raise PatchError("patch.json")
         try:
@@ -159,6 +203,7 @@ def parse_patch(entry):
             raise PatchError("patch.json")
     else:
         obj = entry
+        check_value(obj)
     if canonical_size(obj) > PATCH_BYTES or not isinstance(obj, dict):
         raise PatchError("patch.object")
     closed(obj, {"v", "ops"}, {"rev"}, "patch")

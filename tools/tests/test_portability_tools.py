@@ -125,8 +125,11 @@ class SemanticFixtureTests(unittest.TestCase):
             semantic.check_entry(doc["expect"][0], data, None)
 
     def patch(self, text):
+        return self.patch_entry({"utf8": text})
+
+    def patch_entry(self, entry):
         scene = b'{"v":1,"title":"Dot","items":[{"id":"a","k":"body","at":[1,1]}]}'
-        row = semantic.model_patches(scene, [{"utf8": text}])[0]
+        row = semantic.model_patches(scene, [entry])[0]
         return row.get("reason", "accept"), row["title"]
 
     def test_patch_model_keeps_the_first_repeated_value(self):
@@ -176,6 +179,42 @@ class SemanticFixtureTests(unittest.TestCase):
         for number in ("1e999", "-1e999", "NaN"):
             with self.subTest(number=number):
                 self.assertEqual(self.patch('{"v":1,"rev":%s,"ops":[{"op":"title","title":"B"}]}' % number), ("patch.json", "Dot"))
+
+    def test_direct_patch_refusals_are_rows(self):
+        # MGJSON.checkEntry: a number no double holds, then the nesting. What no MGJSON holds is patch.json.
+        def step(index):
+            return {"v": 1, "ops": [{"op": "step", "index": index}]}
+
+        def camera(levels, value=1):
+            for _ in range(levels):
+                value = [value]
+            return {"v": 1, "ops": [{"op": "camera", "camera": value}]}
+
+        title = [{"op": "title", "title": "B"}]
+        cycle = []
+        cycle += [cycle, cycle]
+        cases = [(step(10 ** 309), "patch.number"), (step(-10 ** 5000), "patch.number"),
+                 (step(float("nan")), "patch.number"), (step(float("-inf")), "patch.number"),
+                 ({"v": 1, "rev": 10 ** 309, "ops": title}, "patch.number"), (camera(1, 10 ** 309), "patch.number"),
+                 (step(10 ** 308), "patch.step"), (step(True), "patch.step"), ({"v": True, "ops": title}, "patch.ops"),
+                 # The patch, its ops and the op are three levels: 61 more make the limit of 64.
+                 (camera(61), "camera"), (camera(62), "patch.depth"), (camera(5000), "patch.depth"),
+                 (camera(62, float("nan")), "patch.number"), (camera(0, cycle), "patch.depth"),
+                 ({"v": 1, "ops": title, 1: 1}, "patch.json"), (camera(1, {1: 1}), "patch.json"),
+                 ({"v": 1, "ops": [{"op": "title", "title": chr(0xD800)}]}, "patch.json"),
+                 ({"v": 1, "ops": title, chr(0xD800): 1}, "patch.json"), (camera(1, {1}), "patch.json"),
+                 (b"{}", "patch.json"), ({"utf8": chr(0xD800)}, "patch.json"), ({"utf8": 5}, "patch.missing"),
+                 ({"v": 1, "ops": title}, "accept"),
+                 ({"v": 1, "ops": title + [{"op": "set", "id": "a", "key": "at", "value": (2, 2)}]}, "accept")]
+        for index, (entry, outcome) in enumerate(cases):
+            with self.subTest(case=index, outcome=outcome):
+                self.assertEqual(self.patch_entry(entry), (outcome, "B" if outcome == "accept" else "Dot"))
+
+    def test_raw_patch_with_a_long_integer_is_refused(self):
+        for sign in ("", "-"):
+            with self.subTest(sign=sign):
+                text = '{"v":1,"rev":%s%s,"ops":[{"op":"title","title":"B"}]}' % (sign, "1" * 4301)
+                self.assertEqual(self.patch(text), ("patch.json", "Dot"))
 
     def test_format_model(self):
         cases = {0.004: "0", -0.004: "0", 12.25: "12.2", 99999.5: "100000", 1234.5: "1234", 9.999: "10"}

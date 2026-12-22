@@ -144,7 +144,8 @@ def number_value(token, int_digits, int_is_zero, frac_digits, exponent_chars):
     if exponent_chars > 4:
         raise Refused
     negative = token.startswith("-")
-    if frac_digits == 0 and exponent_chars == 0:
+    # 2^64 has 20 digits, so a longer integer fits neither type; `int` refuses text over 4,300 digits (Python 3.11).
+    if frac_digits == 0 and exponent_chars == 0 and int_digits <= 20:
         v = int(token)
         if -(2 ** 63) <= v < 2 ** 63:
             return signed_value(v), True

@@ -511,7 +511,8 @@
   the shared model of `MGJSONDecode` (`tools/json_decode.py`): a repeated key keeps its first value, a leading U+FEFF is
   dropped, a trailing comma is allowed, and `1e999` is `patch.json` also in a value that is dropped. The 4 KiB bound
   counts numbers as `MGJSONEncode` spells them, and unknown operation and key names in a reason are limited to four and
-  sanitised as `MGParser.reasonKeys` does.
+  sanitised as `MGParser.reasonKeys` does. A patch object with a number past the range of a double (`patch.number`) or
+  more than 64 levels (`patch.depth`), and patch text with an integer of any length, are refusals and not a traceback.
 - `tools/scene_lint.py` names a file that is not a valid scene and goes on with the next one, also when a number is too
   large for a double, the JSON is nested too deep to decode or an id holds a lone surrogate. It stopped with a
   traceback, so the files after it were not checked. The exit status is then 3, as for an unreadable file.

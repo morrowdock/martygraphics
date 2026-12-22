@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "98efa0e9636df8f8e379aada6f0baa02a6413bcf8f98c57e47c32e3782ecf84d"
+      "sha256": "a2a974c59d37fa79121b0b8aea10bf440ac0a3c79a35fcdaaca917072ff9563c"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -4135,7 +4135,7 @@
     },
     {
       "path": "tools/json_decode.py",
-      "sha256": "dbf0a191c84a8ffdab19342ebc9cc36454f1d4a2acdccd71c5a90b46869f25ca"
+      "sha256": "fa4ed02a3403383a67e3fe66fb8427c153814b32779eea0eb34b64339a725270"
     },
     {
       "path": "tools/json_encode.py",
@@ -4303,7 +4303,7 @@
     },
     {
       "path": "tools/semantic_fixtures.py",
-      "sha256": "a26a4ae1b862a86fe27de2df5336781f9e6850cde34e9f639ead47f6aba1bbfa"
+      "sha256": "deb72db337223d4824850c484230c1988068931959b00f88a2310fef616f8844"
     },
     {
       "path": "tools/showcase.sh",
@@ -4343,7 +4343,7 @@
     },
     {
       "path": "tools/tests/test_json_decode.py",
-      "sha256": "736ef320c6e4c6b06727f2ba93700d7af4a999c830cb87e91df32ab822d92fb3"
+      "sha256": "024a74892e5d0067ae953781ca2559b390c3e4314738b5d17331ff7b5794c288"
     },
     {
       "path": "tools/tests/test_json_encode.py",
@@ -4363,7 +4363,7 @@
     },
     {
       "path": "tools/tests/test_portability_tools.py",
-      "sha256": "544fff5a2dfdcd6863f19bfdc23c5e7a961a3ebec6dc5e0e7d2271ab6bd3350c"
+      "sha256": "2d92270c6dc600e0171a7072551946c365e7c1b1bdbea645827f08ec12dae4d9"
     },
     {
       "path": "tools/tests/test_release_install.py",
