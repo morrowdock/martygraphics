@@ -227,5 +227,5 @@ says no new machine-readable/AI text files are needed. Do not make indexing,
 ranking or AI-inclusion guarantees. No new tracker or account spend is authorized.
 
 Portable-core/browser architecture remains a [proposal](PORTABILITY-PROPOSAL.md);
-implementation is planned-not-started. Discovery work does not expand supported
+the core and adapter split has not started. Discovery work does not expand supported
 platforms or public app content.

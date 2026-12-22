@@ -17,8 +17,9 @@ A scene is one JSON object. It describes a board: what to draw and, optionally, 
 
 - `v` is the protocol version. It must be `1`.
 - A scene has either an `items` list or a `template` with its `params` ([templates](#templates)).
-- Optional keys: `title`, `dim` (`"2d"`, the default, or `"3d"`), `world`, `camera` and `steps`. Template scenes can
-  also use `hide` and `over`.
+- Optional keys: `title`, `alt` (a text alternative for the whole board), `dim` (`"2d"`, the default, or `"3d"`),
+  `world`, `camera`, `steps` and [`sliders`](PROTOCOL.md#learner-sliders) (1 to 3 learner controls for the parameters
+  of a `func`). Template scenes can also use `hide` and `over`.
 - Keys are **closed**: an unknown key is refused, for example `scene.unknown.colour`.
 
 **Coordinates.** The board uses world units, not pixels. The origin is at the bottom left; x points right and y points
@@ -28,6 +29,19 @@ up. The default world is 12 wide and 8 high. Set `"world": {"w": 16, "h": 8}` fo
 **The parser decides.** A host calls `MGParser.scene(data:)`. It returns either a checked `MGScene` or an `MGError`
 whose `reason` names the broken rule. Nothing is drawn from a refused scene. A reason is a developer diagnostic;
 show your own words to learners.
+
+## From JSON to a picture
+
+| Stage | What happens | Source |
+| --- | --- | --- |
+| Decode | UTF-8 bytes become a JSON value. Size, nesting and repeated keys are checked first. | [`MGModel.swift`](../Sources/MartyGraphics/MGModel.swift), [`MGJSONDecode.swift`](../Sources/MartyGraphics/MGJSONDecode.swift) |
+| Check | Closed keys, limits, ranges, text rules and references. A template builds its items here, and each step edit is applied and checked. The result is an `MGScene` or one reason. | [`MGParser.swift`](../Sources/MartyGraphics/MGParser.swift) |
+| Resolve | The items shown at a step, with their edits, moved to a time `t`. | [`MGTimeline.swift`](../Sources/MartyGraphics/MGTimeline.swift) |
+| Lay out | World units become points on the board, and labels find free places. | [`MGLayout.swift`](../Sources/MartyGraphics/MGLayout.swift) |
+| Draw | The SwiftUI view plays the steps and draws each frame on a canvas. | [`MartyGraphicsView.swift`](../Sources/MartyGraphics/MartyGraphicsView.swift), [`MGCanvasRenderer.swift`](../Sources/MartyGraphics/MGCanvasRenderer.swift) |
+
+A [patch](#patches-and-revisions) goes back through the check stage as a whole scene. The
+[README](../README.md#how-it-works) shows this path beside the one for 3D assemblies.
 
 ## Items
 
@@ -59,6 +73,13 @@ An item is one thing on the board. Every item has:
 | `edge` | A link between two nodes, optionally directed | `a`, `b` |
 | `table` | A grid of up to 8 rows and 6 columns | `at`, `cells` |
 | `region` | A filled polygon of 3 to 64 points | `pts` |
+| `func` | The graph of y = f(x), sampled by the engine from an expression | `at`, `w`, `h`, `xr`, `yr`, `y` |
+| `field` | A grid of arrows, computed by the engine from two expressions | `at`, `w`, `h`, `xr`, `yr`, `dx`, `dy` |
+| `curve` | A parametric or polar curve, sampled by the engine | `at`, `w`, `h`, `xr`, `yr`, and `x` with `y`, or `r` |
+
+`func`, `field` and `curve` are on `main` and not in `v0.1.0`. Their rules are in the protocol:
+[graphs and fields](PROTOCOL.md#function-graphs-vector-fields-and-text-alternatives) and
+[curves](PROTOCOL.md#parametric-and-polar-curves).
 
 Angles are in degrees, counter-clockwise from the positive x axis, so `-90` points down. A `vector` drawn `on` a body
 follows that body and is drawn from its outline.
@@ -71,8 +92,9 @@ In a 3D scene (`"dim": "3d"`), only `body`, `incline`, `line`, `vector`, `axes`,
 are allowed, and text cannot use the `code` style.
 
 **Text rules.** Text is plain. It cannot contain links (`://`), code fences or control characters. Text outside the
-`code` style cannot contain `<` or `>`. Braces are placeholders: in a plain scene, `{n}` is refused
-(`step.say.placeholder.n`), because only templates fill placeholders.
+`code` style cannot contain `<` or `>`. Braces are placeholders. A template fills its own, and a `func` that lists
+[`readouts`](PROTOCOL.md#readouts-slopes-and-areas) fills names such as `{wave.slope}`. Any other name is refused, for
+example `{n}` in a plain scene (`step.say.placeholder.n`).
 
 ## Steps
 
@@ -85,6 +107,7 @@ are allowed, and text cannot use the `code` style.
 | `focus` | One item id to emphasise in this step. |
 | `do` | Up to 6 edits: `{"id": "marker", "key": "target", "value": "queue"}` changes one key of one item. |
 | `cam` | A camera for this step. |
+| `alt` | A text alternative for the board at this step. |
 
 Edits are cumulative: step 3 shows the board with the edits of steps 1, 2 and 3 applied. Every edit is checked as if
 the changed item had been written that way, so an edit cannot break a rule that the scene itself must follow. An
@@ -168,8 +191,8 @@ Why limits exist, and how to propose a change: [bounds are part of the contract]
 
 A scene that parses is well formed, within its limits, and internally consistent: ids are unique, references point
 to items of the right kind, highlight chains end, and every step edit keeps the scene valid. It does **not** mean the
-words are true, the numbers in the narration are right, or the board is easy to read. A plot draws the points you
-supply; it does not compute them. Arrow lengths are whatever the author typed.
+words are true, the numbers in the narration are right, or the board is easy to read. A `plot` draws the points you
+supply; `func`, `field` and `curve` compute theirs. Arrow lengths are whatever the author typed.
 
 ## Other document types
 

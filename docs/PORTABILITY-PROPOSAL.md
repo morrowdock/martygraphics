@@ -1,11 +1,13 @@
 # Proposal: a shared scene core with renderer adapters
 
-Status: architecture proposal. **Portability implementation is planned-not-started.**
+Status: architecture proposal. **The core and adapter split has not started.**
 No Windows, browser or Linux support is claimed. No blanket rewrite is selected.
 Step 1 (inventory and semantic fixtures, no file moves) is recorded in the
 [portability map](PORTABILITY-MAP.md); its Swift expectations still need a Mac run.
-Step 2 has started with one seam: [text classification](PORTABILITY-STEP2-TEXT.md) (fixed tables in place of
-`CharacterSet` in the parser). No other seam is implemented.
+Step 2 has four seams in place, each written with the Swift standard library only and with no file moves:
+[text classification](PORTABILITY-STEP2-TEXT.md), [number formatting](PORTABILITY-STEP2-NUMBERS.md),
+[JSON decode](PORTABILITY-STEP2-JSON.md) and [canonical encode](PORTABILITY-STEP2-ENCODE.md). No other seam is
+implemented.
 
 ## Current dependency boundary
 

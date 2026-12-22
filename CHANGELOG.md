@@ -3,6 +3,11 @@
 ## [Unreleased]
 
 ### Changed
+- Docs: the README and FAQ give 22 item kinds, and Concepts lists `func`, `field` and `curve`, the `alt` and `sliders`
+  keys and who fills placeholders. The README adds a diagram of the document pipeline and cites a current hosted test
+  run. The portability pages name the four step 2 seams that are in place. `tools/tests/test_doc_facts.py` compares the
+  kind lists, required keys and scene keys with the source and the schema, and fails on a link to a heading that does
+  not exist.
 - Repeated scene keys: the repeated-key scans of `MGParser` (`MGKeyScanner`) and `tools/scene_v1_check.py` now drop
   one U+FEFF at the start of a key before they compare it, as the JSON decoder does. A key that repeats another only
   once its U+FEFF is dropped (for example `title` and U+FEFF `title`) was accepted by Swift, which kept the first

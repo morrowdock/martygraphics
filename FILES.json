@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "6d3292590597da5bb795537cfdfd922ec3b68b2664c03901181b898193e4b0d5"
+      "sha256": "8ccd8369d992c556ad17a318d4208d946f6e7ee7411ff89712ccb981b5c45fd0"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -2671,7 +2671,7 @@
     },
     {
       "path": "docs/PORTABILITY-MAP.md",
-      "sha256": "bcae22e40b3b99fcf4e6f15262d02672eed87a08c020e793ee8e2ea7449824e9"
+      "sha256": "9316ab6d17108b654b29277505b3f65771e723ee928b3757fc63d41dead9201d"
     },
     {
       "path": "docs/PORTABILITY-PROPOSAL.md",
@@ -4332,6 +4332,10 @@
     {
       "path": "tools/tests/test_design_v2_parity.py",
       "sha256": "a72f62eb464d6cda4259cc20e91ac26017a5378e99078f9d1f7bdb5bcb85bfd7"
+    },
+    {
+      "path": "tools/tests/test_doc_facts.py",
+      "sha256": "81a8951bbd2f9331b559f243c954292bcb75ceecf5dfb501c3c46b6b0f3f1cb0"
     },
     {
       "path": "tools/tests/test_frame_parity.py",

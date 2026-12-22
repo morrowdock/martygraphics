@@ -54,7 +54,7 @@ The reason names the rule and the place, not the file line. Common ones:
 | `scene.unknown.<key>` | A top-level key the format does not have, for example `scene.unknown.titel` for a misspelt `title`. |
 | `item.<kind>.unknown.<key>` | An item key the format does not have, for example `item.body.unknown.colour`. |
 | `<kind>.<key>` | A value is the wrong type or out of range, for example `body.at` for a point off the board. |
-| `item.kind` | `k` is not one of the [19 kinds](CONCEPTS.md#items). |
+| `item.kind` | `k` is not one of the [22 kinds](CONCEPTS.md#items). |
 | `id.duplicate.<id>` | Two items share an id. |
 | `edge.nodes`, `vector.on`, `highlight.target` | A reference points to an item that does not exist or has the wrong kind. |
 | `step.say.placeholder.<name>` | Braces in narration. Only templates fill `{...}` placeholders. |

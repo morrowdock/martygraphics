@@ -17,7 +17,7 @@ accepted on a device. Windows, Linux and web browsers are not supported. No exte
 [Gallery](docs/GALLERY.md) · [FAQ](docs/FAQ.md) · [For teachers](docs/FOR-TEACHERS.md) · [Contribute](CONTRIBUTING.md)
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/turbofan/exploded.png"><img src="https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/turbofan/exploded.png" width="840" alt="Exploded schematic two-spool turbofan, step 8 of 8: the 20-blade fan at the left; below, the 3-stage LP compressor, the 6-stage HP compressor, the 2-stage HP turbine and the 4-stage LP turbine stay on the blue LP shaft and the orange HP shaft beside the exhaust cone; above, the fixed vanes and the annular combustor float. Caption: the casings lift away."></a>
+  <a href="Examples/Turbofan/README.md"><img src="https://raw.githubusercontent.com/morrowdock/martygraphics/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/docs/assets/turbofan/exploded.png" width="840" alt="Exploded schematic two-spool turbofan, step 8 of 8: the 20-blade fan at the left; below, the 3-stage LP compressor, the 6-stage HP compressor, the 2-stage HP turbine and the 4-stage LP turbine stay on the blue LP shaft and the orange HP shaft beside the exhaust cone; above, the fixed vanes and the annular combustor float. Caption: the casings lift away."></a>
 </p>
 
 **A schematic turbofan from 38 lines of JSON.** The solid engine built every blade row, casing and shaft in this
@@ -151,7 +151,31 @@ BIN="$(swift build -c release --package-path tools/SceneValidator --show-bin-pat
 Each file prints `valid` or `invalid:` with the reason code. It runs the same parser an app runs
 ([validator guide](tools/SceneValidator/README.md)). Next: [ten copyable recipes](docs/COOKBOOK.md).
 
-## How it is used
+## How it works
+
+```mermaid
+flowchart TB
+    accTitle: MartyGraphics document pipeline
+    accDescr: A 2D scene and a 3D assembly are each decoded, checked and solved by the engine, then drawn. A document that breaks a rule is refused with one reason code, and nothing is drawn.
+
+    scene["2D scene JSON"] --> parser["<b>MGParser</b><br/>keys, limits, references,<br/>every step edit"]
+    assembly["3D assembly JSON"] --> solid["<b>MGSolidParser</b><br/>parts, joints, drives,<br/>gear phase, tooth shape"]
+
+    parser -->|MGScene| timeline["<b>MGTimeline, MGLayout</b><br/>step state, motion,<br/>label placement"]
+    parser -->|refused| reason["One reason code,<br/>nothing drawn"]
+    solid -->|refused| reason
+    solid -->|MGSolidDocument| pose["<b>MGAssembly</b><br/>solved pose<br/>of every part"]
+
+    timeline --> board["SwiftUI board"]
+    pose --> studio["SceneKit view, stills,<br/>loop, story video"]
+    pose --> strict["<b>check --strict</b><br/>tooth contact over a turn,<br/>visible labels and arrows"]
+    strict -->|passes| gltf["glTF export"]
+```
+
+The two paths share the JSON decoder and the rule that a document is checked whole before it is drawn. An
+[explainer](docs/EXPLAINER.md) puts a 2D board and a 3D assembly on one timeline, and each half goes through its own
+parser. [Concepts](docs/CONCEPTS.md#from-json-to-a-picture) names the source file for each 2D stage;
+[Solid 3D](docs/SOLID-3D.md#layers) does the same for 3D.
 
 1. **A person or an AI model writes the JSON.** MartyGraphics does not include a model; a host app or a script calls
    one if it wants to.
@@ -187,12 +211,13 @@ Each file prints `valid` or `invalid:` with the reason code. It runs the same pa
 ## Scope and status
 
 This repository is the engine and its examples. It is not a learning app or a course collection. "Tested" below means
-the area has automated tests in this repository; they passed in the hosted `macos` CI run for `main` at `5e4952e`
-(2026-11-18). It does not mean device, accessibility or performance acceptance.
+the area has automated tests in this repository. The whole hosted `macos` suite passed at `6d9d78a` on 2026-12-02
+([run](https://github.com/morrowdock/martygraphics/actions/runs/46952081096)). It does not mean device, accessibility
+or performance acceptance.
 
 | Capability | Where | Status | In `v0.1.0` |
 | --- | --- | --- | --- |
-| 2D scenes: 19 item kinds, steps, camera | `MartyGraphics`: `MGParser`, `MartyGraphicsView`, `MGCanvasRenderer` | Tested. Offscreen exports in the [showcase](docs/SHOWCASE.md#native-scenes). Keyboard, VoiceOver and frame rate not accepted. | Yes |
+| 2D scenes: 22 item kinds, steps, camera | `MartyGraphics`: `MGParser`, `MartyGraphicsView`, `MGCanvasRenderer` | Tested. Offscreen exports in the [showcase](docs/SHOWCASE.md#native-scenes). Keyboard, VoiceOver and frame rate not accepted. | Yes, 19 kinds. `func`, `field` and `curve` are on `main` only |
 | Patches, revisions and streaming | `MGPatch`, `MGSceneController`, `MGStreamParser` | Tested. | Yes |
 | Templates | Built in: `bst`, `two_pointers`. Opt-in: `shortest_path` graph pack | Tested. The graph pack is off by default and has no visual or accessibility acceptance. | Yes |
 | 3D mechanisms (assemblies) | `marty-solid` ([Solid 3D](docs/SOLID-3D.md)) | Tested on macOS. Schematic models only. iOS rendering not checked. | Yes |
@@ -204,9 +229,9 @@ the area has automated tests in this repository; they passed in the hosted `maco
 | 3D tap selection and orbit | `inspects3D` ([example](Examples/KeySwitch3D/README.md)) | Checked by hand on macOS on 2026-11-06. iOS touch and VoiceOver not checked. | Yes |
 | glTF export and Blender video | `marty-solid export-gltf`, [render tool](tools/render-blender/README.md) | Tested exporter. The Blender render is cosmetic; the motion comes from the engine. | No, `main` only |
 | Scene file checker | `marty-scene-validate` ([guide](tools/SceneValidator/README.md)) | Tested. macOS only. Does not load opt-in packs. | Yes |
-| Remote SwiftPM install at `v0.1.0` | [Release gates](docs/DISTRIBUTION.md) | Not yet verified. | — |
-| AI model or hosted generation | — | Not included. | — |
-| Windows, Linux, web browser | [Portability proposal](docs/PORTABILITY-PROPOSAL.md) | Not supported. Planned, not started. | — |
+| Remote SwiftPM install | [Consumer check](tools/swiftpm-consumer.sh), [release gates](docs/DISTRIBUTION.md) | CI builds and runs a separate package against the public URL at each `main` commit. | Not yet verified at the tag |
+| AI model or hosted generation | None | Not included. | No |
+| Windows, Linux, web browser | [Portability proposal](docs/PORTABILITY-PROPOSAL.md), [web prototype](tools/web-renderer/README.md) | Not supported. The JSON, number text and text class code of the core uses the Swift standard library only; splitting the core from its Apple renderers has not started. | No |
 
 Every pull request must pass the hosted `CI` check `hygiene` and the `maintainer/local-validation` status. The hosted
 `macos` tests run separately on every pull request and do not block a merge
