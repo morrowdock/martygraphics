@@ -502,6 +502,11 @@
   Legacy scene parsing remains unchanged unless `programmaticVideo: true` is supplied.
 
 ### Fixed
+- `tools/semantic_fixtures.py`: the Python patch model follows `MGPatch.parse` where it had drifted. A repeated key
+  keeps its first value (it kept the last), unknown operation and key names in a reason are limited to four and
+  sanitised as `MGParser.reasonKeys` does, and a number out of range such as `1e999` is `patch.json`.
+- `tools/scene_lint.py` names a file that is not a valid scene and goes on with the next one. It stopped with a
+  traceback, so the files after it were not checked. The exit status is then 3, as for an unreadable file.
 - The dev authoring eval's tests run in a plain clone again. The frozen `baseline` and `improved` runs left the checkout
   with the showcase media, and the documented test command then stopped with four errors. `evals/dev-authoring/tools/frozen_runs.py`
   reads them from the public snapshot commit in git history; a shallow clone skips those tests and says how to fetch

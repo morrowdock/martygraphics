@@ -4,8 +4,9 @@
     python3 tools/scene_lint.py FILE...
 
 Run it on scenes that already validate (`marty-scene-validate --hints`). Each finding is `code: message`; the codes
-are listed in docs/AUTHORING.md under "Common mistakes". The lint never refuses a scene and always exits 0 for
-readable files. Geometry follows the 2D engine's conventions (MGLayout, MGCanvasRenderer, MGTimeline).
+are listed in docs/AUTHORING.md under "Common mistakes". The lint never refuses a valid scene: findings exit 0. A file
+that cannot be read as a scene is named, the other files are still checked, and the exit status is 3. Geometry follows
+the 2D engine's conventions (MGLayout, MGCanvasRenderer, MGTimeline).
 
 Findings come in two classes. A *warning* is a mechanical fact (an item off the board, a number drawn with other
 digits). A *review cue* (`REVIEW_CUES`) is a pattern that is often a mistake but can be intended, such as edits in
@@ -286,7 +287,12 @@ def main(argv):
             print(f"{name}: unreadable: {error}")
             status = 3
             continue
-        found = report(scene)
+        try:
+            found = report(scene)
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError) as error:
+            print(f"{name}: not a valid scene, validate it first: {type(error).__name__}: {error}")
+            status = 3
+            continue
         counts = [f"{len(found['warnings'])} warning(s)", f"{len(found['cues'])} review cue(s)"]
         if found["skipped"]:
             counts.append(f"{len(found['skipped'])} not checked")

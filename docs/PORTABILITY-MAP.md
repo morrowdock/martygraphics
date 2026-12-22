@@ -445,7 +445,7 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/tests/test_render_blender.py` | hashlib, json, math, mgrender, os, pathlib, re, render, render_variants, shutil, struct, subprocess, sys, tempfile, unittest |
 | `tools/tests/test_render_loop.py` | math, mgrender, pathlib, sys, tempfile, test_render_blender, unittest |
 | `tools/tests/test_repair_hints.py` | importlib, json, pathlib, re, sys, unittest |
-| `tools/tests/test_scene_lint.py` | json, pathlib, re, scene_lint, scene_v1_check, sys, unittest |
+| `tools/tests/test_scene_lint.py` | json, pathlib, re, scene_lint, scene_v1_check, subprocess, sys, tempfile, unittest |
 | `tools/tests/test_scene_v1_schema.py` | json, os, subprocess, sys, tools, unittest |
 | `tools/tests/test_text_classes.py` | json, pathlib, re, scene_v1_check, sys, text_classes, unicodedata, unittest |
 | `tools/tests/test_typecheck_guard.py` | os, pathlib, subprocess, sys, tempfile, textwrap, unittest |

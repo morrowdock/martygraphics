@@ -4,7 +4,9 @@
 from pathlib import Path
 import json
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -131,6 +133,24 @@ class SceneLint(unittest.TestCase):
                   "steps": [{"say": "One body.", "show": ["c"]}, {"say": "Another.", "show": ["b"]}]}
         found = scene_lint.report(hidden)
         self.assertEqual(found["warnings"], ["vector.zero: W has len 0 at step 1 and is not drawn"])
+
+    def test_a_file_that_is_not_a_scene_does_not_stop_the_run(self):
+        texts = {"list.json": "[]", "text.json": '"s"', "null.json": "null", "broken.json": "{",
+                 "item.json": '{"v":1,"items":[1]}', "kind.json": '{"v":1,"items":[{"id":"a"}]}',
+                 "good.json": '{"v":1,"items":[{"id":"b","k":"body","at":[2,4]}]}'}
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for name, text in texts.items():
+                paths.append(str(Path(folder) / name))
+                Path(paths[-1]).write_text(text, encoding="utf-8")
+            command = [sys.executable, str(ROOT / "tools/scene_lint.py")]
+            mixed = subprocess.run(command + paths, capture_output=True, text=True, encoding="utf-8")
+            good = subprocess.run(command + paths[-1:], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual((mixed.returncode, mixed.stderr), (3, ""))
+        self.assertEqual(len(mixed.stdout.splitlines()), len(texts))
+        self.assertEqual(mixed.stdout.count("not a valid scene"), 5)
+        self.assertTrue(mixed.stdout.splitlines()[-1].endswith("good.json: 0 warning(s), 0 review cue(s)"))
+        self.assertEqual((good.returncode, good.stderr), (0, ""))
 
     def test_skipped_inputs_are_reported(self):
         template = {"v": 1, "template": "bst", "params": {"values": [5, 3, 8]},

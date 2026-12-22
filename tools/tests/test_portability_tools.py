@@ -124,6 +124,33 @@ class SemanticFixtureTests(unittest.TestCase):
         with self.assertRaises(semantic.Mismatch):
             semantic.check_entry(doc["expect"][0], data, None)
 
+    def patch(self, text):
+        scene = b'{"v":1,"title":"Dot","items":[{"id":"a","k":"body","at":[1,1]}]}'
+        row = semantic.model_patches(scene, [{"utf8": text}])[0]
+        return row.get("reason", "accept"), row["title"]
+
+    def test_patch_model_keeps_the_first_repeated_value(self):
+        # MGPatch.parse decodes like every JSON Data entry point: only scenes refuse a repeated key.
+        self.assertEqual(self.patch('{"v":1,"ops":[{"op":"title","title":"First","title":7}]}'), ("accept", "First"))
+        self.assertEqual(self.patch('{"v":1,"v":2,"rev":0,"ops":[{"op":"title","title":"B"}],"rev":5}'), ("accept", "B"))
+
+    def test_patch_model_reason_names_are_bounded(self):
+        # MGParser.reasonKeys: at most four names, and `?` for a name that is not 1 to 24 ASCII letters, digits or _.
+        op = '{"op":"title","title":"B"}'
+        cases = {'{"v":1,"ops":[%s],"a b":1,"zz":2,"c":3,"d":4,"e":5}' % op: "patch.unknown.?,c,d,e",
+                 '{"v":1,"ops":[{"op":"x y"}]}': "patch.op.?",
+                 '{"v":1,"ops":[{"op":"%s"}]}' % ("q" * 25): "patch.op.?",
+                 '{"v":1,"ops":[{"op":"zap"}]}': "patch.op.zap",
+                 '{"v":1,"ops":[{"op":"title","title":"B","é":1}]}': "patch.title.unknown.?"}
+        for text, reason in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(self.patch(text), (reason, "Dot"))
+
+    def test_patch_model_refuses_numbers_out_of_range(self):
+        for number in ("1e999", "-1e999", "NaN"):
+            with self.subTest(number=number):
+                self.assertEqual(self.patch('{"v":1,"rev":%s,"ops":[{"op":"title","title":"B"}]}' % number), ("patch.json", "Dot"))
+
     def test_format_model(self):
         cases = {0.004: "0", -0.004: "0", 12.25: "12.2", 99999.5: "100000", 1234.5: "1234", 9.999: "10"}
         for value, text in cases.items():

@@ -106,11 +106,12 @@ def number(value):
 
 
 def closed(obj, required, optional, what):
+    """`MGParser.closed`: the unknown names go through the same `reasonKeys` rule as scene reasons."""
     if not required <= obj.keys():
         raise PatchError(what + ".missing")
     unknown = obj.keys() - required - optional
     if unknown:
-        raise PatchError(what + ".unknown." + ",".join(sorted(unknown)))
+        raise PatchError(what + ".unknown." + preflight.reason_keys(sorted(unknown)))
 
 
 def op_shape(op):
@@ -118,7 +119,7 @@ def op_shape(op):
         raise PatchError("patch.op")
     name = op["op"]
     if name not in PATCH_OPS:
-        raise PatchError("patch.op." + name)
+        raise PatchError("patch.op." + preflight.reason_keys([name]))
     closed(op, PATCH_OPS[name] | {"op"}, set(), "patch." + name)
     if name == "step":
         index = op["index"]
@@ -130,6 +131,14 @@ def refuse_constant(name):
     raise ValueError("non-finite JSON constant " + name)
 
 
+def first_values(pairs):
+    """A repeated key keeps its first value, as in the Swift decoder. Only scenes refuse a repeated key."""
+    obj = {}
+    for key, value in pairs:
+        obj.setdefault(key, value)
+    return obj
+
+
 def parse_patch(entry):
     if isinstance(entry, dict) and entry.keys() == {"utf8"}:
         data = entry["utf8"].encode("utf-8")
@@ -137,7 +146,8 @@ def parse_patch(entry):
             raise PatchError("patch.json")
         try:
             preflight.check_depth(data.decode("utf-8"))
-            obj = json.loads(data, parse_constant=refuse_constant)
+            obj = json.loads(data, parse_constant=refuse_constant, object_pairs_hook=first_values)
+            json.dumps(obj, allow_nan=False)  # a number out of range, such as 1e999, is `patch.json` too
         except preflight.Invalid as error:
             raise PatchError("patch.depth" if str(error) == "scene.depth" else "patch.json") from error
         except ValueError as error:
