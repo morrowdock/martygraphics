@@ -396,16 +396,19 @@ extension MGSolidGLTF {
             ([m.translation.x * s, m.translation.y * s, m.translation.z * s], MGSolidGLTF.quaternion(m))
         }
 
-        /// Appends one frame to a track, keeping each rotation in the hemisphere of the frame before (no flips).
-        func append(_ m: MGTransform, to track: inout Track) {
+        /// Appends one frame to a track, keeping each rotation in the hemisphere of the frame before (no flips). Refuses
+        /// a value that a key's 32-bit float cannot hold (`owner`: the part id or node name for the refusal).
+        func append(_ m: MGTransform, to track: inout Track, owner: String) throws {
             var (tr, q) = trs(m)
             if track.rotations.count >= 4 {
                 let n = track.rotations.count
                 let prev = track.rotations[(n - 4)..<n].map(Double.init)
                 if zip(prev, q).map(*).reduce(0, +) < 0 { q = q.map { -$0 } }
             }
-            tr.forEach { track.translations.append(Float($0)) }
-            q.forEach { track.rotations.append(Float($0)) }
+            let translation = tr.map { Float($0) }, rotation = q.map { Float($0) }
+            guard (translation + rotation).allSatisfy(\.isFinite) else { throw MGSolidGLTF.Refusal("gltf.transform", part: owner) }
+            track.translations += translation
+            track.rotations += rotation
         }
 
         func node(name: String, track: Track, extra: [(String, GLTFJSON)]) -> [(String, GLTFJSON)] {
@@ -463,7 +466,7 @@ extension MGSolidGLTF {
                     let world = pose.world[part.id] ?? .identity
                     guard MGSolidGLTF.isRigid(world) else { throw MGSolidGLTF.Refusal("gltf.transform", part: part.id) }
                     let local = part.parent.map { (pose.world[$0] ?? .identity).inverse * world } ?? stage * world
-                    append(local, to: &tracks[i])
+                    try append(local, to: &tracks[i], owner: part.id)
                 }
             }
             func moves(_ tr: Track) -> Bool {
@@ -539,13 +542,13 @@ extension MGSolidGLTF {
             var cameraTracks: [(name: String, track: Track, fov: Double, animated: Bool, near: Double)] = []
             if !t.cameras.isEmpty {
                 var tr = Track()
-                for c in t.cameras { append(MGSolidGLTF.cameraTransform(c), to: &tr) }
+                for c in t.cameras { try append(MGSolidGLTF.cameraTransform(c), to: &tr, owner: "camera." + t.cameraName) }
                 tr.moving = moves(tr)
                 cameraTracks.append((t.cameraName, tr, t.cameras[0].fieldOfView, tr.moving, near(t.cameras)))
             }
             for still in t.stills {
                 var tr = Track()
-                append(MGSolidGLTF.cameraTransform(still.camera), to: &tr)
+                try append(MGSolidGLTF.cameraTransform(still.camera), to: &tr, owner: "camera." + still.name)
                 cameraTracks.append((still.name, tr, still.camera.fieldOfView, false, near([still.camera])))
             }
             for (k, c) in cameraTracks.enumerated() {
@@ -561,7 +564,7 @@ extension MGSolidGLTF {
             let studio = MGStudioLighting.studio
             for (k, l) in studio.lights.enumerated() {
                 var tr = Track()
-                append(MGSolidGLTF.lightTransform(l.direction), to: &tr)
+                try append(MGSolidGLTF.lightTransform(l.direction), to: &tr, owner: "light." + l.name)
                 let lux = l.intensity * MGSolidGLTF.luxPerStudioUnit
                 lights.append(.object([("name", .string(l.name)), ("type", .string("directional")),
                                        ("color", .doubles(l.color.map(MGSolidGLTF.linear))), ("intensity", .double(lux))]))
@@ -589,7 +592,7 @@ extension MGSolidGLTF {
             // root node at its rest transform on every frame.
             if animated.isEmpty {
                 var rest = Track()
-                for _ in 0..<frames { append(.identity, to: &rest) }
+                for _ in 0..<frames { try append(.identity, to: &rest, owner: MGSolidGLTF.rootName) }
                 animated.append((0, rest))
             }
             do {

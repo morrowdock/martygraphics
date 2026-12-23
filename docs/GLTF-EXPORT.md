@@ -76,7 +76,8 @@ Refusals (`MGSolidGLTF.Refusal`): `gltf.fps` (a frame rate outside the allowed r
 frame, or more than 14 400), `gltf.cameras` (an animated camera without one camera per frame), `gltf.aspect`,
 `gltf.sourceID` (not a short identifier: a letter or digit, then up to 63 letters, digits, `.`, `_` or `-`),
 `gltf.name`, `gltf.engineCommit` (not 40 lowercase hex digits), `gltf.nodeName` (a node name that is not unique or is
-longer than 63 bytes, Blender's object-name limit) and `gltf.transform` (a part transform that is not rigid).
+longer than 63 bytes, Blender's object-name limit) and `gltf.transform` (a part transform that is not rigid,
+or a part or camera transform that a 32-bit float key cannot hold).
 
 `--seamless` (`MGSolidGLTF.seamlessLoop`) plays the exact period of the motion instead of one input turn, so the loop
 has no jump at the wrap (the robot-joint gearbox needs 49/6 input turns, 490 frames at 30 fps), keys one closing frame

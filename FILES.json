@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "77a64de243224da60883685b7d8540b9fd1f8ec1519c1fa0192b2c0c0b002570"
+      "sha256": "c95139e957177e969f1b350d57effd975405ca1df349e68a3e18bde2146ad64b"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -339,7 +339,7 @@
     },
     {
       "path": "Examples/Solid3D/Sources/MartySolidGLTF/MGSolidGLTF.swift",
-      "sha256": "6bbf6a093a042f64d626a8ee7c9a015b3c6314750a0a64cac480f6ac40508c40"
+      "sha256": "283db780794acfba5a0f12932a5d26539e138e5263984fb3c79a7a9debe86df0"
     },
     {
       "path": "Examples/Solid3D/Tests/MartySolidCLITests/CaptionExportCLITests.swift",
@@ -843,7 +843,7 @@
     },
     {
       "path": "Examples/Solid3D/Tests/MartySolidGLTFTests/MartySolidGLTFTests.swift",
-      "sha256": "420db9ff742248eda2abd6958a6be7480caf17963f25d98d8a45aae179ed4418"
+      "sha256": "85c0a9294dbd6550628a2ce710db36d3d04ebf105f1547b8c4c2406bffafd3cd"
     },
     {
       "path": "Examples/Solid3D/Tests/MartySolidGLTFTests/SeamlessLoopExportTests.swift",
@@ -2655,7 +2655,7 @@
     },
     {
       "path": "docs/GLTF-EXPORT.md",
-      "sha256": "370559ab3b16f6d83236af27782ac3722a150bf30f215d8da2547f59e57efb3e"
+      "sha256": "89f02f8f295f5cd30e724ea18684da7c68e822fef8a366c9ca2f91006dad9525"
     },
     {
       "path": "docs/HISTORY.md",

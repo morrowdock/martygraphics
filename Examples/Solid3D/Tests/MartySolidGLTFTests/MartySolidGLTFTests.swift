@@ -303,6 +303,24 @@ final class MartySolidGLTFTests: XCTestCase {
         }
     }
 
+    /// A placement or a camera that is finite as a `Double` but not as the `Float` a key stores is refused, not written
+    /// as an infinite key.
+    func testTransformsBeyondFloatAreRefused() throws {
+        let (c, t, _) = try export()
+        func reason(_ timeline: MGSolidGLTF.Timeline) -> MGSolidGLTF.Refusal? {
+            do { _ = try MGSolidGLTF.export(c, timeline: timeline, sourceID: "x", glbName: "x.glb", engineCommit: Self.commit); return nil }
+            catch { return error as? MGSolidGLTF.Refusal }
+        }
+        let part = try XCTUnwrap(c.document.assembly.parts.first { $0.parent == nil }?.id)
+        var short = MGSolidGLTF.Timeline(fps: 30, poses: Array(t.poses.prefix(2)), about: "test")
+        XCTAssertNil(reason(short))
+        short.poses[1].placements[part] = .translation(MGVec3(1e45, 0, 0))
+        XCTAssertEqual(reason(short), MGSolidGLTF.Refusal("gltf.transform", part: part))
+        var far = MGSolidGLTF.Timeline(fps: 30, poses: Array(t.poses.prefix(1)), stills: [t.stills[0]], about: "test")
+        far.stills[0].camera.target = [1e45, 0, 0]
+        XCTAssertEqual(reason(far), MGSolidGLTF.Refusal("gltf.transform", part: "camera." + t.stills[0].name))
+    }
+
     func testQuaternionRoundTrip() {
         for (axis, angle) in [(MGVec3(1, 0, 0), 0.3), (MGVec3(0, 1, 1), 3.1), (MGVec3(1, -2, 0.5), -2.9), (MGVec3(0, 0, 1), .pi)] {
             let m = MGTransform.rotation(axis: axis, angle: angle)

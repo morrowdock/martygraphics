@@ -522,6 +522,8 @@
 - A patch built in code is measured with its `rev`, as on the wire, so `applying` and `parse` agree at the 4 KiB bound.
 - Streaming previews appear for a scene that starts with a byte order mark or escapes a top-level key (`"\u0076"`), as
   the final parse already accepted.
+- The glTF exporter refuses a part or camera transform that a 32-bit float key cannot hold (`gltf.transform`). It wrote
+  infinite animation keys.
 - `tools/semantic_fixtures.py`: the Python patch model follows `MGPatch.parse` where it had drifted. It decodes with
   the shared model of `MGJSONDecode` (`tools/json_decode.py`): a repeated key keeps its first value, a leading U+FEFF is
   dropped, a trailing comma is allowed, and `1e999` is `patch.json` also in a value that is dropped. The 4 KiB bound
