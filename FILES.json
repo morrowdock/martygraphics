@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "59681a7b2e98a47455c1dea72a20339b8af1fd90e162b4793abb1a854b6f78da"
+      "sha256": "77a64de243224da60883685b7d8540b9fd1f8ec1519c1fa0192b2c0c0b002570"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1075,7 +1075,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGModel.swift",
-      "sha256": "ef2ce2cc56a874a02b96168eaac64c36818a26dedb444b8629f6296044ed924e"
+      "sha256": "22d2d7cae617d66c1bf654362e9807e1a872e7102bf9272838dd0f03d1894d07"
     },
     {
       "path": "Sources/MartyGraphics/MGMovieWriter.swift",
@@ -1091,11 +1091,11 @@
     },
     {
       "path": "Sources/MartyGraphics/MGParser.swift",
-      "sha256": "7bc1ab79fd5adf4baaf15dd4890908ffdcab580637a1df7244ada842dc099f8c"
+      "sha256": "a71fbabdc98132c1c0936d0a6e9e0daca01c951d87c0b9b49f8730cc021b2ec4"
     },
     {
       "path": "Sources/MartyGraphics/MGPatch.swift",
-      "sha256": "554c796873d9adfb41188e29e4210a570c9309a3989685bf3d5463b354748022"
+      "sha256": "e5e04a5feb14f997c36fa71c51350069264850daf0b04dbd211f91c4e59e178a"
     },
     {
       "path": "Sources/MartyGraphics/MGPhysics.swift",
@@ -1143,7 +1143,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGStream.swift",
-      "sha256": "e657ea653c4e61eaa761ff87e7503441309e9a8602143d87a427b6f98b4b8fa8"
+      "sha256": "f963b2f4c1397275429a544f9ef163a2845cd7ba46b4c97237f99e9a12e69acc"
     },
     {
       "path": "Sources/MartyGraphics/MGTemplates.swift",
@@ -1163,7 +1163,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGTimeline.swift",
-      "sha256": "fe376b95d102926191446ddb52f3fe2df2c72c373dc1bb3f2e68ee85f989139f"
+      "sha256": "a0d68b81dc772bdb7d791e1652f01f6c2afd9dedc961c11b8ef315e76a3c0d78"
     },
     {
       "path": "Sources/MartyGraphics/MGTween.swift",
@@ -1751,7 +1751,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/PatchAtomicityTests.swift",
-      "sha256": "70275a20e1b6a45c9d2f77f9558e949885864e5e7b0b5f2cb231f4877d21e925"
+      "sha256": "f360212edca88cdd16616048934f77108cd568c5f488916ac43ea01d2d87b805"
     },
     {
       "path": "Tests/MartyGraphicsTests/PointerCentreTipTests.swift",
@@ -1935,7 +1935,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/StreamRegressionTests.swift",
-      "sha256": "5fb0232c7acbe0c540b9f13373c6553c9bfb6da0b8c6a635e07c410a7c079d1b"
+      "sha256": "418c0109681d8bf5a239e6320e38ea26f743695b5d9c6d44480cc9364bbbcab5"
     },
     {
       "path": "Tests/MartyGraphicsTests/SubjectFramingTests.swift",
@@ -1955,7 +1955,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/TimelineRegressionTests.swift",
-      "sha256": "bfe38bf0c31b8825d87aab8eb4a01d5317441007ac8e21311a6fe63623ae401d"
+      "sha256": "d3acf7776a21098bd7a59b5e6008dedc96260660926e6b6ea5e9e4daad63d776"
     },
     {
       "path": "Tests/MartyGraphicsTests/TwoPointersStepLimitTests.swift",

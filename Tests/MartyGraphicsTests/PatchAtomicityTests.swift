@@ -168,4 +168,33 @@ final class PatchAtomicityTests: XCTestCase {
         XCTAssertEqual(R.reason(base.applying(try R.patch(R.ops([#"{"op":"params","params":{"target":5000}}"#])))), "template.target")
         XCTAssertEqual(R.reason(base.applying(try R.patch(R.ops([#"{"op":"params","params":{"vals":[3,1]}}"#])))), "template.check")
     }
+
+    /// A patch built in code is measured as the envelope it would have on the wire, `rev` included, as `parse` does.
+    func testAPatchBuiltInCodeCountsItsRevisionInTheByteBound() throws {
+        let base = try R.scene(R.patchBase)
+        func patch(filler: Int, rev: Int?) -> MGPatch {
+            let says = (0..<8).map { i in String(repeating: "x", count: filler / 8 + (i < filler % 8 ? 1 : 0)) }
+            let steps = says.map { MGJSON.object(["say": .string($0)]) }
+            return MGPatch(ops: [.object(["op": .string("steps"), "steps": .array(steps)])], baseRevision: rev)
+        }
+        func wire(_ p: MGPatch) -> MGJSON {
+            var o: [String: MGJSON] = ["v": .number(1), "ops": .array(p.ops)]
+            if let rev = p.baseRevision { o["rev"] = .number(Double(rev)) }
+            return .object(o)
+        }
+        let empty = wire(patch(filler: 0, rev: nil)).canonicalByteCount
+        func sized(_ bytes: Int, rev: Int?) -> MGPatch { patch(filler: bytes - empty, rev: rev) }
+        XCTAssertEqual(wire(sized(4091, rev: nil)).canonicalByteCount, 4091)
+        XCTAssertEqual(wire(sized(4091, rev: 0)).canonicalByteCount, 4099)
+        for (bytes, rev) in [(4091, Int?.some(0)), (4088, 0), (4089, 0), (4096, nil), (4097, nil)] {
+            let p = sized(bytes, rev: rev)
+            var parsed: String?
+            if case .failure(let e) = MGPatch.parse(json: wire(p)) { parsed = e.reason }
+            let total = wire(p).canonicalByteCount
+            XCTAssertEqual(parsed, total > MGLimits.patchBytes ? "patch.object" : nil, "\(total) bytes")
+            let applied = R.reason(base.applying(p))
+            if parsed == nil { XCTAssertNotEqual(applied, "patch.object", "\(total) bytes") }
+            else { XCTAssertEqual(applied, "patch.object", "\(total) bytes") }
+        }
+    }
 }

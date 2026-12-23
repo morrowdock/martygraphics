@@ -185,4 +185,23 @@ final class StreamRegressionTests: XCTestCase {
         XCTAssertLessThanOrEqual(parser.candidateValidationCount, 5)
         XCTAssertEqual(try parser.finish().get().items.count, 3)
     }
+
+    /// A leading byte order mark and escaped member names are valid JSON, so previews read them as the strict parse does.
+    func testPreviewsReadAByteOrderMarkAndEscapedMemberNames() throws {
+        let plain = #"{"v":1,"items":[{"id":"n","k":"node","at":[3,4],"text":"A"}],"steps":[{"say":"One."}]}"#
+        let escaped = plain.replacingOccurrences(of: #""v""#, with: #""\u0076""#)
+            .replacingOccurrences(of: #""items""#, with: #""\u0069tems""#)
+            .replacingOccurrences(of: #""steps""#, with: #""\uFEFFsteps""#)
+        for text in ["\u{FEFF}" + plain, escaped, "\u{FEFF}" + escaped] {
+            let strict = try R.scene(text)
+            for chunks in [[text], text.unicodeScalars.map { String($0) }] {
+                let result = run(chunks)
+                XCTAssertEqual(result.previews.last?.items, strict.items)
+                XCTAssertEqual(result.previews.last?.steps, strict.steps)
+                XCTAssertEqual(try result.parser.finish().get(), strict)
+            }
+        }
+        // As in the strict parse, only one mark at the very start counts.
+        for prefix in ["\u{FEFF}\u{FEFF}", " \u{FEFF}"] { XCTAssertTrue(run([prefix + plain]).previews.isEmpty) }
+    }
 }

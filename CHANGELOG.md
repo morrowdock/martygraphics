@@ -517,6 +517,11 @@
   `constraint.gearMesh.interference`. `MGSolidChecks.pairInterference` takes a `centreDistance`.
 - The angle of a `crankRod` joint is continuous over the whole turn (it was a full turn off in the second half), so a
   part that follows the rod at another ratio no longer flips at bottom dead centre. The rod itself is drawn as before.
+- `MGScene.animates` and `MGTimeline.cycle` count motion that a step edit adds or changes (`move`, `period`). A board
+  whose only motion came from a step edit stayed still in the live view.
+- A patch built in code is measured with its `rev`, as on the wire, so `applying` and `parse` agree at the 4 KiB bound.
+- Streaming previews appear for a scene that starts with a byte order mark or escapes a top-level key (`"\u0076"`), as
+  the final parse already accepted.
 - `tools/semantic_fixtures.py`: the Python patch model follows `MGPatch.parse` where it had drifted. It decodes with
   the shared model of `MGJSONDecode` (`tools/json_decode.py`): a repeated key keeps its first value, a leading U+FEFF is
   dropped, a trailing comma is allowed, and `1e999` is `patch.json` also in a value that is dropped. The 4 KiB bound

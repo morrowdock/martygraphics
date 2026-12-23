@@ -186,11 +186,16 @@ public struct MGScene: Equatable, Sendable {
     /// authored; then nothing changes. `MGSliderState` applies slider positions through the parser.
     public internal(set) var sliders: [MGSlider] = []
 
+    /// Loop lengths (seconds) of the moving items every step shows, with that step's edits applied (a step edit can add,
+    /// change or replace a `move` or a `period`). Set by the parser, which resolves every step anyway; nil for a scene
+    /// without steps, whose `items` are what it shows.
+    var stepLoops: [Double]? = nil
+    /// Loop lengths of all items that move on their own, over all steps.
+    var itemLoops: [Double] { stepLoops ?? MGTimeline.loops(items) }
+
     public func item(_ id: String) -> MGItem? { items.first { $0.id == id } }
-    public var animates: Bool {
-        layer2d != nil || motion != .none
-            || items.contains { $0.num["moveT"] != nil || (($0.kind == .function || $0.kind == .curve) && $0.num["period"] != nil) }
-    }
+    /// True when anything moves at any step.
+    public var animates: Bool { layer2d != nil || motion != .none || !itemLoops.isEmpty }
 }
 
 /// The repeated-key scan of `MGJSON.duplicateKeyPath`, kept as state so text can arrive in chunks: `consume` reads each
@@ -249,10 +254,8 @@ struct MGKeyScanner {
     /// A string just closed. When it is a key, record it in its object, or set `path` when the object already has it.
     private mutating func closeString() {
         guard let top = frames.indices.last, frames[top].isObject, frames[top].expectKey else { return }
-        var key = MGJSON.decodedKey(raw)
-        // The decoder drops one U+FEFF at the start of a decoded key (`MGJSONReader.string()`), so the scan does too:
-        // keys that are one key after decoding are one key here, and the decoder never merges two scene keys.
-        if key.unicodeScalars.first == "\u{FEFF}" { key = String(key.unicodeScalars.dropFirst()) }
+        // Keys that are one key after decoding are one key here, and the decoder never merges two scene keys.
+        let key = MGJSON.memberName(raw)
         // In place through the index: the frame is the set's only owner, so an insert never copies the set.
         guard frames[top].keys.insert(key).inserted else {
             var parts: [String] = []
@@ -400,6 +403,13 @@ public indirect enum MGJSON: Equatable, Hashable, Sendable {
         var scanner = MGKeyScanner()
         scanner.consume(bytes)
         return scanner.path
+    }
+
+    /// A key's text between its quotes as the decoder reads it (`MGJSONReader.string()`): escapes decoded, then one
+    /// U+FEFF at the start dropped. For scans of text that is not decoded yet (`MGKeyScanner`, `MGStreamParser`).
+    static func memberName(_ raw: [UInt8]) -> String {
+        let key = decodedKey(raw)
+        return key.unicodeScalars.first == "\u{FEFF}" ? String(key.unicodeScalars.dropFirst()) : key
     }
 
     /// A key's text between its quotes with the JSON escapes decoded; as written when an escape does not decode.
