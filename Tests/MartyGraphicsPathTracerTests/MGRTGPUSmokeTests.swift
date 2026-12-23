@@ -131,6 +131,35 @@ final class MGRTGPUSmokeTests: XCTestCase {
         XCTAssertNotEqual(a.rgba8, moved.rgba8)
     }
 
+    /// Transforms given to one render do not leak into the next: without them the scene's own transforms apply.
+    func testOmittedTransformsRestoreTheSceneTransforms() throws {
+        try requireDevice()
+        let renderer = try MGRTRenderer(scene: planeScene(albedo: 0.5, sky: 1))
+        let settings = MGRTSettings(width: 16, height: 12, samplesPerPixel: 4, denoise: false, returnLinear: true)
+        let first = try renderer.render(settings: settings)
+        // Lift the plane above the camera: the camera then looks down at empty sky.
+        let moved = try renderer.render(settings: settings, transforms: [simd_float4x4(translation: SIMD3(0, 50, 0))])
+        XCTAssertNotEqual(first.rgba8, moved.rgba8)
+        let again = try renderer.render(settings: settings)
+        XCTAssertEqual(first.rgba8, again.rgba8)
+    }
+
+    /// A resize that runs out of memory part way throws, and the renderer still renders at its old size afterwards.
+    func testAPartlyFailedResizeDoesNotKeepAnIncompleteBufferSet() throws {
+        try requireDevice()
+        let renderer = try MGRTRenderer(scene: planeScene(albedo: 0.5, sky: 1))
+        let small = MGRTSettings(width: 16, height: 12, samplesPerPixel: 2, denoise: false)
+        let before = try renderer.render(settings: small)
+        var left = 4
+        renderer.makeFrameBuffer = { device, length, options in
+            left -= 1
+            return left < 0 ? nil : device.makeBuffer(length: length, options: options)
+        }
+        XCTAssertThrowsError(try renderer.render(settings: MGRTSettings(width: 32, height: 24, samplesPerPixel: 2, denoise: false)))
+        renderer.makeFrameBuffer = { $0.makeBuffer(length: $1, options: $2) }
+        XCTAssertEqual(try renderer.render(settings: small).rgba8, before.rgba8)
+    }
+
     static func box(center: SIMD3<Float>, size: Float) -> MGRTMesh {
         var p: [SIMD3<Float>] = [], n: [SIMD3<Float>] = [], idx: [UInt32] = []
         let h = size / 2

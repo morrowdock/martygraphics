@@ -524,6 +524,9 @@
   the final parse already accepted.
 - The glTF exporter refuses a part or camera transform that a 32-bit float key cannot hold (`gltf.transform`). It wrote
   infinite animation keys.
+- Path tracer: `render` without `transforms` uses the scene's own transforms again after a render that gave some, and a
+  resize that fails part way no longer leaves an incomplete buffer set that a later render indexes. `marty-pathtrace
+  --frames` refuses two `--times` in the same millisecond before it writes anything; the second overwrote the first.
 - `tools/semantic_fixtures.py`: the Python patch model follows `MGPatch.parse` where it had drifted. It decodes with
   the shared model of `MGJSONDecode` (`tools/json_decode.py`): a repeated key keeps its first value, a leading U+FEFF is
   dropped, a trailing comma is allowed, and `1e999` is `patch.json` also in a value that is dropped. The 4 KiB bound

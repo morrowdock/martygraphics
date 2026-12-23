@@ -96,6 +96,8 @@ public final class MGRTRenderer {
 
     private var frameBuffers: [MTLBuffer] = []
     private var frameSize = (0, 0)
+    /// Allocates one frame buffer (tests make it fail part way through a resize).
+    var makeFrameBuffer: (MTLDevice, Int, MTLResourceOptions) -> MTLBuffer? = { $0.makeBuffer(length: $1, options: $2) }
 
     public init(scene: MGRTScene, device: MTLDevice? = MTLCreateSystemDefaultDevice()) throws {
         guard let device else { throw RenderError.noDevice }
@@ -256,16 +258,20 @@ public final class MGRTRenderer {
 
     private func ensureFrameBuffers(_ w: Int, _ h: Int) throws {
         guard frameSize != (w, h) || frameBuffers.isEmpty else { return }
+        // The old set is freed first. The new one is kept only when it is complete, so after a failed resize the next
+        // render, at any size, allocates again.
         frameBuffers = []
+        var buffers: [MTLBuffer] = []
         let count = w * h
         // 0 accum, 1 aov albedo, 2 aov normal, 3 irradiance A, 4 irradiance B, 5 guide, 6 albedo, 7 hdr, 8 glare A, 9 glare B, 10 rgba8
         for i in 0..<11 {
             let length = i == 10 ? count * 4 : count * MemoryLayout<SIMD4<Float>>.stride
-            guard let b = device.makeBuffer(length: length, options: i == 10 || i == 7 || i <= 2 ? .storageModeShared : .storageModePrivate) else {
+            guard let b = makeFrameBuffer(device, length, i == 10 || i == 7 || i <= 2 ? .storageModeShared : .storageModePrivate) else {
                 throw RenderError.resource("frame buffer \(i)")
             }
-            frameBuffers.append(b)
+            buffers.append(b)
         }
+        frameBuffers = buffers
         frameSize = (w, h)
     }
 
@@ -273,7 +279,7 @@ public final class MGRTRenderer {
         max(0, cb.gpuEndTime - cb.gpuStartTime) * 1000
     }
 
-    /// Renders one frame. `transforms` (one per instance) and `camera` override the scene's values.
+    /// Renders one frame. `transforms` (one per instance) and `camera` override the scene's values for this frame only.
     public func render(settings: MGRTSettings, camera: MGRTCamera? = nil, transforms: [simd_float4x4]? = nil) throws -> Output {
         let start = Date()
         let w = settings.width, h = settings.height
@@ -281,8 +287,8 @@ public final class MGRTRenderer {
         try ensureFrameBuffers(w, h)
         if let transforms {
             precondition(transforms.count == scene.instances.count, "one transform per instance")
-            writeInstances(transforms)
         }
+        writeInstances(transforms ?? scene.instances.map(\.transform))
         var post: Double = 0, trace: Double = 0
 
         // Rebuild the top-level structure and clear accumulation.

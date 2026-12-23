@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "c95139e957177e969f1b350d57effd975405ca1df349e68a3e18bde2146ad64b"
+      "sha256": "8374202666a97c62b8146daa29071051f77df8b1cbe8ef6547bb3be8b5afcca4"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -199,7 +199,7 @@
     },
     {
       "path": "Examples/PathTrace/README.md",
-      "sha256": "87008320f5e5fdfdc2b1f0a318f3583793a109dfd924e8c059b6e9ef89f22b7c"
+      "sha256": "5a1ded5467869cee92449caea4ad9123fb962a75701b98a70edfbe554af3e490"
     },
     {
       "path": "Examples/PathTrace/Sources/MartyPathTrace/Export.swift",
@@ -215,7 +215,7 @@
     },
     {
       "path": "Examples/PathTrace/Sources/MartyPathTrace/PathTraceCLI.swift",
-      "sha256": "82093fd4586ef6cb90859651b0b8736ffdc4ecfb3a795bbafbcf563f21d09d23"
+      "sha256": "7b3cc531bf5a2fde5d3073b554f13bf325da4fa459ff3b828e1d948f69522908"
     },
     {
       "path": "Examples/Showcase/Package.swift",
@@ -1439,7 +1439,7 @@
     },
     {
       "path": "Sources/MartyGraphicsPathTracer/MGRTRenderer.swift",
-      "sha256": "130624af561ea6ded47e2b471031209c89e9f95fc05e4700ab2689537548570a"
+      "sha256": "c4350892aa251d8f452fa182c2a0f2b1fe96278baf895910e403a659b1aa6edc"
     },
     {
       "path": "Sources/MartyGraphicsPathTracer/MGRTSampling.swift",
@@ -1475,7 +1475,7 @@
     },
     {
       "path": "Tests/MartyGraphicsPathTracerTests/MGRTGPUSmokeTests.swift",
-      "sha256": "e3a590d5b4c828b4fe8551ba73020c5567c19d03a4745256cce8e661b6284ad5"
+      "sha256": "5aad5a516b297ed0f50858d6fb0cc802a9e40acbf11320ba2dde8c4eb40356ec"
     },
     {
       "path": "Tests/MartyGraphicsPathTracerTests/MGRTSamplingTests.swift",
