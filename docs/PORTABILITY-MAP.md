@@ -381,7 +381,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphicsMLKit/MLPicture.swift` | CoreGraphics | CoreGraphics, Foundation, ImageIO, MartyGraphics | — | CoreGraphics: `CGBitmapInfo`, `CGContext`, `CGImageAlphaInfo` +5; AVFoundation/ImageIO/UTType: `CGImageSourceCreateImageAtIndex`, `CGImageSourceCreateWithData`, `CGImageSourceGetCount` +1 |
 | `Sources/MartyGraphicsMLKit/MLPictureBoard.swift` | CoreGraphics | CoreGraphics | — | CoreGraphics: `CGColor`, `CGPoint`, `CGRect` |
 | `Sources/MartyGraphicsPathTracer/MGRTEnvironment.swift` | simd | simd | — | simd: `SIMD2`, `SIMD3`, `SIMD4` +4 |
-| `Sources/MartyGraphicsPathTracer/MGRTRenderer.swift` | simd | CoreGraphics, Foundation, Metal, simd | Metal | CoreGraphics: `CGBitmapInfo`, `CGColorSpace`, `CGDataProvider` +2; simd: `SIMD3`, `SIMD4`, `simd_float4x4`; Metal: `MTLAccelerationStructure`, `MTLAccelerationStructureInstanceDescriptor`, `MTLAccelerationStructureTriangleGeometryDescriptor` +17 |
+| `Sources/MartyGraphicsPathTracer/MGRTRenderer.swift` | simd | CoreGraphics, Foundation, Metal, simd | Metal | CoreGraphics: `CGBitmapInfo`, `CGColorSpace`, `CGDataProvider` +2; simd: `SIMD3`, `SIMD4`, `simd_float4x4`; Metal: `MTLAccelerationStructure`, `MTLAccelerationStructureInstanceDescriptor`, `MTLAccelerationStructureTriangleGeometryDescriptor` +18 |
 | `Sources/MartyGraphicsPathTracer/MGRTSampling.swift` | simd | simd | — | simd: `SIMD2`, `SIMD3`, `simd_clamp` +5 |
 | `Sources/MartyGraphicsPathTracer/MGRTScene.swift` | simd | simd | — | simd: `SIMD2`, `SIMD3`, `SIMD4` +6 |
 | `Sources/MartyGraphicsPathTracer/MGRTShaderSource.swift` | other | — | — | — |
