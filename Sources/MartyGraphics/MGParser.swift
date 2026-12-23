@@ -329,7 +329,7 @@ public enum MGParser {
 
         guard items.count <= MGLimits.resolvedItems, !items.isEmpty else { throw MGError("items.total") }
         if is3D { for i in items where !MGKind.in3D.contains(i.kind) { throw MGError("3d.kind.\(i.kind.rawValue)") } }
-        try checkReferences(items: items, steps: steps, ctx)
+        let stepLoops = try checkReferences(items: items, steps: steps, ctx)
         // Learner sliders (docs/PROTOCOL.md, "Learner sliders"): after every item and step, because a slider binds to
         // the parsed `func` items and refuses step edits of the parameter it drives.
         let sliders = try o["sliders"].map { try self.sliders($0, items: items, steps: steps, ctx) } ?? []
@@ -343,6 +343,7 @@ public enum MGParser {
         scene.builtValues = (build?.builtValues ?? []).intersection(ctx.values.keys)
         scene.alt = alt
         scene.sliders = sliders
+        scene.stepLoops = stepLoops
         return scene
     }
 
@@ -502,11 +503,15 @@ public enum MGParser {
         }
     }
 
-    static func checkReferences(items: [MGItem], steps: [MGStep], _ ctx: MGContext) throws {
+    /// Checks every reference at the start and after each step edit. Returns the loop lengths of the moving items each
+    /// step shows (`MGScene.stepLoops`), nil without steps.
+    static func checkReferences(items: [MGItem], steps: [MGStep], _ ctx: MGContext) throws -> [Double]? {
         let byID = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
         try checkItemReferences(items)
-        var current = items
-        for s in steps {
+        var firstShown: [String: Int] = [:]
+        for (i, s) in steps.enumerated() { for id in s.show where firstShown[id] == nil { firstShown[id] = i } }
+        var current = items, loops: [Double] = []
+        for (index, s) in steps.enumerated() {
             for id in s.show { guard byID[id] != nil else { throw MGError("step.show") } }
             if let f = s.focus { guard byID[f] != nil else { throw MGError("step.focus") } }
             for e in s.edits {
@@ -514,7 +519,9 @@ public enum MGParser {
                 try MGReadout.checkEdit(e.id, current, ctx.values)
                 try checkItemReferences(current)
             }
+            loops += MGTimeline.loops(current.filter { (firstShown[$0.id] ?? 0) <= index })
         }
+        return steps.isEmpty ? nil : loops
     }
 
     /// Validate the reference graph both initially and after each cumulative step edit.

@@ -94,7 +94,9 @@ python3 tools/parity/compare.py --native tools/parity/out/native --web tools/par
 This command writes `tools/parity/out/report/report.md`, `result.json` and one `<id>-diff.png` per case. Each diff
 PNG shows native, web and the residual × 2 side by side. Masks are hatched grey, tiles over the changed-area limit are
 outlined red, and the worst region is outlined orange. The command exits 1 if a case fails, if a frame is missing,
-or if the frame sizes do not match `cases.json`. It warns if the native and web commits differ.
+or if the frame sizes do not match `cases.json`. It stops with an error if a manifest lists a frame twice, or if a web
+PNG does not match the SHA-256 in its manifest. The native manifest records no hashes, so native PNGs are not checked
+this way. It warns if the native and web commits differ.
 
 ### Recalibrate
 

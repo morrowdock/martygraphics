@@ -381,7 +381,7 @@ platform names and `Any` in the signature text. This is a partial API inventory.
 | `Sources/MartyGraphicsMLKit/MLPicture.swift` | CoreGraphics | CoreGraphics, Foundation, ImageIO, MartyGraphics | — | CoreGraphics: `CGBitmapInfo`, `CGContext`, `CGImageAlphaInfo` +5; AVFoundation/ImageIO/UTType: `CGImageSourceCreateImageAtIndex`, `CGImageSourceCreateWithData`, `CGImageSourceGetCount` +1 |
 | `Sources/MartyGraphicsMLKit/MLPictureBoard.swift` | CoreGraphics | CoreGraphics | — | CoreGraphics: `CGColor`, `CGPoint`, `CGRect` |
 | `Sources/MartyGraphicsPathTracer/MGRTEnvironment.swift` | simd | simd | — | simd: `SIMD2`, `SIMD3`, `SIMD4` +4 |
-| `Sources/MartyGraphicsPathTracer/MGRTRenderer.swift` | simd | CoreGraphics, Foundation, Metal, simd | Metal | CoreGraphics: `CGBitmapInfo`, `CGColorSpace`, `CGDataProvider` +2; simd: `SIMD3`, `SIMD4`, `simd_float4x4`; Metal: `MTLAccelerationStructure`, `MTLAccelerationStructureInstanceDescriptor`, `MTLAccelerationStructureTriangleGeometryDescriptor` +17 |
+| `Sources/MartyGraphicsPathTracer/MGRTRenderer.swift` | simd | CoreGraphics, Foundation, Metal, simd | Metal | CoreGraphics: `CGBitmapInfo`, `CGColorSpace`, `CGDataProvider` +2; simd: `SIMD3`, `SIMD4`, `simd_float4x4`; Metal: `MTLAccelerationStructure`, `MTLAccelerationStructureInstanceDescriptor`, `MTLAccelerationStructureTriangleGeometryDescriptor` +18 |
 | `Sources/MartyGraphicsPathTracer/MGRTSampling.swift` | simd | simd | — | simd: `SIMD2`, `SIMD3`, `simd_clamp` +5 |
 | `Sources/MartyGraphicsPathTracer/MGRTScene.swift` | simd | simd | — | simd: `SIMD2`, `SIMD3`, `SIMD4` +6 |
 | `Sources/MartyGraphicsPathTracer/MGRTShaderSource.swift` | other | — | — | — |
@@ -410,7 +410,7 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/mg_math.py` | math, mg_expr, sys, tools |
 | `tools/number_format.py` | argparse, decimal, json, math, pathlib, struct, sys |
 | `tools/parity/chip_tolerance.py` | PIL, argparse, sys |
-| `tools/parity/compare.py` | PIL, argparse, hashlib, json, numpy, pathlib, sys |
+| `tools/parity/compare.py` | PIL, argparse, hashlib, io, json, numpy, pathlib, sys |
 | `tools/portability_map.py` | argparse, ast, collections, pathlib, re, sys |
 | `tools/render-blender/mgrender/__init__.py` | — |
 | `tools/render-blender/mgrender/busyguard.py` | os, re, subprocess, sys |
@@ -423,18 +423,19 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/render-blender/mgrender/loop.py` | math |
 | `tools/render-blender/mgrender/manifest.py` | .loop, .presets, hashlib, json, math, os, re, struct, sys |
 | `tools/render-blender/mgrender/presets.py` | re |
-| `tools/render-blender/render.py` | bpy, hashlib, json, mathutils, mgrender, os, shutil, subprocess, sys, time, traceback |
+| `tools/render-blender/render.py` | bpy, hashlib, json, math, mathutils, mgrender, os, shutil, subprocess, sys, time, traceback |
 | `tools/render-blender/render_variants.py` | argparse, mgrender, os, pathlib, subprocess |
 | `tools/render-blender/selftest_scene.py` | bmesh, bpy, hashlib, json, math, os, sys |
 | `tools/scene_lint.py` | json, math, pathlib, sys |
 | `tools/scene_v1_check.py` | argparse, json, math, mg_expr, mg_math, os, pathlib, re, stat, tools, unicodedata |
-| `tools/semantic_fixtures.py` | argparse, json, math, pathlib, scene_v1_check, sys |
+| `tools/semantic_fixtures.py` | argparse, json, json_decode, json_encode, math, pathlib, scene_v1_check, sys |
 | `tools/tests/test_check_dco.py` | os, pathlib, subprocess, sys, tempfile, unittest |
 | `tools/tests/test_chip_tolerance.py` | PIL, chip_tolerance, importlib, pathlib, sys, tempfile, unittest |
 | `tools/tests/test_design_palette.py` | itertools, math, pathlib, re, unittest |
 | `tools/tests/test_design_v2_glyphs.py` | pathlib, re, unittest |
 | `tools/tests/test_design_v2_parity.py` | pathlib, re, unittest |
-| `tools/tests/test_frame_parity.py` | compare, importlib, json, numpy, pathlib, sys, tempfile, unittest |
+| `tools/tests/test_doc_facts.py` | json, pathlib, re, scene_v1_check, subprocess, sys, tempfile, time, unicodedata, unittest, urllib, validate_local |
+| `tools/tests/test_frame_parity.py` | PIL, compare, hashlib, importlib, io, json, numpy, pathlib, sys, tempfile, unittest |
 | `tools/tests/test_json_decode.py` | json, json_decode, pathlib, re, scene_v1_check, semantic_fixtures, sys, unittest |
 | `tools/tests/test_json_encode.py` | json, json_encode, pathlib, random, re, semantic_fixtures, sys, unittest |
 | `tools/tests/test_mg_expr.py` | fractions, json, math, mg_expr, pathlib, sys, unittest |
@@ -442,10 +443,10 @@ Python files under `tools/` are listed with their static Python imports.
 | `tools/tests/test_number_format.py` | json, math, mg_expr, number_format, pathlib, re, semantic_fixtures, struct, sys, unittest |
 | `tools/tests/test_portability_tools.py` | copy, importlib, json, pathlib, subprocess, sys, tempfile, unittest |
 | `tools/tests/test_release_install.py` | argparse, contextlib, importlib, io, json, pathlib, subprocess, sys, tempfile, unittest |
-| `tools/tests/test_render_blender.py` | hashlib, json, math, mgrender, os, pathlib, re, render, render_variants, shutil, struct, subprocess, sys, tempfile, unittest |
+| `tools/tests/test_render_blender.py` | hashlib, json, math, mgrender, os, pathlib, re, render, render_variants, shutil, struct, subprocess, sys, tempfile, types, unittest |
 | `tools/tests/test_render_loop.py` | math, mgrender, pathlib, sys, tempfile, test_render_blender, unittest |
 | `tools/tests/test_repair_hints.py` | importlib, json, pathlib, re, sys, unittest |
-| `tools/tests/test_scene_lint.py` | json, pathlib, re, scene_lint, scene_v1_check, sys, unittest |
+| `tools/tests/test_scene_lint.py` | json, pathlib, re, scene_lint, scene_v1_check, subprocess, sys, tempfile, unittest |
 | `tools/tests/test_scene_v1_schema.py` | json, os, subprocess, sys, tools, unittest |
 | `tools/tests/test_text_classes.py` | json, pathlib, re, scene_v1_check, sys, text_classes, unicodedata, unittest |
 | `tools/tests/test_typecheck_guard.py` | os, pathlib, subprocess, sys, tempfile, textwrap, unittest |

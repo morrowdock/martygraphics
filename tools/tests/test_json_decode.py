@@ -92,6 +92,15 @@ class JSONDecodeFixtureTests(unittest.TestCase):
         self.assertEqual(jd.signed_value(2 ** 53 + 1), 2.0 ** 53 + 2)
         self.assertEqual(jd.unsigned_value(2 ** 64 - 1), 2.0 ** 64)
 
+    def test_long_numbers_are_refused_not_raised(self):
+        # Python 3.11 raises ValueError for `int` of more than 4,300 digits; the decoder answers for any length.
+        digits = "1" * 4301
+        for token, value in ((digits, None), ("-" + digits, None), (digits + "e-99", None), ("1e" + "0" * 4301, None),
+                             ("0." + "0" * 4301, None), ("1." + "0" * 4301, "A[D3ff0000000000000]")):
+            with self.subTest(start=token[:5], end=token[-4:], length=len(token)):
+                self.assertEqual(jd.expected(b"[%s]" % token.encode("ascii")), value)
+        self.assertIsNone(jd.expected(b'{"a":1,"a":%s}' % digits.encode("ascii")))
+
     def test_scene_fixtures_with_the_python_checker(self):
         for scene in self.doc["scenes"]:
             try:

@@ -291,16 +291,28 @@ struct Options {
         print(String(format: "Loop done: %d frames in %.0f s (%.2f s/frame).", count, total, total / Double(count)))
     }
 
+    /// The file name of the frame at `t` seconds (milliseconds: `t05.000.png`).
+    static func frameName(_ t: Double) -> String { String(format: "t%06.3f.png", t) }
+
     static func frames(_ o: Options) throws {
+        let times = o.times.isEmpty ? [0] : o.times
+        // Checked before anything is written: two times in one millisecond would share a file, and the later frame
+        // would replace the earlier one.
+        var named: [String: Double] = [:]
+        for t in times {
+            if let other = named.updateValue(t, forKey: frameName(t)) {
+                throw ExportError.failed("--times \(other) and \(t) both write \(frameName(t)); use times that differ in milliseconds")
+            }
+        }
         let dir = try newDirectory(o.output)
         let box = Gearbox()
         let renderer = try MGRTRenderer(scene: box.scene(camera: Gearbox.camera(at: 0, explode: 0)))
-        for t in o.times.isEmpty ? [0] : o.times {
+        for t in times {
             let f = box.frame(at: t)
             let out = try renderer.render(settings: settings(o), camera: Gearbox.camera(at: t, explode: f.explode),
                                           transforms: f.transforms)
             guard let image = out.cgImage() else { throw ExportError.failed("No image") }
-            try Export.png(image, to: dir.appendingPathComponent(String(format: "t%06.3f.png", t)))
+            try Export.png(image, to: dir.appendingPathComponent(frameName(t)))
             print(String(format: "t=%.3f: %d spp, trace %.0f ms GPU, wall %.0f ms", t, out.stats.samplesPerPixel,
                          out.stats.traceMilliseconds, out.stats.wallMilliseconds))
         }

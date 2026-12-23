@@ -6,10 +6,12 @@
   python3 tools/parity/compare.py --controls --web DIR [--out DIR]      web controls only: each must get its verdict
   python3 tools/parity/compare.py --calibrate PAIRS --web DIR --out DIR  also measures *-native.png / *-ours.png pairs
 
-Exit 1 when a case fails, a frame is missing, or a control gets the wrong verdict. Needs numpy and Pillow.
+Exit 1 when a case fails, a frame is missing, or a control gets the wrong verdict. A manifest that lists a frame twice
+or a PNG that differs from its recorded SHA-256 is an error. Needs numpy and Pillow.
 """
 import argparse
 import hashlib
+import io
 import json
 import sys
 from pathlib import Path
@@ -32,6 +34,8 @@ def load_spec(path=CASES):
     ids = [c["id"] for c in spec["cases"]] + [k["id"] for k in spec["controls"]]
     if len(ids) != len(set(ids)):
         raise ValueError("cases.json: duplicate id")
+    if len({m["name"] for m in spec["masks"]}) != len(spec["masks"]):
+        raise ValueError("cases.json: duplicate mask name")
     return spec
 
 
@@ -50,10 +54,11 @@ def valid_mask(width, height, masks):
     return valid
 
 
-def load_rgb(path):
+def load_rgb(path, data=None):
+    """The RGB pixels of a PNG file, decoded from `data` when its bytes are already read."""
     import numpy as np
     from PIL import Image
-    with Image.open(path) as im:
+    with Image.open(path if data is None else io.BytesIO(data)) as im:
         rgba = np.asarray(im.convert("RGBA"), dtype=np.float64)
     if (rgba[..., 3] < 255).any():
         raise ValueError(f"{path}: frame is not opaque")
@@ -206,7 +211,11 @@ def diff_png(native, web, valid, m, out, scale=0.4):
 def read_manifest(directory, spec, want):
     path = Path(directory) / "manifest.json"
     manifest = json.loads(path.read_text(encoding="utf-8"))
-    frames = {f["id"]: f for f in manifest["frames"]}
+    frames = {}
+    for f in manifest["frames"]:
+        if f["id"] in frames:
+            raise ValueError(f"{path}: duplicate frame id {f['id']}")
+        frames[f["id"]] = f
     missing = [i for i in want if i not in frames]
     for f in frames.values():
         if (f["width"], f["height"]) != (spec["width"], spec["height"]):
@@ -214,8 +223,18 @@ def read_manifest(directory, spec, want):
     return manifest, frames, missing
 
 
-def sha(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+def read_frame(path, frame, need_hash):
+    """The bytes of a frame's PNG and their SHA-256, checked against the hash its manifest entry records. The caller
+    decodes these bytes, so the pixels it measures are the pixels checked here. render_web.mjs records a hash for every
+    frame, so a web frame without one is refused. NativeWebParityFrameTests records none, so a native frame may lack
+    it."""
+    data = Path(path).read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    if need_hash and "sha256" not in frame:
+        raise ValueError(f"{path}: the manifest records no sha256")
+    if frame.get("sha256", digest) != digest:
+        raise ValueError(f"{path}: SHA-256 {digest} differs from the manifest ({frame['sha256']})")
+    return data, digest
 
 
 def transform(web, how):
@@ -229,15 +248,21 @@ def transform(web, how):
     raise ValueError(f"unknown transform {how}")
 
 
-def run_controls(spec, web_dir, out):
+def run_controls(spec, web_dir, frames, out):
     """Web-vs-web controls: rendered variants and image transforms of a case frame, each with an expected verdict.
     A control uses the masks of its base case."""
+    def load(frame_id, path):
+        if frame_id not in frames:
+            raise ValueError(f"{path}: the web manifest does not list {frame_id}")
+        return load_rgb(path, read_frame(path, frames[frame_id], need_hash=True)[0])
+
     rows, wrong = [], 0
     cases = {c["id"]: c for c in spec["cases"]}
     for k in spec["controls"]:
         valid = valid_mask(spec["width"], spec["height"], case_masks(spec, cases[k["base"]]))
-        base = load_rgb(Path(web_dir) / f"{k['base']}.png")
-        other = transform(base, k["transform"]) if "transform" in k else load_rgb(Path(web_dir) / "controls" / f"{k['id']}.png")
+        base = load(k["base"], Path(web_dir) / f"{k['base']}.png")
+        other = (transform(base, k["transform"]) if "transform" in k
+                 else load(k["id"], Path(web_dir) / "controls" / f"{k['id']}.png"))
         m = measure(base, other, valid)
         ok, reasons = verdict(m)
         got = "pass" if ok else "fail"
@@ -308,7 +333,7 @@ def main(argv=None):
     spec = load_spec(args.cases)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    web_manifest, _, web_missing = read_manifest(args.web, spec, [c["id"] for c in spec["cases"]])
+    web_manifest, web_frames, web_missing = read_manifest(args.web, spec, [c["id"] for c in spec["cases"]])
     failed = bool(web_missing)
     lines = ["# Native↔web frame parity", "", f"Thresholds: `{json.dumps(THRESHOLDS)}`.", ""]
     for mask in spec["masks"]:
@@ -334,7 +359,9 @@ def main(argv=None):
                 continue
             native_path = Path(args.native) / native_frames[c["id"]]["file"]
             web_path = Path(args.web) / f"{c['id']}.png"
-            native, web = load_rgb(native_path), load_rgb(web_path)
+            native_png, native_sha = read_frame(native_path, native_frames[c["id"]], need_hash=False)
+            web_png, web_sha = read_frame(web_path, web_frames[c["id"]], need_hash=True)
+            native, web = load_rgb(native_path, native_png), load_rgb(web_path, web_png)
             valid = valid_mask(spec["width"], spec["height"], case_masks(spec, c))
             m = measure(native, web, valid)
             ok, reasons = verdict(m)
@@ -344,11 +371,11 @@ def main(argv=None):
                          "region_residual": m["region_residual"], "ssim": m["ssim"], "changed_area": m["changed_area"],
                          "masks": ", ".join(c.get("masks", [])) or "none", "hidden_px": m["hidden_px"],
                          "diff": f"[png]({c['id']}-diff.png)", "reasons": "; ".join(reasons),
-                         "native_sha256": sha(native_path), "web_sha256": sha(web_path)})
+                         "native_sha256": native_sha, "web_sha256": web_sha})
         result["cases"] = rows
         lines += ["## Cases", "", table(rows, ["case", "verdict", *METRICS, "masks", "hidden_px", "diff", "reasons"]), ""]
     if args.controls or args.calibrate:
-        rows, wrong = run_controls(spec, args.web, out)
+        rows, wrong = run_controls(spec, args.web, web_frames, out)
         failed |= wrong > 0
         result["controls"] = rows
         lines += ["## Web controls", "", table(rows, ["id", "expect", "got", *METRICS, "why"]), ""]

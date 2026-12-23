@@ -213,8 +213,9 @@ separators (U+2028, U+2029). A text that breaks it is refused with the field's o
   same checks (`part.ringGear.teeth`, `.tip`, `.profile`, `.chamfer`). Without a
   `chamfer`, gears use 0.28 module (at most a quarter of the width) when that
   is valid, else half of it, else none.
-* **Every gear mesh** is swept over one tooth pitch with the real outlines and
-  refused when teeth overlap by more than 0.01 module
+* **Every gear mesh** is swept over one tooth pitch with the real outlines at the
+  pair's real centre distance (refining each overlap peak when the pair is
+  close to the limit) and refused when teeth overlap by more than 0.01 module
   (`constraint.gearMesh.interference`). This catches a ring with too few more
   teeth than its planet, a planet too small for its ring, and external pinions
   that undercut their wheel (small tooth counts or low pressure angles, for
@@ -767,7 +768,7 @@ An arrow's text lowers its claim to the text's tier (an `unchecked` text makes i
 | `motion`, `"style": "turn"` | `on` (a part id string, `arrow.on.<id>`), `sense` (`cw` or `ccw`, optional) | The engine: the sign of the part's composed world turn rate (`<part>.worldSpeed`). Drawn as a 270° arc around the joint axis. | `arrow.turn.joint.<id>` (not a revolute part), `arrow.still.<id>` (its own joint never turns; a part that only rides a turning parent counts as still), `annotation.motion.nonlinear.<id>` (a crank drive in its chain), `arrow.turn.steady.<id>` (a turning joint above it with a non-parallel axis, so there is no single world rate), `arrow.sense.<id>` (the stated sense is wrong; "cw" and "ccw" as seen from the tip of the joint axis), `arrow.sense.form.<id>` |
 | `motion`, `"style": "line"` (the default) | `from` (a part anchor), `expect` (a world direction, optional), `length` (optional) | The engine: the anchor's exact velocity at the default input, from its linear motion chain. | `arrow.from.<id>` (a world anchor), `annotation.motion.nonlinear.<id>` (a crank drive in its chain), `arrow.still.<id>` (no velocity at the default input), `arrow.expect.<id>` (more than 30° from the engine direction, sign included), `arrow.expect.form.<id>`, `arrow.style.<id>` |
 | `force` | `from`, `to`, `cause` (`"gravity"`, optional) | As authored. With `cause`, it must be within 10° of world −Z at the default input. | `arrow.gravity.<id>`, `arrow.cause.<id>` |
-| `flow`, `pointer` | `from`, `to` | As authored. | — |
+| `flow`, `pointer` | `from`, `to` | As authored. | None beyond the length rule below. |
 
 Force, flow and pointer arrows shorter than 0.5 mm at the default input are `arrow.length.<id>`.
 A motion line arrow's `length` is a number in mm (10–4000) or `{"fact": "<name>", "scale": s}` (mm per
@@ -2010,7 +2011,7 @@ are close but not identical (the component planetary has no separate output key)
 `MGSolidChecks.gearMeshes` sweeps every gear pair over input angles and measures
 2D tooth overlap in the gears' plane (`maxPenetration`) and engagement
 (`minClearance`). `MGSolidChecks.pairInterference` sweeps one pair over a tooth
-pitch at its standard centre distance. `MGAssembly.gearResiduals` checks the
+pitch at a given centre distance (`centreDistance`; by default the standard one). `MGAssembly.gearResiduals` checks the
 tooth-ratio equations; each gear's turn is composed from its own joint and its
 revolute parents, signed by joint axis direction against the pair axis
 (`MGGearPair.axis`), relative to the carrier.

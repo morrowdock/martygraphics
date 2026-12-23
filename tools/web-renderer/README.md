@@ -28,6 +28,7 @@ uses Playwright's headless Chromium with audio muted.
 ```sh
 cd tools/web-renderer
 npm ci
+npx playwright install chromium   # needed to render PNGs, not for --check
 npm run build
 node render.mjs ../../Examples/Showcase/Sources/MartyShowcase/Scenes/handoff.json --step last --out handoff.png
 node render.mjs ../../docs/fixtures/v1/shortest-path.scene.json --pack graphs --all-steps --size 1080x1920 --scale 2 --out frames/route.png

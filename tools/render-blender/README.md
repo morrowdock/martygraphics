@@ -183,6 +183,7 @@ Size and count limits, each checked before the data it bounds is read:
 | Indices (accessor, bufferView, sampler, node, child, scene) | an integer in 0..count-1, checked before it is used (a negative index is refused, not read from the end of a list) | `<accessor, sampler, ...> N does not exist`, after the accessor or animation it belongs to |
 | Keys per animation sampler | 14400 (3 x 14400 values for `CUBICSPLINE`) | `accessor N: count must be a positive integer (at most ...)` |
 | Animation channels | one per node and path (so at most 3 per node); key times `SCALAR`, values `VEC3` or `VEC4` by path | `more than 3 channels per node`, `node N has two ... channels`, `wrong accessor types` |
+| Accessor values and node transforms | finite numbers, also in the evaluated world matrices; every rotation has a length above zero | `accessor N: element I is not finite`, `GLB node N: ... is not finite`, `node N has a rotation key of length zero` |
 | Node hierarchy | a forest over every node, in any scene or in none: one parent at most, no cycle, and each scene lists root nodes, each once | `GLB node hierarchy is not a tree` |
 
 Any other failure on a malformed export (a wrong type, a missing key, an index out of range) is also a refused
@@ -200,7 +201,8 @@ however many channels name it.
    hierarchy and animation in pure Python at every frame, converts it to Blender
    axes (`(x, y, z) -> (x, -z, y)`) and compares it with every imported object's
    world matrix at every frame. Tolerance: `1e-5 x scene extent + 1e-6` (metres).
-   Mesh local bounds must match the glTF `POSITION` min/max.
+   Mesh local bounds must match the glTF `POSITION` min/max. A NaN or infinite number on
+   either side fails the check.
 3. **Look-dev check**: after all look-dev, the world matrices at every frame must be
    bit-identical to step 2, and the SHA-256 of all vertex positions must be unchanged.
 

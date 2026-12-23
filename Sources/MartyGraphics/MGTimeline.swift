@@ -186,7 +186,16 @@ extension MGScene {
 }
 
 extension MGTimeline {
-    /// Length of one motion loop in seconds, or nil when nothing moves.
+    /// Loop length of each item that moves on its own: a body move goes there and back (2 × t), a moving graph or curve
+    /// repeats every `period`.
+    static func loops(_ items: [MGItem]) -> [Double] {
+        items.compactMap { i in
+            if let t = i.num["moveT"] { return 2 * t }
+            return i.kind == .function || i.kind == .curve ? i.num["period"] : nil
+        }
+    }
+
+    /// Length of one motion loop in seconds, or nil when nothing moves at any step.
     public static func cycle(_ scene: MGScene) -> Double? {
         if let plan = scene.layer2d { return Double(plan.durationFrames) / 30 }
         switch scene.motion {
@@ -195,11 +204,8 @@ extension MGTimeline {
         case .projectile(_, _, _, _, _, let visual, let hold, _, _, _): return visual + hold
         case .oscillate(_, _, let period, _, _, _, _): return period
         case .none:
-            // Body moves go there and back (2 × t); a moving graph or curve repeats every `period`. The longest one is
-            // the loop.
-            let loops = scene.items.compactMap { $0.num["moveT"].map { 2 * $0 } }
-                + scene.items.filter { $0.kind == .function || $0.kind == .curve }.compactMap { $0.num["period"] }
-            return loops.max()
+            // The longest item loop of any step is the loop.
+            return scene.itemLoops.max()
         }
     }
 

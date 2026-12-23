@@ -11,6 +11,7 @@ import subprocess
 import struct
 import sys
 import tempfile
+import types
 import unittest
 from unittest import mock
 
@@ -110,6 +111,45 @@ class RenderArgsTests(unittest.TestCase):
 
     def test_alpha_sets_no_backdrop(self):
         self.assertEqual(self.render.parse_args(["scene.json", "out", "--alpha"])["backdrop"], "none")
+
+    def snapshot(self, checked, frame_count):
+        """What Blender shows when it matches the export: {frame: {object name: world matrix}}."""
+        nodes = checked["gltf"]["nodes"]
+        return {f: {nodes[i]["name"]: mf.to_blender(m) for i, m in
+                    mf.world_matrices(checked["gltf"], checked["animation"], f / FPS).items()}
+                for f in range(frame_count)}
+
+    def test_motion_check_refuses_nonfinite_blender_matrices(self):
+        objects = [types.SimpleNamespace(name=n, type="MESH") for n in ("gear", "tooth_marker")]
+        with tempfile.TemporaryDirectory() as tmp:
+            checked = mf.verify(ExportFixture(tmp, frames=3).write())
+        self.assertTrue(self.render.compare_with_gltf(checked, self.snapshot(checked, 3), objects)["pass"])
+        for bad in (math.nan, math.inf):
+            with self.subTest(bad=bad):
+                snap = self.snapshot(checked, 3)
+                snap[1]["gear"][0][1] = bad
+                with self.assertRaisesRegex(self.render.Refused, "motion error of 'gear' at frame 1") as error:
+                    self.render.compare_with_gltf(checked, snap, objects)
+                self.assertEqual(error.exception.code, 4)
+                # The snapshot itself refuses too: the look-dev check compares two snapshots with max().
+                gear = types.SimpleNamespace(name="gear", matrix_world=snap[1]["gear"])
+                with self.assertRaisesRegex(self.render.Refused, "world matrix of 'gear' at frame 1 is not finite"):
+                    self.render.blender_snapshot(mock.Mock(), [gear], [1])
+
+    def test_bounds_check_refuses_nonfinite_bounds(self):
+        def bounds_error(top, corner):
+            gltf = {"nodes": [{"name": "gear", "mesh": 0}],
+                    "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+                    "accessors": [{"min": [0, 0, 0], "max": [0, top, 0]}]}
+            gear = types.SimpleNamespace(name="gear", type="MESH", bound_box=[(0, 0, 0), (0, 0, corner)])
+            with mock.patch.object(self.render, "Vector", tuple):
+                return self.render.compare_bounds({"gltf": gltf}, [gear])
+
+        self.assertEqual(bounds_error(1, 1), 0)
+        for top, corner, message in ((math.nan, 0, "glTF POSITION min/max of 'gear'"),
+                                     (0, math.nan, "Blender bounds of 'gear'")):
+            with self.subTest(message), self.assertRaisesRegex(self.render.Refused, message):
+                bounds_error(top, corner)
 
 
 class RenderVariantsTests(unittest.TestCase):
@@ -429,6 +469,49 @@ class ManifestBoundsTests(unittest.TestCase):
         gltf = {"nodes": [{"children": [2]}, {}, {}]}
         self.assertEqual(sorted(mf.check_hierarchy(gltf)), [0, 1])
         self.assertEqual(sorted(mf.world_matrices(gltf)), [0, 1, 2])
+
+    def test_a_nan_middle_rotation_is_refused(self):
+        # The first and last keys are good, and NaN loses every comparison, so only a check of the values finds it.
+        glb = make_glb([0, 1 / FPS, 2 / FPS], [0.0, math.nan, 0.2])
+        with mock.patch(f"{__name__}.make_glb", return_value=glb):
+            fx = ExportFixture(self.tmp.name, frames=3)
+        with self.assertRaisesRegex(mf.ExportError, "accessor 1: element 1 is not finite"):
+            mf.verify(fx.write())
+
+    def test_a_zero_length_rotation_key_is_refused(self):
+        def zero_middle_key(times, angles):
+            data = make_glb(times, angles)
+            key = struct.pack("<4f", 0.0, math.sin(angles[1] / 2), 0.0, math.cos(angles[1] / 2))
+            self.assertEqual(data.count(key), 1)
+            return data.replace(key, bytes(16))
+        glb = zero_middle_key([0, 1 / FPS, 2 / FPS], [0.0, 0.1, 0.2])
+        with mock.patch(f"{__name__}.make_glb", return_value=glb):
+            fx = ExportFixture(self.tmp.name, frames=3)
+        with self.assertRaisesRegex(mf.ExportError, "node 0 has a rotation key of length zero"):
+            mf.verify(fx.write())
+
+    def test_static_transforms_are_finite(self):
+        matrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+        cases = {
+            "NaN translation": ({"translation": [math.nan, 0, 0]}, "GLB node 1: translation is not finite"),
+            "infinite scale": ({"scale": [1, math.inf, 1]}, "GLB node 1: scale is not finite"),
+            "NaN matrix": ({"matrix": matrix[:12] + [math.nan, 0, 0, 1]}, "GLB node 1: matrix is not finite"),
+            "zero rotation": ({"rotation": [0, 0, 0, 0]}, "GLB node 1: rotation has length zero"),
+            "huge rotation": ({"rotation": [1e200, 0, 0, 0]}, "GLB node 1: rotation has length zero or is too large"),
+        }
+        for name, (values, message) in cases.items():
+            with self.subTest(name):
+                fx = ExportFixture(self.tmp.name, gltf_edit=lambda g: g["nodes"][1].update(values))
+                with self.assertRaisesRegex(mf.ExportError, message):
+                    mf.verify(fx.write())
+
+    def test_a_finite_transform_that_overflows_is_refused(self):
+        def overflow(g):
+            g["nodes"][0]["scale"] = [1e200] * 3
+            g["nodes"][1]["translation"] = [1e200, 0, 0]
+        fx = ExportFixture(self.tmp.name, gltf_edit=overflow)
+        with self.assertRaisesRegex(mf.ExportError, "GLB node 1: world matrix is not finite at t=0"):
+            mf.verify(fx.write())
 
     def test_any_other_failure_is_a_refusal_with_a_reason(self):
         fx = ExportFixture(self.tmp.name)

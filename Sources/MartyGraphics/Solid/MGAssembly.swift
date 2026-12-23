@@ -174,9 +174,11 @@ public struct MGAssembly: Equatable, Sendable {
                 v = r * cos(t) + max(0, l * l - r * r * sin(t) * sin(t)).squareRoot() - offset
             case .crankRod(let c, let r, let l)?:
                 let t = q(c)
-                let x = r * cos(t) + max(0, l * l - r * r * sin(t) * sin(t)).squareRoot()
-                // Direction from the wrist pin (x, 0) to the crank pin, relative to local -X.
-                v = atan2(r * sin(t), r * cos(t) - x) - .pi
+                // The rod's angle from the wrist pin (x, 0) to the crank pin (r cos t, r sin t), relative to local -X.
+                // x - r cos t is the root, never negative, so the angle stays in -90...90 degrees and is continuous
+                // over the whole turn (a part that follows the rod turns with it, without a jump).
+                let along = max(0, l * l - r * r * sin(t) * sin(t)).squareRoot()
+                v = atan2(0 - r * sin(t), along)   // `0 -`: plain 0 at top dead centre, not -0
             }
             values[id] = v
             return v

@@ -16,6 +16,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import json_decode  # noqa: E402
+import json_encode  # noqa: E402
 import scene_v1_check as preflight  # noqa: E402  (copied from feat/scene-v1-json-schema @ c2269d7)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -106,11 +108,12 @@ def number(value):
 
 
 def closed(obj, required, optional, what):
+    """`MGParser.closed`: the unknown names go through the same `reasonKeys` rule as scene reasons."""
     if not required <= obj.keys():
         raise PatchError(what + ".missing")
     unknown = obj.keys() - required - optional
     if unknown:
-        raise PatchError(what + ".unknown." + ",".join(sorted(unknown)))
+        raise PatchError(what + ".unknown." + preflight.reason_keys(sorted(unknown)))
 
 
 def op_shape(op):
@@ -118,7 +121,7 @@ def op_shape(op):
         raise PatchError("patch.op")
     name = op["op"]
     if name not in PATCH_OPS:
-        raise PatchError("patch.op." + name)
+        raise PatchError("patch.op." + preflight.reason_keys([name]))
     closed(op, PATCH_OPS[name] | {"op"}, set(), "patch." + name)
     if name == "step":
         index = op["index"]
@@ -126,26 +129,82 @@ def op_shape(op):
             raise PatchError("patch.step")
 
 
-def refuse_constant(name):
-    raise ValueError("non-finite JSON constant " + name)
+def finite(value):
+    """False for NaN, an infinity and an integer past the range of a double, which `MGJSON.number` cannot hold."""
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def is_text(value):
+    """True for a string that is valid Unicode: Swift strings hold no lone surrogate."""
+    return isinstance(value, str) and not any(0xD800 <= ord(c) <= 0xDFFF for c in value)
+
+
+def check_value(value):
+    """`MGJSON.checkEntry` for a direct object: `patch.number`, then `patch.depth`. A value that no `MGJSON` holds
+    (another type, a key that is not a string, a lone surrogate) is `patch.json`, as in `MGPatch.parse(object:)`.
+
+    The walk goes level by level without recursion. Past the limit it opens each container once, so a cycle ends."""
+    all_finite, level, opened, layer = True, 0, set(), [value]
+    while layer:
+        inner = {}
+        for v in layer:
+            if isinstance(v, (dict, list, tuple)):
+                if level >= json_decode.MAX_DEPTH:
+                    if id(v) in opened:
+                        continue
+                    opened.add(id(v))
+                if isinstance(v, dict) and not all(is_text(key) for key in v):
+                    raise PatchError("patch.json")
+                inner.update((id(x), x) for x in (v.values() if isinstance(v, dict) else v))
+            elif isinstance(v, (int, float)):
+                all_finite = all_finite and finite(v)
+            elif v is not None and not is_text(v):
+                raise PatchError("patch.json")
+        layer, level = list(inner.values()), level + 1
+    if not all_finite:
+        raise PatchError("patch.number")
+    if opened:
+        raise PatchError("patch.depth")
+
+
+def canonical_size(value):
+    """The bytes of `MGJSON.canonicalData`, which spells numbers as `%.17g`."""
+    def tagged(v):
+        if v is None or isinstance(v, bool):
+            return {None: "n", True: "t", False: "f"}[v], None
+        if isinstance(v, str):
+            return "s", v
+        if isinstance(v, (list, tuple)):
+            return "a", [tagged(x) for x in v]
+        if isinstance(v, dict):
+            return "o", [(k, tagged(x)) for k, x in v.items()]
+        return "d", float(v)
+    return len(json_encode.encode(tagged(value)).encode("utf-8"))
 
 
 def parse_patch(entry):
-    if isinstance(entry, dict) and entry.keys() == {"utf8"}:
-        data = entry["utf8"].encode("utf-8")
+    if isinstance(entry, dict) and entry.keys() == {"utf8"} and isinstance(entry["utf8"], str):
+        try:
+            data = entry["utf8"].encode("utf-8")
+        except UnicodeEncodeError as error:
+            raise PatchError("patch.json") from error
         if len(data) > 2 * PATCH_BYTES:
             raise PatchError("patch.json")
         try:
             preflight.check_depth(data.decode("utf-8"))
-            obj = json.loads(data, parse_constant=refuse_constant)
         except preflight.Invalid as error:
             raise PatchError("patch.depth" if str(error) == "scene.depth" else "patch.json") from error
-        except ValueError as error:
-            raise PatchError("patch.json") from error
+        # The decoder reads every value before it drops the later ones of a repeated key, so a dropped 1e999 still refuses.
+        obj = json_decode.decode(data)
+        if obj is json_decode.Refused:
+            raise PatchError("patch.json")
     else:
         obj = entry
-    canonical = json.dumps(obj, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
-    if len(canonical) > PATCH_BYTES or not isinstance(obj, dict):
+        check_value(obj)
+    if canonical_size(obj) > PATCH_BYTES or not isinstance(obj, dict):
         raise PatchError("patch.object")
     closed(obj, {"v", "ops"}, {"rev"}, "patch")
     ops = obj["ops"]

@@ -26,7 +26,7 @@ pack, proposed screen or browser recreation does not expand the public API.
 | Model-assisted generation | No model/provider integration or prompts bundled | Optional host choice; scene validation still applies to every provider. |
 | Learning workflows and content | Synthetic examples only | Curriculum, learner state, study scheduling, private sources and app adapters are outside this package. |
 | Desktop overlays or computer control | Not implemented by this library | Not implied by the scene renderer. |
-| Web/Windows/Linux rendering | Not implemented in this package | [Portable-core/browser proposal](PORTABILITY-PROPOSAL.md); no rewrite or delivery promise. |
+| Web/Windows/Linux rendering | Not implemented in this package. `tools/web-renderer` is an unsupported TypeScript prototype of the 2D scene path | [Portable-core/browser proposal](PORTABILITY-PROPOSAL.md); no rewrite or delivery promise. |
 
 The current **renderers** use SwiftUI, CoreGraphics, SceneKit and related Apple
 frameworks. Native iPad support does not require an Apple-only core architecture;

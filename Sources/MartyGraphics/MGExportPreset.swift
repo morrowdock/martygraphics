@@ -108,19 +108,27 @@ public struct MGExportPreset: Equatable, Sendable {
     /// The file extension the preset writes: "mov" for ProRes, else "mp4".
     public var fileExtension: String { codec == .proRes4444 ? "mov" : "mp4" }
 
-    /// Key-frame interval in frames (at least 1).
-    public var keyframeInterval: Int { max(1, Int((keyframeSeconds * Double(fps)).rounded())) }
+    /// Key-frame interval in frames (at least 1). `Int.max` when the product is more than an `Int` holds: `problems`
+    /// then lists `keyframes`.
+    public var keyframeInterval: Int {
+        let frames = keyframeFrames
+        guard frames >= 1 else { return 1 }   // also NaN
+        return Int(exactly: frames) ?? .max
+    }
+
+    /// `keyframeSeconds` in whole frames, before the conversion to `Int`.
+    private var keyframeFrames: Double { (keyframeSeconds * Double(fps)).rounded() }
 
     /// What is wrong with the preset, in a fixed order; empty when it can be written. H.264 and HEVC need even sizes
     /// (4:2:0) and a positive bit rate and carry no alpha; every preset needs 2...16384 pixels a side, 1...240 fps, a
-    /// positive key-frame interval and insets in 0...0.5 that leave part of the frame.
+    /// positive key-frame interval that fits an `Int` in frames, and insets in 0...0.5 that leave part of the frame.
     public var problems: [String] {
         var out: [String] = []
         if !(2...16384).contains(width) || !(2...16384).contains(height) { out.append("size") }
         if codec != .proRes4444 && (width % 2 != 0 || height % 2 != 0) { out.append("evenSize") }
         if !(1...240).contains(fps) { out.append("fps") }
         if codec != .proRes4444 && bitrate <= 0 { out.append("bitrate") }
-        if !(keyframeSeconds.isFinite && keyframeSeconds > 0) { out.append("keyframes") }
+        if !(keyframeSeconds.isFinite && keyframeSeconds > 0) || Int(exactly: keyframeFrames) == nil { out.append("keyframes") }
         if alpha != .none && codec != .proRes4444 { out.append("alpha") }
         if let m = maxSeconds, !(m.isFinite && m > 0) { out.append("maxSeconds") }
         let s = safeArea, sides = [s.top, s.left, s.bottom, s.right]

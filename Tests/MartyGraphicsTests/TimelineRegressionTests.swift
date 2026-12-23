@@ -94,4 +94,29 @@ final class TimelineRegressionTests: XCTestCase {
         XCTAssertEqual(MGTimeline.spring(10), 1)
         XCTAssertGreaterThan(MGTimeline.spring(0.4), 1)              // a little overshoot before settling
     }
+
+    /// Motion that a step edit gives an item counts: the sampled frames of that step move, so the scene animates.
+    func testMotionFromAStepEditAnimatesTheScene() throws {
+        func scene(_ item: String, _ steps: String) throws -> MGScene { try R.scene(#"{"v":1,"items":[\#(item)],"steps":[\#(steps)]}"#) }
+        func move(_ t: Double) -> String { #"{"id":"b","key":"move","value":{"to":[6,4],"t":\#(t)}}"# }
+        let still = #"{"id":"b","k":"body","at":[2,4]}"#
+        let late = try scene(still, #"{"say":"Rest."},{"say":"Go.","do":[\#(move(2))]}"#)
+        func x(_ time: Double) -> Double? { MGTimeline.frame(late, items: MGTimeline.items(late, step: 1), time: time).first?.pts.first?.x }
+        XCTAssertNotEqual(x(0), x(1))
+        XCTAssertTrue(late.animates)
+        XCTAssertEqual(MGTimeline.cycle(late), 4)
+        XCTAssertEqual(MGTimeline.restTime(late, loops: 2), 8)
+        // The first step already replaces the authored move: no step ever shows the 5 s one.
+        let moving = #"{"id":"b","k":"body","at":[2,4],"move":{"to":[4,4],"t":5}}"#
+        XCTAssertEqual(MGTimeline.cycle(try scene(moving, #"{"say":"Go.","do":[\#(move(1))]}"#)), 2)
+        // A graph's `period` is motion too.
+        let graph = #"{"id":"b","k":"func","at":[2,2],"w":6,"h":4,"xr":[0,6],"yr":[-2,2],"y":"sin(x - pi*t)","period":2}"#
+        let wave = try scene(graph, #"{"say":"Slow down.","do":[{"id":"b","key":"period","value":4}]}"#)
+        XCTAssertTrue(wave.animates)
+        XCTAssertEqual(MGTimeline.cycle(wave), 4)
+        // Step edits that move nothing still leave a still scene.
+        let calm = try scene(still, #"{"say":"Rest.","do":[{"id":"b","key":"angle","value":30}]}"#)
+        XCTAssertFalse(calm.animates)
+        XCTAssertNil(MGTimeline.cycle(calm))
+    }
 }

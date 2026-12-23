@@ -23,10 +23,12 @@ public struct MGPatch: Equatable, Sendable {
         self.ops = ops; self.baseRevision = baseRevision
     }
 
-    /// The `parse` rules for a patch that did not come through `parse`.
+    /// The `parse` rules for a patch that did not come through `parse`, measured on the whole envelope (`rev` included).
     func checkShape() throws {
         guard (1...12).contains(ops.count) else { throw MGError("patch.ops") }
-        try MGJSON.object(["v": .number(1), "ops": .array(ops)])
+        var envelope: [String: MGJSON] = ["v": .number(1), "ops": .array(ops)]
+        if let baseRevision { envelope["rev"] = .number(Double(baseRevision)) }
+        try MGJSON.object(envelope)
             .checkEntry(maxDepth: MGLimits.depth, maxBytes: MGLimits.patchBytes, number: "patch.number", depth: "patch.depth", bytes: "patch.object")
         for op in ops { try Self.shape(op) }
     }

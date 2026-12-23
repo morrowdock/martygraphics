@@ -156,9 +156,10 @@ public struct MGStreamParser {
 
     struct Member: Equatable { let key: String; let raw: [UInt8]; let complete: Bool }
 
-    /// Top-level members of a possibly truncated JSON object, with each value's raw bytes and whether it closed.
+    /// Top-level members of a possibly truncated JSON object, with each value's raw bytes and whether it closed. Reads
+    /// what the decoder reads: one leading UTF-8 byte order mark is skipped, and names are decoded (`MGJSON.memberName`).
     static func members(_ b: [UInt8]) -> [Member] {
-        var i = 0, out: [Member] = []
+        var i = b.starts(with: [0xEF, 0xBB, 0xBF]) ? 3 : 0, out: [Member] = []
         func ws() { while i < b.count, [0x20, 0x0A, 0x0D, 0x09].contains(b[i]) { i += 1 } }
         ws(); guard i < b.count, b[i] == UInt8(ascii: "{") else { return [] }; i += 1
         while true {
@@ -167,7 +168,7 @@ public struct MGStreamParser {
             if b[i] == UInt8(ascii: ",") { i += 1; continue }
             guard b[i] == UInt8(ascii: "\"") else { return out }
             guard let keyEnd = stringEnd(b, i) else { return out }
-            let key = String(decoding: b[(i + 1)..<keyEnd], as: UTF8.self); i = keyEnd + 1
+            let key = MGJSON.memberName(Array(b[(i + 1)..<keyEnd])); i = keyEnd + 1
             ws(); guard i < b.count, b[i] == UInt8(ascii: ":") else { return out }; i += 1; ws()
             guard i < b.count else { return out }
             let start = i

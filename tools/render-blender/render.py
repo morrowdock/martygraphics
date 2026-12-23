@@ -38,6 +38,7 @@ every frame with the glTF evaluation, and again after look-dev.
 """
 import hashlib
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -194,6 +195,12 @@ def be_nice():
 
 
 # ----------------------------------------------------------------- motion proof
+def require_finite(values, what):
+    """NaN loses every comparison, so max() drops it and `error > tolerance` is false: refuse it before comparing."""
+    if not all(map(math.isfinite, values)):
+        raise Refused(4, f"{what} is not finite")
+
+
 def matrix_rows(m):
     return [[float(m[i][j]) for j in range(4)] for i in range(4)]
 
@@ -203,6 +210,8 @@ def blender_snapshot(scene, objects, frames):
     for f in frames:
         scene.frame_set(f)
         snap[f] = {ob.name: matrix_rows(ob.matrix_world) for ob in objects}
+        for name, rows in snap[f].items():
+            require_finite((v for row in rows for v in row), f"Blender world matrix of '{name}' at frame {f}")
     return snap
 
 
@@ -237,7 +246,10 @@ def compare_with_gltf(checked, snap, objects):
     if not matched:
         raise Refused(4, "no glTF node matched a Blender object after import")
     for f, objs in snap.items():
-        world = mf.world_matrices(gltf, anim, f / fps)
+        try:
+            world = mf.world_matrices(gltf, anim, f / fps)
+        except mf.ExportError as e:
+            raise Refused(1, f"export refused: {e}")
         for idx, ob in matched:
             g = mf.to_blender(world[idx])
             b = objs[ob.name]
@@ -245,7 +257,9 @@ def compare_with_gltf(checked, snap, objects):
             only_position = ob.type in ("CAMERA", "LIGHT")   # the importer adds a fixed axis correction
             rows = range(3)
             cols = (3,) if only_position else range(4)
-            err = max(abs(g[i][j] - b[i][j]) for i in rows for j in cols)
+            errors = [abs(g[i][j] - b[i][j]) for i in rows for j in cols]
+            require_finite(errors, f"motion error of '{ob.name}' at frame {f}")
+            err = max(errors)
             if err > worst[0]:
                 worst = (err, ob.name, f)
     tol = 1e-5 * max(span, 1e-3) + 1e-6
@@ -266,6 +280,7 @@ def compare_bounds(checked, objects):
         for prim in gltf["meshes"][node["mesh"]]["primitives"]:
             acc = gltf["accessors"][prim["attributes"]["POSITION"]]
             if "min" in acc and "max" in acc:
+                require_finite([*acc["min"], *acc["max"]], f"glTF POSITION min/max of '{ob.name}'")
                 lo = [min(a, b) for a, b in zip(lo, acc["min"])]
                 hi = [max(a, b) for a, b in zip(hi, acc["max"])]
         if lo[0] == float("inf"):
@@ -274,6 +289,7 @@ def compare_bounds(checked, objects):
         g_lo = (lo[0], -hi[2], lo[1])
         g_hi = (hi[0], -lo[2], hi[1])
         corners = [Vector(c) for c in ob.bound_box]
+        require_finite((v for c in corners for v in c), f"Blender bounds of '{ob.name}'")
         b_lo = [min(c[i] for c in corners) for i in range(3)]
         b_hi = [max(c[i] for c in corners) for i in range(3)]
         worst = max(worst, *(abs(a - b) for a, b in zip(g_lo, b_lo)), *(abs(a - b) for a, b in zip(g_hi, b_hi)))

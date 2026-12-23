@@ -219,6 +219,20 @@ final class SolidKinematicsTests: XCTestCase {
         XCTAssertEqual(m.assembly.pose(MGPoseParameters(input: .pi)).values["piston"]!, m.rodLength - m.crankRadius, accuracy: 1e-12)
     }
 
+    /// The rod swings to and fro, so its angle is continuous and a part that follows it at half speed never jumps.
+    func testTheRodAngleIsContinuousThroughBottomDeadCentre() throws {
+        let m = try MGSolidModels.sliderCrank()
+        var parts = m.assembly.parts
+        parts.append(MGPart(id: "half", name: "half", mesh: MGMesh(), material: .brass, joint: .revolute(axis: .unitZ),
+                            drive: .follow(source: "rod", ratio: 0.5, offset: 0)))
+        let a = MGAssembly(name: "crank", parts: parts)
+        func values(_ t: Double) -> [String: Double] { a.jointValues(MGPoseParameters(input: t)) }
+        XCTAssertEqual(values(.pi + 1e-6)["half"]!, values(.pi - 1e-6)["half"]!, accuracy: 1e-5)
+        let swing = asin(m.crankRadius / m.rodLength)
+        XCTAssertEqual(values(.pi / 2)["rod"]!, -swing, accuracy: 1e-12)
+        XCTAssertEqual(values(3 * .pi / 2)["rod"]!, swing, accuracy: 1e-12)
+    }
+
     func testAssemblyValidationFindsCycles() {
         let a = MGAssembly(name: "bad", parts: [
             MGPart(id: "a", name: "a", mesh: MGMesh(), material: .brass, parent: "b", joint: .revolute(axis: .unitZ), drive: .follow(source: "b", ratio: 1, offset: 0)),

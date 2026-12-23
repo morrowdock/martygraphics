@@ -34,8 +34,10 @@ public enum MGTween {
         let delta = to - from
         let frames: Int
         if spec.unit == "°" {
-            guard abs(delta) <= Double(maxFrames) * maxStep + 1e-9 else { return .failure(.init("animate.to")) }
-            frames = max(1, Int((abs(delta) / maxStep - 1e-9).rounded(.up)))
+            // The count is bounded as a Double before the conversion: a tiny `maxStep` can make the ratio pass any Int.
+            let count = (abs(delta) / maxStep - 1e-9).rounded(.up)
+            guard abs(delta) <= Double(maxFrames) * maxStep + 1e-9, count <= Double(maxFrames) else { return .failure(.init("animate.to")) }
+            frames = max(1, Int(count))
         } else {
             frames = delta == 0 ? 1 : nonAngleFrames
         }

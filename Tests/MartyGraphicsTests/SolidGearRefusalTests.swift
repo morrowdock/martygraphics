@@ -114,4 +114,72 @@ final class SolidGearRefusalTests: XCTestCase {
         XCTAssertLessThan(report.maxPenetration, 1e-6)
         XCTAssertLessThan(report.minClearance, 0.3)
     }
+
+    /// Two 24-tooth gears (module 1, backlash 0.004) 23.981 mm apart: inside the 0.02-module distance tolerance, but the
+    /// flanks overlap by more than 0.01 module. The sweep must use the real spacing, not the standard 24 mm.
+    func testTightSpacingIsSweptAtItsRealCentreDistance() throws {
+        let shape = "{\"gear\": {\"teeth\": 24, \"module\": 1, \"width\": 8, \"pressureAngle\": 20, \"backlash\": 0.004}}"
+        let first = "{\"id\": \"pinion\", \"shape\": \(shape), \(spin), \"drive\": {\"input\": 1}}"
+        func wheel(_ id: String, _ x: Double) -> String { "{\"id\": \"\(id)\", \"at\": [\(x), 0, 0], \"shape\": \(shape), \(spin)}" }
+        let meaning = "The tooth outlines overlap by more than 0.01 module over one pitch (undercut or too small a tooth difference)."
+        assertRefusal(doc("\(first), \(wheel("wheel", 23.981))"), "constraint.gearMesh.interference", part: "wheel", meaning)
+        // The same gears at the standard distance pass, and do not vouch for a tighter pair in the same document.
+        let standard = try compile(doc("\(first), \(wheel("wheel", 24))")).get()
+        assertRefusal(doc("\(first), \(wheel("wheel", 24)), \(wheel("tight", -23.981))",
+                          Self.mesh + ", {\"gearMesh\": {\"a\": \"pinion\", \"b\": \"tight\"}}"),
+                      "constraint.gearMesh.interference", part: "tight", meaning)
+        XCTAssertNoThrow(try compile(doc("\(first), \(wheel("wheel", 24.019))")).get(), "a wider pair only gains clearance")
+        let a = try XCTUnwrap(standard.gears["pinion"]), b = try XCTUnwrap(standard.gears["wheel"])
+        XCTAssertEqual(MGSolidChecks.pairInterference(a, b, samples: 384, centreDistance: 23.981), 0.01633, accuracy: 1e-4)
+        XCTAssertGreaterThan(MGSolidChecks.pairInterference(a, b, centreDistance: 23.981), MGSolidLimits.toothOverlap, "the default sweep sees it")
+        XCTAssertLessThan(MGSolidChecks.pairInterference(a, b, samples: 384), 0, "no overlap at the standard distance")
+    }
+
+    /// With backlash 0.005 the same tight pair overlaps by 0.0107 mm, but 16 samples a pitch see only 0.0090: a pair near
+    /// the limit gets a dense sweep.
+    func testAPairNearTheOverlapLimitIsSweptDensely() throws {
+        func tight(_ x: Double, backlash: Double) -> String {
+            let shape = "{\"gear\": {\"teeth\": 24, \"module\": 1, \"width\": 8, \"pressureAngle\": 20, \"backlash\": \(backlash)}}"
+            return doc("{\"id\": \"pinion\", \"shape\": \(shape), \(spin), \"drive\": {\"input\": 1}}, {\"id\": \"wheel\", \"at\": [\(x), 0, 0], \"shape\": \(shape), \(spin)}")
+        }
+        var refused: String?
+        if case .failure(let e) = compile(tight(23.981, backlash: 0.005)) { refused = e.reason }
+        XCTAssertEqual(refused, "constraint.gearMesh.interference")
+        let d = try compile(tight(24, backlash: 0.005)).get()
+        XCTAssertNoThrow(try compile(tight(23.981, backlash: 0.006)).get(), "a little more backlash fits")
+        let a = try XCTUnwrap(d.gears["pinion"]), b = try XCTUnwrap(d.gears["wheel"])
+        XCTAssertLessThan(MGSolidChecks.pairInterference(a, b, samples: 16, centreDistance: 23.981), MGSolidLimits.toothOverlap)
+        XCTAssertGreaterThan(MGSolidChecks.pairInterference(a, b, samples: 384, centreDistance: 23.981), MGSolidLimits.toothOverlap)
+        for bad in [Double.nan, .infinity, -.infinity, 0, -24] {
+            XCTAssertEqual(MGSolidChecks.pairInterference(a, b, centreDistance: bad), .infinity, "\(bad)")
+        }
+    }
+
+    /// 12 and 15 teeth (23 degrees, backlash 0.001) at 13.496 mm: the overlap peaks at 0.010865 mm between the samples of
+    /// an even 384-sample sweep, which reads 0.009841. The peak itself decides, not the samples beside it.
+    func testAnOverlapPeakBetweenSamplesIsRefused() throws {
+        func pair(_ x: Double, backlash: Double = 0.001) -> String {
+            func shape(_ z: Int) -> String {
+                "{\"gear\": {\"teeth\": \(z), \"module\": 1, \"width\": 8, \"pressureAngle\": 23, \"backlash\": \(backlash)}}"
+            }
+            return doc("{\"id\": \"pinion\", \"shape\": \(shape(12)), \(spin), \"drive\": {\"input\": 1}}, {\"id\": \"wheel\", \"at\": [\(x), 0, 0], \"shape\": \(shape(15)), \(spin)}")
+        }
+        var refused: String?
+        if case .failure(let e) = compile(pair(13.496)) { refused = e.reason }
+        XCTAssertEqual(refused, "constraint.gearMesh.interference")
+        let d = try compile(pair(13.5)).get()
+        let a = try XCTUnwrap(d.gears["pinion"]), b = try XCTUnwrap(d.gears["wheel"])
+        func sweep(_ n: Int) -> Double { MGSolidChecks.pairInterference(a, b, samples: n, centreDistance: 13.496) }
+        XCTAssertEqual(sweep(384), 0.009841, accuracy: 1e-6)
+        XCTAssertEqual(sweep(768), 0.010779, accuracy: 1e-6)
+        // The refined peak is 0.010865 mm: the answer changes there, although no even sweep above reaches it.
+        XCTAssertTrue(MGSolidChecks.pairOverlaps(a, b, centreDistance: 13.496, limit: 0.010864))
+        XCTAssertFalse(MGSolidChecks.pairOverlaps(a, b, centreDistance: 13.496, limit: 0.010866))
+    }
+
+    /// A ring and a gear of equal teeth on one axis (a spline) have a standard centre distance of 0 and still compile.
+    func testAConcentricRingAndGearStillCompile() {
+        let ring = "{\"id\": \"pinion\", \"shape\": {\"ringGear\": {\"teeth\": 40, \"module\": 2, \"width\": 8, \"outer\": 50}}}"
+        XCTAssertNoThrow(try compile(doc("\(ring), {\"id\": \"wheel\", \"shape\": \(gear(40)), \(spin)}")).get())
+    }
 }

@@ -904,7 +904,7 @@ public enum MGSolidParser {
         }
         var meshAxis: [Int: MGVec3] = [:]
         var meshTerms: [Int: MeshTerms] = [:]
-        var interference: [String: Double] = [:]
+        var interference: [String: Bool] = [:]
         for (k, m) in meshes.enumerated() {
             guard let ga = gears[m.a], let gb = gears[m.b] else { throw MGSolidIssue("constraint.gearMesh.gear", part: gears[m.a] == nil ? m.a : m.b) }
             guard m.a != m.b else { throw MGSolidIssue("constraint.gearMesh.self", part: m.a) }
@@ -956,10 +956,15 @@ public enum MGSolidParser {
             do {
                 // Sweep the real outlines over one pitch: internal pairs interfere when the ring has too few more teeth
                 // than the planet, and external pairs with small pinions or low pressure angles undercut each other.
-                let key = "\(ga.ring != nil ? "R" : "S"),\(ga.teeth),\(gb.teeth),\(ga.module),\(paA),\(ga.ring?.backlash ?? ga.spur?.backlash ?? 0),\(sb.backlash)"
-                let worst = interference[key] ?? MGSolidChecks.pairInterference(ga, gb)
-                interference[key] = worst
-                guard worst <= MGSolidLimits.toothOverlap * ga.module else { throw MGSolidIssue("constraint.gearMesh.interference", part: m.b) }
+                // The sweep uses the pair's real spacing: inside the distance tolerance a tight pair can still overlap.
+                // Rounding it to 1e-9 mm lets the planets of one stage share a sweep.
+                let spacing = (planar.length * 1e9).rounded() / 1e9
+                let key = "\(ga.ring != nil ? "R" : "S"),\(ga.teeth),\(gb.teeth),\(ga.module),\(paA),\(ga.ring?.backlash ?? ga.spur?.backlash ?? 0),\(sb.backlash),\(spacing)"
+                // A ring and a gear of equal teeth share one axis: 0 is then the standard distance (nil).
+                let overlaps = interference[key] ?? MGSolidChecks.pairOverlaps(
+                    ga, gb, centreDistance: spacing > 0 ? spacing : nil, limit: MGSolidLimits.toothOverlap * ga.module)
+                interference[key] = overlaps
+                guard !overlaps else { throw MGSolidIssue("constraint.gearMesh.interference", part: m.b) }
             }
             meshAxis[k] = n
             meshTerms[k] = (ta, tb)

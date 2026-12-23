@@ -14,14 +14,13 @@ The counts do not depend on who authored the runs:
   kind-field family, ten dynamic forms and the slider reasons built from a key, an id or a func reason), how many
   the baseline validator gave extra text, and how many have a fix hint now;
 - ML reasons: every `MGMLReason` case, and how many have a hint;
-- lint: `tools/scene_lint.py` on the final scene of every run.
+- lint: `tools/scene_lint.py` on the final scene of every run (`frozen_runs.py` reads the runs from git history).
 """
 
 import hashlib
 import json
 from pathlib import Path
 import re
-import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -30,6 +29,7 @@ ROOT = EVAL.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "tools"))
 
+import frozen_runs  # noqa: E402
 import hints  # noqa: E402
 import scene_lint  # noqa: E402
 
@@ -72,16 +72,17 @@ def normalise(text):
 
 
 def baseline_text(inventory):
-    """Baseline prose at the recorded base, hash-checked against the baseline manifest. None without git history."""
+    """Baseline prose at the recorded base, hash-checked against the baseline manifest. None when this checkout
+    does not have that commit."""
     manifest = json.loads((EVAL / "guidance/baseline/MANIFEST.json").read_text(encoding="utf-8"))
     hashes = {entry["path"]: entry["sha256"] for entry in manifest["files"]}
     parts = []
+    try:
+        frozen_runs.require_history(inventory["baselineBase"])
+    except frozen_runs.Unavailable:
+        return None
     for path in inventory["baselineDocs"]:
-        try:
-            blob = subprocess.run(["git", "-C", str(ROOT), "show", f"{inventory['baselineBase']}:{path}"],
-                                  check=True, capture_output=True).stdout
-        except (OSError, subprocess.CalledProcessError):
-            return None
+        blob = frozen_runs.git("show", f"{inventory['baselineBase']}:{path}")
         if hashlib.sha256(blob).hexdigest() != hashes[path]:
             raise SystemExit(f"{path} at the base does not match guidance/baseline/MANIFEST.json")
         parts.append(blob.decode("utf-8"))
@@ -97,12 +98,10 @@ def probe_matches(inventory, text):
 
 
 def final_scenes(run):
-    for directory in sorted((EVAL / "runs" / run).iterdir()):
-        attempts = sorted(directory.glob("attempt-*.json"), key=lambda p: int(p.stem.split("-")[1]))
-        if directory.is_dir() and attempts:
-            scene = json.loads(attempts[-1].read_text(encoding="utf-8"))
-            if "kind" not in scene:  # ML documents are not scenes
-                yield directory.name, scene
+    for identifier, (_, data) in frozen_runs.final_outputs(run).items():
+        scene = json.loads(data.decode("utf-8"))
+        if "kind" not in scene:  # ML documents are not scenes
+            yield identifier, scene
 
 
 def lint_counts(run):

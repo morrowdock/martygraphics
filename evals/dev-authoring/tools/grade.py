@@ -22,6 +22,7 @@ EVAL = HERE.parent
 sys.path.insert(0, str(HERE))
 
 import attempt  # noqa: E402
+import frozen_runs  # noqa: E402
 import ml_check  # noqa: E402
 
 PLACEHOLDERS = {"", "-", "–", "—", "_", ".", "·", "∅", "empty", "null", "nil"}
@@ -1341,7 +1342,8 @@ def grade_request(run, identifier, spec):
     path = final_attempt(run, identifier)
     if path is None:
         return {"id": identifier, "missing": True, "valid": False, "attempts": 0,
-                "checks": [{"t": c["t"], "cat": c["cat"], "pass": False} for c in spec["checks"]]}
+                "checks": [{"t": c["t"], "cat": c["cat"], "pass": False} for c in spec["checks"]],
+                "passed": 0, "total": len(spec["checks"]), "correct": False}
     data = path.read_bytes()
     valid, message, reason = attempt.validate(data, "baseline")
     attempts_used = int(path.stem.split("-")[1])
@@ -1394,8 +1396,26 @@ def summarize(run, results, requests):
     return out
 
 
+def frozen_result(path):
+    """The frozen run whose checked-in result a write to `path` would replace, or None.
+
+    The resolved paths are compared without case on every system, because the file may not exist yet and Windows and
+    macOS usually ignore case. `samefile` adds what a path does not show, such as a hard link."""
+    for run in frozen_runs.FROZEN:
+        frozen = EVAL / "results" / f"{run}.json"
+        if str(path.resolve()).casefold() == str(frozen.resolve()).casefold():
+            return run
+        if path.exists() and frozen.exists() and path.samefile(frozen):
+            return run
+    return None
+
+
 def main(argv):
+    if len(argv) < 2:
+        raise SystemExit(__doc__)
     run = argv[1]
+    if not (EVAL / "runs" / run).is_dir():
+        raise SystemExit(f"no folder runs/{run} to grade; README.md says where the frozen runs are")
     specs = json.loads((EVAL / "specs.json").read_text(encoding="utf-8"))["specs"]
     requests = json.loads((EVAL / "requests.json").read_text(encoding="utf-8"))["requests"]
     if "--id" in argv:
@@ -1403,11 +1423,19 @@ def main(argv):
         result = grade_request(run, identifier, specs[identifier])
         print(json.dumps(result, indent=1, ensure_ascii=False))
         return 0
+    output = EVAL / "results" / f"{run}.json"
+    frozen = frozen_result(output)
+    if frozen and run != frozen:  # even a complete run would put this spelling in the frozen file as its "run"
+        raise SystemExit(f"the result of {run!r} would replace results/{frozen}.json, a frozen result; use another run "
+                         f"name, or {frozen!r} for the frozen run itself")
     results = [grade_request(run, r["id"], specs[r["id"]]) for r in requests]
+    missing = [r["id"] for r in results if r.get("missing")]
+    if missing and frozen:
+        raise SystemExit(f"runs/{run} has no attempt for {len(missing)} of {len(results)} requests, so results/{run}.json, "
+                         "a frozen result, is not rewritten; use another run name for a partial run")
     summary = summarize(run, results, requests)
-    folder = EVAL / "results"
-    folder.mkdir(exist_ok=True)
-    (folder / f"{run}.json").write_bytes(
+    (EVAL / "results").mkdir(exist_ok=True)
+    output.write_bytes(
         (json.dumps({"summary": summary, "results": results}, indent=1, ensure_ascii=False) + "\n").encode("utf-8"))
     print(f"{run}: {summary['correct']}/{summary['requests']} mechanically correct, {summary['valid']} valid, "
           f"{summary['firstTryValid']} valid on the first try, checks {summary['checksPassed']}/{summary['checksTotal']}")
@@ -1418,7 +1446,8 @@ def main(argv):
     for r in results:
         if not r["correct"]:
             failed = [f"{c['t']}({c['cat']})" for c in r["checks"] if not c["pass"]]
-            print(f"  FAIL {r['id']}: " + ("invalid: " + str(r.get("reason")) if not r["valid"] else ", ".join(failed)))
+            why = "no attempt" if r.get("missing") else "invalid: " + str(r.get("reason")) if not r["valid"] else ", ".join(failed)
+            print(f"  FAIL {r['id']}: {why}")
     return 0
 
 

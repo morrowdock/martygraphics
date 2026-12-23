@@ -41,14 +41,29 @@ reported separately.
 | [tools/inventory.py](tools/inventory.py) | Recomputes the author-independent counts in RESULTS from the [inventories](inventories/conventions.json); [test_inventory.py](tools/test_inventory.py) asserts them. |
 | [tools/hint_corpus.py](tools/hint_corpus.py) | Builds the shared [repair-hint corpus](../../docs/fixtures/repair-hints/corpus.json) that Python and Swift tests assert. |
 
-Results: [RESULTS.md](RESULTS.md). Outputs and logs: `runs/baseline`, `runs/improved` (with the filled
+Results: [RESULTS.md](RESULTS.md). The outputs and logs of the two frozen runs, `runs/baseline` and `runs/improved`,
+are not in the checkout. They are in git history at
+[`8d1ab5e`](https://github.com/morrowdock/martygraphics/tree/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/evals/dev-authoring/runs)
+(with the filled
 [checklists](https://github.com/morrowdock/martygraphics/blob/8d1ab5e7982e059f1f675514968a5c732a1f7e6c/evals/dev-authoring/runs/improved/CHECKLISTS.md)).
 
+[tools/frozen_runs.py](tools/frozen_runs.py) reads them from there, so the tests need a clone with full history and
+nothing else. They never read a `runs/baseline` or `runs/improved` folder. From this folder:
+
 ```sh
-python tools/attempt.py improved P01      # check runs/improved/P01/attempt-N.json
-python tools/grade.py improved            # grade all 40
 python -m unittest discover -s tools -p "test_*.py"
 ```
+
+`attempt.py` and `grade.py` work on a run folder. To check or grade a run you authored, or a frozen run you copied
+from the snapshot into `runs/`:
+
+```sh
+python tools/attempt.py my-run P01      # check runs/my-run/P01/attempt-N.json
+python tools/grade.py my-run            # grade all 40 and write results/my-run.json
+```
+
+A request without an attempt counts as failed. For the names `baseline` and `improved`, `grade.py` rewrites the
+result file only when all 40 requests have an attempt.
 
 ## Independent author run
 

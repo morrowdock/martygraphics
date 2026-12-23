@@ -3,6 +3,12 @@
 ## [Unreleased]
 
 ### Changed
+- Docs: the README and FAQ give 22 item kinds, and Concepts lists `func`, `field` and `curve`, the `alt` and `sliders`
+  keys and who fills placeholders. The README adds a diagram of the document pipeline and cites a current hosted test
+  run. The portability pages name the four step 2 seams that are in place. `tools/tests/test_doc_facts.py` compares the
+  kind lists, required keys and scene keys with the source and the schema, and fails on a link to a heading that does
+  not exist. The README also says that the `check --strict` checks are sampled and that streaming previews are
+  provisional, and the web renderer page installs Chromium before it renders PNGs.
 - Repeated scene keys: the repeated-key scans of `MGParser` (`MGKeyScanner`) and `tools/scene_v1_check.py` now drop
   one U+FEFF at the start of a key before they compare it, as the JSON decoder does. A key that repeats another only
   once its U+FEFF is dropped (for example `title` and U+FEFF `title`) was accepted by Swift, which kept the first
@@ -502,6 +508,48 @@
   Legacy scene parsing remains unchanged unless `programmaticVideo: true` is supplied.
 
 ### Fixed
+- Finite numbers that no range or `Int` can hold are refused and no longer stop the process: a lesson slider narrower
+  than its smallest step of 1e-6 (`control.range`), a `MGTween.keyframes` step so small that the change needs more than
+  72 frames (`animate.to`; 1e-12 gave 100 frames), `MGSolidLoop` options with a huge `targetTurns` (`period`) or
+  `frameMultiple` (`frames`), and an `MGExportPreset` whose key-frame interval overflows (`keyframes`).
+- Gear meshes are swept for tooth overlap at the pair's real centre distance. A pair inside the 0.02-module distance
+  tolerance but closer than standard could overlap by more than 0.01 module and pass; it is now
+  `constraint.gearMesh.interference`. A pair near the limit has every overlap peak refined, because an even sweep
+  can step over a short one. `MGSolidChecks.pairInterference` takes a `centreDistance`.
+- The angle of a `crankRod` joint is continuous over the whole turn (it was a full turn off in the second half), so a
+  part that follows the rod at another ratio no longer flips at bottom dead centre. The rod itself is drawn as before.
+- `MGScene.animates` and `MGTimeline.cycle` count motion that a step edit adds or changes (`move`, `period`). A board
+  whose only motion came from a step edit stayed still in the live view.
+- A patch built in code is measured with its `rev`, as on the wire, so `applying` and `parse` agree at the 4 KiB bound.
+- Streaming previews appear for a scene that starts with a byte order mark or escapes a top-level key (`"\u0076"`), as
+  the final parse already accepted.
+- The glTF exporter refuses a part or camera transform that a 32-bit float key cannot hold (`gltf.transform`), and
+  a camera whose field of view is not between 0 and 180 degrees (`gltf.cameras`). It wrote infinite animation keys and
+  a `yfov` of 0.
+- Path tracer: `render` without `transforms` uses the scene's own transforms again after a render that gave some, and a
+  resize that fails part way no longer leaves an incomplete buffer set that a later render indexes. `marty-pathtrace
+  --frames` refuses two `--times` in the same millisecond before it writes anything; the second overwrote the first.
+- `tools/semantic_fixtures.py`: the Python patch model follows `MGPatch.parse` where it had drifted. It decodes with
+  the shared model of `MGJSONDecode` (`tools/json_decode.py`): a repeated key keeps its first value, a leading U+FEFF is
+  dropped, a trailing comma is allowed, and `1e999` is `patch.json` also in a value that is dropped. The 4 KiB bound
+  counts numbers as `MGJSONEncode` spells them, and unknown operation and key names in a reason are limited to four and
+  sanitised as `MGParser.reasonKeys` does. A patch object with a number past the range of a double (`patch.number`) or
+  more than 64 levels (`patch.depth`), and patch text with an integer of any length, are refusals and not a traceback.
+- `tools/scene_lint.py` names a file that is not a valid scene and goes on with the next one, also when a number is too
+  large for a double, the JSON is nested too deep to decode or an id holds a lone surrogate. It stopped with a
+  traceback, so the files after it were not checked. The exit status is then 3, as for an unreadable file.
+- The dev authoring eval's tests run in a plain clone again. The frozen `baseline` and `improved` runs left the checkout
+  with the showcase media, and the documented test command then stopped with four errors. `evals/dev-authoring/tools/frozen_runs.py`
+  reads them from the public snapshot commit in git history, never from a local folder of the same name. A shallow
+  clone skips the tests whose commit it does not have and says how to fetch it; any other git failure is an error. `grade.py` now grades a run in
+  which some requests have no attempt (they count as failed) and refuses a run folder that does not exist, instead of
+  stopping with a traceback in both cases. It never rewrites the frozen `baseline` and `improved` results from a run
+  with missing attempts, or from a run named with another spelling of them, such as `./baseline`.
+- `tools/render-blender`: an export with a NaN or infinite accessor value, node transform or world matrix is refused, and
+  so is a rotation of length zero. NaN loses every comparison, so a NaN rotation key passed the motion check with an
+  error of 0. The check also refuses a matrix or bounds from Blender that are not finite.
+- `tools/parity/compare.py` refuses a manifest that lists a frame twice, which used the last entry, and a web PNG that
+  does not match the SHA-256 in its manifest. It measures the same bytes that it hashed.
 - Web prototype: the v2 focus ring now starts its draw-on where the Swift board does. SwiftUI's
   `Path(roundedRect:)` and `Path(ellipseIn:)` start at (maxX, midY) and run clockwise; the canvas `roundRect`
   started at the top-left corner, so mid-draw-on frames differed. The port traces the ring from (maxX, midY) and
