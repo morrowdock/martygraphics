@@ -514,8 +514,8 @@
   `frameMultiple` (`frames`), and an `MGExportPreset` whose key-frame interval overflows (`keyframes`).
 - Gear meshes are swept for tooth overlap at the pair's real centre distance. A pair inside the 0.02-module distance
   tolerance but closer than standard could overlap by more than 0.01 module and pass; it is now
-  `constraint.gearMesh.interference`. A pair near the limit is swept with 384 samples a pitch, because 16 can miss a
-  short overlap. `MGSolidChecks.pairInterference` takes a `centreDistance`.
+  `constraint.gearMesh.interference`. A pair near the limit has every overlap peak refined, because an even sweep
+  can step over a short one. `MGSolidChecks.pairInterference` takes a `centreDistance`.
 - The angle of a `crankRod` joint is continuous over the whole turn (it was a full turn off in the second half), so a
   part that follows the rod at another ratio no longer flips at bottom dead centre. The rod itself is drawn as before.
 - `MGScene.animates` and `MGTimeline.cycle` count motion that a step edit adds or changes (`move`, `period`). A board

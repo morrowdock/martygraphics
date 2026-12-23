@@ -155,6 +155,28 @@ final class SolidGearRefusalTests: XCTestCase {
         }
     }
 
+    /// 12 and 15 teeth (23 degrees, backlash 0.001) at 13.496 mm: the overlap peaks at 0.010865 mm between the samples of
+    /// an even 384-sample sweep, which reads 0.009841. The peak itself decides, not the samples beside it.
+    func testAnOverlapPeakBetweenSamplesIsRefused() throws {
+        func pair(_ x: Double, backlash: Double = 0.001) -> String {
+            func shape(_ z: Int) -> String {
+                "{\"gear\": {\"teeth\": \(z), \"module\": 1, \"width\": 8, \"pressureAngle\": 23, \"backlash\": \(backlash)}}"
+            }
+            return doc("{\"id\": \"pinion\", \"shape\": \(shape(12)), \(spin), \"drive\": {\"input\": 1}}, {\"id\": \"wheel\", \"at\": [\(x), 0, 0], \"shape\": \(shape(15)), \(spin)}")
+        }
+        var refused: String?
+        if case .failure(let e) = compile(pair(13.496)) { refused = e.reason }
+        XCTAssertEqual(refused, "constraint.gearMesh.interference")
+        let d = try compile(pair(13.5)).get()
+        let a = try XCTUnwrap(d.gears["pinion"]), b = try XCTUnwrap(d.gears["wheel"])
+        func sweep(_ n: Int) -> Double { MGSolidChecks.pairInterference(a, b, samples: n, centreDistance: 13.496) }
+        XCTAssertEqual(sweep(384), 0.009841, accuracy: 1e-6)
+        XCTAssertEqual(sweep(768), 0.010779, accuracy: 1e-6)
+        // The refined peak is 0.010865 mm: the answer changes there, although no even sweep above reaches it.
+        XCTAssertTrue(MGSolidChecks.pairOverlaps(a, b, centreDistance: 13.496, limit: 0.010864))
+        XCTAssertFalse(MGSolidChecks.pairOverlaps(a, b, centreDistance: 13.496, limit: 0.010866))
+    }
+
     /// A ring and a gear of equal teeth on one axis (a spline) have a standard centre distance of 0 and still compile.
     func testAConcentricRingAndGearStillCompile() {
         let ring = "{\"id\": \"pinion\", \"shape\": {\"ringGear\": {\"teeth\": 40, \"module\": 2, \"width\": 8, \"outer\": 50}}}"

@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "ab0dd8abc40c983e5d89eaff29210bab714651f0155d0223c5a36ddf3e27f1d8"
+      "sha256": "7f7cb8cb098d2ac51065285de4d436d23905841a5d674f4991a8cd04a0c8c1ab"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1263,7 +1263,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidChecks.swift",
-      "sha256": "3cc7ddbdafcad0f94f5406bb055f03f9bbfe447a3c6233942216e5dd8bfb992a"
+      "sha256": "5cf863c80c4cdaf297f14b2fc99cac354d2e56c7745074799af9c5a4165d6298"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidClearView.swift",
@@ -1863,7 +1863,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidGearRefusalTests.swift",
-      "sha256": "4fc04209b33cc635f842c9a8bc8068a0affff475af4efc34c3b82b919a72c492"
+      "sha256": "803fa5a4c2564b512c8c14356f7b753db715121ba9dff9f7e8dce295a00250bb"
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidGroundCacheTests.swift",
@@ -2719,7 +2719,7 @@
     },
     {
       "path": "docs/SOLID-3D.md",
-      "sha256": "f81fa7c83f9a5f11ee1075809792ee09ad061215c770cedc1e085fbb88b960bb"
+      "sha256": "14e7b8bc5a2bd48f27e88f2738b183a8b55b995153fffd2201a0abc4b9e73cd2"
     },
     {
       "path": "docs/THIRD-PARTY.md",
