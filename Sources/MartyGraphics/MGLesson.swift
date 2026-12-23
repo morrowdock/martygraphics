@@ -458,7 +458,10 @@ enum MGLessonEngine {
         guard case .string(let param)? = c["param"], let spec = MGTween.numericSpec(state.scene, param) else { throw MGError("control.param") }
         let lo = try MGParser.num(c["min"], -1e6...1e6, "control.range"), hi = try MGParser.num(c["max"], -1e6...1e6, "control.range")
         guard lo < hi, spec.range.contains(lo), spec.range.contains(hi) else { throw MGError("control.range") }
-        let step = try MGParser.num(c["step"], 1e-6...(hi - lo), "control.step")
+        // A range narrower than the smallest step holds no slider (and `smallest...(hi - lo)` would not be a range).
+        let smallest = 1e-6
+        guard hi - lo >= smallest else { throw MGError("control.range") }
+        let step = try MGParser.num(c["step"], smallest...(hi - lo), "control.step")
         if spec.integer { guard lo.rounded() == lo, hi.rounded() == hi, step.rounded() == step else { throw MGError("control.step") } }
         let ctx = MGContext(width: state.scene.width, height: state.scene.height, is3D: state.scene.is3D, values: state.scene.values, env: env)
         // A control label is fixed text: an engine number filled in once would go stale when the value changes.

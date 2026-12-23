@@ -302,8 +302,9 @@ public enum MGSolidLoop {
             else if let l = lattice(list) { fundamental = l }
             else { return .failure(Refusal(.period)) }
             guard fundamental.value <= Double(options.maxTurns) else { return .failure(Refusal(.period, turns: fundamental)) }
-            let multiple = max(1, Int((options.targetTurns / fundamental.value - 1e-9).rounded(.up)))
-            guard let turns = fundamental.times(multiple), turns.value <= Double(options.maxTurns) else {
+            // A target that needs more periods than an Int holds is refused like any other loop that is too long.
+            let wanted = max(1, (options.targetTurns / fundamental.value - 1e-9).rounded(.up))
+            guard let multiple = Int(exactly: wanted), let turns = fundamental.times(multiple), turns.value <= Double(options.maxTurns) else {
                 return .failure(Refusal(.period, turns: fundamental))
             }
             guard check(fundamental) else { continue }
@@ -332,6 +333,8 @@ public enum MGSolidLoop {
         let need = max(Double(fps) * options.minSeconds, steps / options.maxStepsPerFrame)
         let limit = min(14_400, Int((Double(fps) * min(options.maxSeconds, 1e6) + 1e-9).rounded(.down)))
         guard need.isFinite, need <= Double(limit) + 1e-9 else { return .failure(Refusal(.frames, turns: period.turns)) }
+        // The count is at least one multiple, so a multiple past the limit never fits (and the rounding cannot overflow).
+        guard options.frameMultiple <= limit else { return .failure(Refusal(.frames, turns: period.turns)) }
         var n = max(1, Int((need - 1e-9).rounded(.up)))
         n = (n + options.frameMultiple - 1) / options.frameMultiple * options.frameMultiple
         guard n <= limit else { return .failure(Refusal(.frames, turns: period.turns)) }

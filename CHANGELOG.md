@@ -508,6 +508,10 @@
   Legacy scene parsing remains unchanged unless `programmaticVideo: true` is supplied.
 
 ### Fixed
+- Finite numbers that no range or `Int` can hold are refused and no longer stop the process: a lesson slider narrower
+  than its smallest step of 1e-6 (`control.range`), a `MGTween.keyframes` step so small that the change needs more than
+  72 frames (`animate.to`; 1e-12 gave 100 frames), `MGSolidLoop` options with a huge `targetTurns` (`period`) or
+  `frameMultiple` (`frames`), and an `MGExportPreset` whose key-frame interval overflows (`keyframes`).
 - `tools/semantic_fixtures.py`: the Python patch model follows `MGPatch.parse` where it had drifted. It decodes with
   the shared model of `MGJSONDecode` (`tools/json_decode.py`): a repeated key keeps its first value, a leading U+FEFF is
   dropped, a trailing comma is allowed, and `1e999` is `patch.json` also in a value that is dropped. The 4 KiB bound

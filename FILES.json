@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "3bb18d8c15576d159fde80b74eae71ca7106e5b83045f810ae74537cccffd286"
+      "sha256": "465ce5861920e1983f3a721e0f3554b8be36079fb73a64b69e8b428b6a7526fd"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -995,7 +995,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGExportPreset.swift",
-      "sha256": "8e071bd20060c98f12f4f10f85958ca9c437dc3994a3b57006b57111cb2c07a9"
+      "sha256": "3f88ec166ab067aba8d7e1d84f1fa640285866637622eb9a86fd729568838c6a"
     },
     {
       "path": "Sources/MartyGraphics/MGExpression.swift",
@@ -1059,7 +1059,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGLesson.swift",
-      "sha256": "1fbff98969c9b8d74efd517856591b9461c87bfc13d4b4a987f453b08e674cf8"
+      "sha256": "7d96f28943a800cb283e42290324902957a8a1ec65c1de94d5435553444bb4a3"
     },
     {
       "path": "Sources/MartyGraphics/MGLessonSession.swift",
@@ -1167,7 +1167,7 @@
     },
     {
       "path": "Sources/MartyGraphics/MGTween.swift",
-      "sha256": "cc6e8348a2e80b3c248ae87bb1300a5f916778fa40e8a58644ea89c1ff0698dd"
+      "sha256": "cf03c18fcb9ec9c641bfbf1b70ff581189bd83e6d77991473185d726795aefaf"
     },
     {
       "path": "Sources/MartyGraphics/MGVideoDrawing.swift",
@@ -1291,7 +1291,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidLoop.swift",
-      "sha256": "68d9bb2a74299d4e7c0d193cd1f123d5a24e47d7843791308b72dace6d9e093c"
+      "sha256": "95e5638f8241e4b5c6668fa92ff2453f14928bc31f834462e48ecbcee4fbdd91"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidMath.swift",
@@ -1740,6 +1740,10 @@
     {
       "path": "Tests/MartyGraphicsTests/NumberFormatTests.swift",
       "sha256": "acf8192d01794c97ef790c5ad23b5df8c8ce3b6f2062111adc30bdf5dcc279d1"
+    },
+    {
+      "path": "Tests/MartyGraphicsTests/NumericConversionBoundsTests.swift",
+      "sha256": "15a5656bb6065b18269b1382ee5a676a437cfffd0002d5d6004132edf14462ce"
     },
     {
       "path": "Tests/MartyGraphicsTests/ParserRegressionTests.swift",
