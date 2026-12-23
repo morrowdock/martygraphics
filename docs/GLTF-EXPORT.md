@@ -73,7 +73,8 @@ Two exports of the same document are byte-identical (the manifest too). The publ
 that only the strict profile refuses (`joint.idle.<id>`) never reach the exporter.
 
 Refusals (`MGSolidGLTF.Refusal`): `gltf.fps` (a frame rate outside the allowed rates), `gltf.size`, `gltf.frames` (no
-frame, or more than 14 400), `gltf.cameras` (an animated camera without one camera per frame), `gltf.aspect`,
+frame, or more than 14 400), `gltf.cameras` (an animated camera without one camera per
+frame, or a field of view that is not between 0 and 180 degrees), `gltf.aspect`,
 `gltf.sourceID` (not a short identifier: a letter or digit, then up to 63 letters, digits, `.`, `_` or `-`),
 `gltf.name`, `gltf.engineCommit` (not 40 lowercase hex digits), `gltf.nodeName` (a node name that is not unique or is
 longer than 63 bytes, Blender's object-name limit) and `gltf.transform` (a part transform that is not rigid,

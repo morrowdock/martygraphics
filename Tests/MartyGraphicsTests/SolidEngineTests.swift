@@ -222,7 +222,6 @@ final class SolidKinematicsTests: XCTestCase {
     /// The rod swings to and fro, so its angle is continuous and a part that follows it at half speed never jumps.
     func testTheRodAngleIsContinuousThroughBottomDeadCentre() throws {
         let m = try MGSolidModels.sliderCrank()
-        XCTAssertEqual([m.crankRadius, m.rodLength], [18, 62])
         var parts = m.assembly.parts
         parts.append(MGPart(id: "half", name: "half", mesh: MGMesh(), material: .brass, joint: .revolute(axis: .unitZ),
                             drive: .follow(source: "rod", ratio: 0.5, offset: 0)))

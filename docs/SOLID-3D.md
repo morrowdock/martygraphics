@@ -214,7 +214,8 @@ separators (U+2028, U+2029). A text that breaks it is refused with the field's o
   `chamfer`, gears use 0.28 module (at most a quarter of the width) when that
   is valid, else half of it, else none.
 * **Every gear mesh** is swept over one tooth pitch with the real outlines at the
-  pair's real centre distance and refused when teeth overlap by more than 0.01 module
+  pair's real centre distance (densely when the pair is close to the limit) and
+  refused when teeth overlap by more than 0.01 module
   (`constraint.gearMesh.interference`). This catches a ring with too few more
   teeth than its planet, a planet too small for its ring, and external pinions
   that undercut their wheel (small tooth counts or low pressure angles, for

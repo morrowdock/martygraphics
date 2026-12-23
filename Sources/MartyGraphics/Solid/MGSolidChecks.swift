@@ -40,9 +40,11 @@ public enum MGSolidChecks {
     /// Deepest tooth overlap (mm) of one meshing pair at `centreDistance` (mm; nil: the standard distance), swept over
     /// one tooth pitch in the frame where both centres are fixed. `a` is a spur gear or a ring; `b` is a spur gear. The
     /// gears are phased with `MGGearPhase` and turned at the tooth ratio, so any overlap is interference of the tooth
-    /// shapes at that distance (for example a ring with too few more teeth than its planet).
+    /// shapes at that distance (for example a ring with too few more teeth than its planet). A `centreDistance` that is
+    /// not finite and positive gives infinity.
     public static func pairInterference(_ a: MGSolidGear, _ b: MGSolidGear, samples: Int = 16, centreDistance: Double? = nil) -> Double {
         guard let sb = b.spur, a.spur != nil || a.ring != nil else { return .infinity }
+        if let centreDistance, !(centreDistance.isFinite && centreDistance > 0) { return .infinity }
         let za = Double(a.teeth), zb = Double(sb.teeth), m = a.module
         let isRing = a.ring != nil
         let outlineA = a.spur?.outline() ?? a.ring!.outline()
@@ -61,6 +63,17 @@ public enum MGSolidChecks {
         }
         return worst
     }
+
+    /// True when the pair overlaps by more than `limit` (mm) anywhere in one pitch. A coarse sweep decides pairs that
+    /// clearly overlap or clearly clear. It can miss a short peak (0.022 module for two 12-tooth gears at 25 degrees),
+    /// so a pair that it does not clear by `denseMargin` modules is swept again densely.
+    static func pairOverlaps(_ a: MGSolidGear, _ b: MGSolidGear, centreDistance: Double?, limit: Double) -> Bool {
+        let coarse = pairInterference(a, b, centreDistance: centreDistance)
+        if coarse > limit { return true }
+        if coarse < -denseMargin * a.module { return false }
+        return pairInterference(a, b, samples: denseSamples, centreDistance: centreDistance) > limit
+    }
+    static let denseMargin = 0.05, denseSamples = 384
 
     /// Radial overlap of outline `b` with gear `a` (a spur gear, or a ring when `ring` is true) and vice versa.
     public static func contact(_ a: [MGVec2], _ fa: MGTransform, ring: Bool, _ b: [MGVec2], _ fb: MGTransform) -> (penetration: Double, gap: Double) {

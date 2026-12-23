@@ -321,6 +321,26 @@ final class MartySolidGLTFTests: XCTestCase {
         XCTAssertEqual(reason(far), MGSolidGLTF.Refusal("gltf.transform", part: "camera." + t.stills[0].name))
     }
 
+    /// A field of view that is not an angle between 0 and 180 degrees is refused, not written as a `yfov` of 0.
+    func testCameraFieldsOfViewMustBeAngles() throws {
+        let (c, t, _) = try export()
+        let still = t.stills[0], loop = try XCTUnwrap(t.cameras.first)
+        func reason(cameras: [MGSolidCamera], still: MGSolidGLTF.NamedCamera) -> MGSolidGLTF.Refusal? {
+            let short = MGSolidGLTF.Timeline(fps: 30, poses: Array(t.poses.prefix(2)), cameras: cameras, stills: [still], about: "test")
+            do { _ = try MGSolidGLTF.export(c, timeline: short, sourceID: "x", glbName: "x.glb", engineCommit: Self.commit); return nil }
+            catch { return error as? MGSolidGLTF.Refusal }
+        }
+        XCTAssertNil(reason(cameras: [loop, loop], still: still))
+        for bad in [Double.nan, .infinity, 0, -30, 180, 1e-60] {
+            var wrong = still
+            wrong.camera.fieldOfView = bad
+            XCTAssertEqual(reason(cameras: [], still: wrong), MGSolidGLTF.Refusal("gltf.cameras", part: "camera." + still.name), "\(bad)")
+            var later = loop
+            later.fieldOfView = bad
+            XCTAssertEqual(reason(cameras: [loop, later], still: still), MGSolidGLTF.Refusal("gltf.cameras", part: "camera.loop"), "\(bad)")
+        }
+    }
+
     func testQuaternionRoundTrip() {
         for (axis, angle) in [(MGVec3(1, 0, 0), 0.3), (MGVec3(0, 1, 1), 3.1), (MGVec3(1, -2, 0.5), -2.9), (MGVec3(0, 0, 1), .pi)] {
             let m = MGTransform.rotation(axis: axis, angle: angle)

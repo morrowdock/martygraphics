@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "8374202666a97c62b8146daa29071051f77df8b1cbe8ef6547bb3be8b5afcca4"
+      "sha256": "ab0dd8abc40c983e5d89eaff29210bab714651f0155d0223c5a36ddf3e27f1d8"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -339,7 +339,7 @@
     },
     {
       "path": "Examples/Solid3D/Sources/MartySolidGLTF/MGSolidGLTF.swift",
-      "sha256": "283db780794acfba5a0f12932a5d26539e138e5263984fb3c79a7a9debe86df0"
+      "sha256": "7c27420a4012216a077226008630e4583377caa3810e743a6ae6753b3f7355f3"
     },
     {
       "path": "Examples/Solid3D/Tests/MartySolidCLITests/CaptionExportCLITests.swift",
@@ -843,7 +843,7 @@
     },
     {
       "path": "Examples/Solid3D/Tests/MartySolidGLTFTests/MartySolidGLTFTests.swift",
-      "sha256": "85c0a9294dbd6550628a2ce710db36d3d04ebf105f1547b8c4c2406bffafd3cd"
+      "sha256": "97b94b4cce19eb91cc56cd8830dcf8ec1ab54c2503db37a1e7ed939306b6d870"
     },
     {
       "path": "Examples/Solid3D/Tests/MartySolidGLTFTests/SeamlessLoopExportTests.swift",
@@ -1263,7 +1263,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidChecks.swift",
-      "sha256": "2b4cf2735cd918e94bd1d3a8612ebcd1297b29ad30d8c19973da2bd6be0d3059"
+      "sha256": "3cc7ddbdafcad0f94f5406bb055f03f9bbfe447a3c6233942216e5dd8bfb992a"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidClearView.swift",
@@ -1311,7 +1311,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidParser.swift",
-      "sha256": "86dc9c0969cce87bc0a46a1e9abd27ec23200d9b9f84ad27533d49379fbd6147"
+      "sha256": "ae6cc8e4bae7c163ddb980a6021172fbebdb5512777f98038be3ba47982e722b"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPlate.swift",
@@ -1847,7 +1847,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidEngineTests.swift",
-      "sha256": "2cf5be1f698c2e49df3373f6bce66a124c0bfac47bbfb520dfae0e45075b4b75"
+      "sha256": "9876a84b1900bf503599f10c94244dd1f363a5815f07d5b6d6f61fec8726832f"
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidExampleModelsTests.swift",
@@ -1863,7 +1863,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidGearRefusalTests.swift",
-      "sha256": "f178763e474f9e644f0ebdc48c5f1467c8994a27cd68e4d3d4fab4ee199d3e43"
+      "sha256": "4fc04209b33cc635f842c9a8bc8068a0affff475af4efc34c3b82b919a72c492"
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidGroundCacheTests.swift",
@@ -2655,7 +2655,7 @@
     },
     {
       "path": "docs/GLTF-EXPORT.md",
-      "sha256": "89f02f8f295f5cd30e724ea18684da7c68e822fef8a366c9ca2f91006dad9525"
+      "sha256": "0d9a6261129243490039ff254c70834ab308600b28249d9644e1983676b90517"
     },
     {
       "path": "docs/HISTORY.md",
@@ -2719,7 +2719,7 @@
     },
     {
       "path": "docs/SOLID-3D.md",
-      "sha256": "fc39e9647dfbb714461f965331745b014271e7f87fb1d3a06aa34d8c3d3c6a54"
+      "sha256": "f81fa7c83f9a5f11ee1075809792ee09ad061215c770cedc1e085fbb88b960bb"
     },
     {
       "path": "docs/THIRD-PARTY.md",

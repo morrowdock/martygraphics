@@ -134,4 +134,30 @@ final class SolidGearRefusalTests: XCTestCase {
         XCTAssertGreaterThan(MGSolidChecks.pairInterference(a, b, centreDistance: 23.981), MGSolidLimits.toothOverlap, "the default sweep sees it")
         XCTAssertLessThan(MGSolidChecks.pairInterference(a, b, samples: 384), 0, "no overlap at the standard distance")
     }
+
+    /// With backlash 0.005 the same tight pair overlaps by 0.0107 mm, but 16 samples a pitch see only 0.0090: a pair near
+    /// the limit gets a dense sweep.
+    func testAPairNearTheOverlapLimitIsSweptDensely() throws {
+        func tight(_ x: Double, backlash: Double) -> String {
+            let shape = "{\"gear\": {\"teeth\": 24, \"module\": 1, \"width\": 8, \"pressureAngle\": 20, \"backlash\": \(backlash)}}"
+            return doc("{\"id\": \"pinion\", \"shape\": \(shape), \(spin), \"drive\": {\"input\": 1}}, {\"id\": \"wheel\", \"at\": [\(x), 0, 0], \"shape\": \(shape), \(spin)}")
+        }
+        var refused: String?
+        if case .failure(let e) = compile(tight(23.981, backlash: 0.005)) { refused = e.reason }
+        XCTAssertEqual(refused, "constraint.gearMesh.interference")
+        let d = try compile(tight(24, backlash: 0.005)).get()
+        XCTAssertNoThrow(try compile(tight(23.981, backlash: 0.006)).get(), "a little more backlash fits")
+        let a = try XCTUnwrap(d.gears["pinion"]), b = try XCTUnwrap(d.gears["wheel"])
+        XCTAssertLessThan(MGSolidChecks.pairInterference(a, b, samples: 16, centreDistance: 23.981), MGSolidLimits.toothOverlap)
+        XCTAssertGreaterThan(MGSolidChecks.pairInterference(a, b, samples: 384, centreDistance: 23.981), MGSolidLimits.toothOverlap)
+        for bad in [Double.nan, .infinity, -.infinity, 0, -24] {
+            XCTAssertEqual(MGSolidChecks.pairInterference(a, b, centreDistance: bad), .infinity, "\(bad)")
+        }
+    }
+
+    /// A ring and a gear of equal teeth on one axis (a spline) have a standard centre distance of 0 and still compile.
+    func testAConcentricRingAndGearStillCompile() {
+        let ring = "{\"id\": \"pinion\", \"shape\": {\"ringGear\": {\"teeth\": 40, \"module\": 2, \"width\": 8, \"outer\": 50}}}"
+        XCTAssertNoThrow(try compile(doc("\(ring), {\"id\": \"wheel\", \"shape\": \(gear(40)), \(spin)}")).get())
+    }
 }

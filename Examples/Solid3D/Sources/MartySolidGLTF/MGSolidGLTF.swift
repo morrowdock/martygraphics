@@ -539,21 +539,28 @@ extension MGSolidGLTF {
                 let closest = cs.map(\.distance).min() ?? 0
                 return MGSolidFraming.nearPlane(distance: closest) * MGSolidGLTF.metresPerMillimetre
             }
-            var cameraTracks: [(name: String, track: Track, fov: Double, animated: Bool, near: Double)] = []
+            // glTF needs a `yfov` above 0 (also as a 32-bit float); a perspective camera sees less than 180 degrees.
+            func yfov(_ c: MGSolidCamera, _ name: String) throws -> Double {
+                let angle = c.fieldOfView * .pi / 180
+                guard angle < .pi, Float(angle) > 0 else { throw MGSolidGLTF.Refusal("gltf.cameras", part: "camera." + name) }
+                return angle
+            }
+            var cameraTracks: [(name: String, track: Track, fov: Double, yfov: Double, animated: Bool, near: Double)] = []
             if !t.cameras.isEmpty {
                 var tr = Track()
+                let angles = try t.cameras.map { try yfov($0, t.cameraName) }
                 for c in t.cameras { try append(MGSolidGLTF.cameraTransform(c), to: &tr, owner: "camera." + t.cameraName) }
                 tr.moving = moves(tr)
-                cameraTracks.append((t.cameraName, tr, t.cameras[0].fieldOfView, tr.moving, near(t.cameras)))
+                cameraTracks.append((t.cameraName, tr, t.cameras[0].fieldOfView, angles[0], tr.moving, near(t.cameras)))
             }
             for still in t.stills {
                 var tr = Track()
                 try append(MGSolidGLTF.cameraTransform(still.camera), to: &tr, owner: "camera." + still.name)
-                cameraTracks.append((still.name, tr, still.camera.fieldOfView, false, near([still.camera])))
+                cameraTracks.append((still.name, tr, still.camera.fieldOfView, try yfov(still.camera, still.name), false, near([still.camera])))
             }
             for (k, c) in cameraTracks.enumerated() {
                 cameras.append(.object([("name", .string(c.name)), ("type", .string("perspective")),
-                                        ("perspective", .object([("aspectRatio", .double(t.aspect)), ("yfov", .double(c.fov * .pi / 180)),
+                                        ("perspective", .object([("aspectRatio", .double(t.aspect)), ("yfov", .double(c.yfov)),
                                                                  ("zfar", .double(1000)), ("znear", .double(c.near))]))]))
                 nodes.append(.object(node(name: "camera." + c.name, track: c.track, extra: [("camera", .int(k))])))
                 cameraRecords.append(.object(["name": .string("camera." + c.name), "node": .number(Double(nodes.count - 1)), "animated": .bool(c.animated),
