@@ -55,7 +55,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "465ce5861920e1983f3a721e0f3554b8be36079fb73a64b69e8b428b6a7526fd"
+      "sha256": "59681a7b2e98a47455c1dea72a20339b8af1fd90e162b4793abb1a854b6f78da"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -1215,7 +1215,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGAssembly.swift",
-      "sha256": "1adaf613a4261af316a82cd4b4ff03d87bb57fc70adfc514bf60ed356d60dd91"
+      "sha256": "d337d41247b1e877a8c52834aec88461ab694747de6b6adf10d4fab4b98cc203"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGGear.swift",
@@ -1263,7 +1263,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidChecks.swift",
-      "sha256": "b277c5b1f4a327fa9e33e10414965f259cf59da825e32f6436ba0472e00bd612"
+      "sha256": "2b4cf2735cd918e94bd1d3a8612ebcd1297b29ad30d8c19973da2bd6be0d3059"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidClearView.swift",
@@ -1311,7 +1311,7 @@
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidParser.swift",
-      "sha256": "8b975e5f77dff5d5654dd74231449410a233eaed96e19e0c7622ec2874c04681"
+      "sha256": "86dc9c0969cce87bc0a46a1e9abd27ec23200d9b9f84ad27533d49379fbd6147"
     },
     {
       "path": "Sources/MartyGraphics/Solid/MGSolidPlate.swift",
@@ -1847,7 +1847,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidEngineTests.swift",
-      "sha256": "cced0d4ea0fe2d815ac3c50a94a46aa37ae1cfb16e472c27d5af5de8f4a1e367"
+      "sha256": "2cf5be1f698c2e49df3373f6bce66a124c0bfac47bbfb520dfae0e45075b4b75"
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidExampleModelsTests.swift",
@@ -1863,7 +1863,7 @@
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidGearRefusalTests.swift",
-      "sha256": "52e2250e2cf2ff09dba82a2ceb5aa2cfbed36f9a9747275e3ade9271f1c74c5b"
+      "sha256": "f178763e474f9e644f0ebdc48c5f1467c8994a27cd68e4d3d4fab4ee199d3e43"
     },
     {
       "path": "Tests/MartyGraphicsTests/SolidGroundCacheTests.swift",
@@ -2719,7 +2719,7 @@
     },
     {
       "path": "docs/SOLID-3D.md",
-      "sha256": "4df41bf69d4da89c1acc8dc3da596c0c3eff51ecfade5d37c3aa01cd3c682362"
+      "sha256": "fc39e9647dfbb714461f965331745b014271e7f87fb1d3a06aa34d8c3d3c6a54"
     },
     {
       "path": "docs/THIRD-PARTY.md",

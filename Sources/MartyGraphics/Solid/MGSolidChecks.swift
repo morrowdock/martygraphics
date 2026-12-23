@@ -37,16 +37,16 @@ public enum MGSolidChecks {
         return MeshReport(maxPenetration: pen, minClearance: gap, samples: samples, pairs: doc.assembly.gearPairs.count)
     }
 
-    /// Deepest tooth overlap (mm) of one meshing pair at standard centre distance, swept over one tooth pitch in the
-    /// frame where both centres are fixed. `a` is a spur gear or a ring; `b` is a spur gear. The gears are phased
-    /// with `MGGearPhase` and turned at the tooth ratio, so any overlap is interference of the tooth shapes
-    /// themselves (for example a ring with too few more teeth than its planet).
-    public static func pairInterference(_ a: MGSolidGear, _ b: MGSolidGear, samples: Int = 16) -> Double {
+    /// Deepest tooth overlap (mm) of one meshing pair at `centreDistance` (mm; nil: the standard distance), swept over
+    /// one tooth pitch in the frame where both centres are fixed. `a` is a spur gear or a ring; `b` is a spur gear. The
+    /// gears are phased with `MGGearPhase` and turned at the tooth ratio, so any overlap is interference of the tooth
+    /// shapes at that distance (for example a ring with too few more teeth than its planet).
+    public static func pairInterference(_ a: MGSolidGear, _ b: MGSolidGear, samples: Int = 16, centreDistance: Double? = nil) -> Double {
         guard let sb = b.spur, a.spur != nil || a.ring != nil else { return .infinity }
         let za = Double(a.teeth), zb = Double(sb.teeth), m = a.module
         let isRing = a.ring != nil
         let outlineA = a.spur?.outline() ?? a.ring!.outline()
-        let d = (isRing ? za - zb : za + zb) * m / 2
+        let d = centreDistance ?? (isRing ? za - zb : za + zb) * m / 2
         // Phases at input 0 with b's centre on +X (beta = 0).
         let phaseB = isRing ? 0 : MGGearPhase.external(zA: a.teeth, phaseA: 0, zB: sb.teeth, beta: 0)
         let outlineB = sb.outline(phase: phaseB)

@@ -114,4 +114,24 @@ final class SolidGearRefusalTests: XCTestCase {
         XCTAssertLessThan(report.maxPenetration, 1e-6)
         XCTAssertLessThan(report.minClearance, 0.3)
     }
+
+    /// Two 24-tooth gears (module 1, backlash 0.004) 23.981 mm apart: inside the 0.02-module distance tolerance, but the
+    /// flanks overlap by more than 0.01 module. The sweep must use the real spacing, not the standard 24 mm.
+    func testTightSpacingIsSweptAtItsRealCentreDistance() throws {
+        let shape = "{\"gear\": {\"teeth\": 24, \"module\": 1, \"width\": 8, \"pressureAngle\": 20, \"backlash\": 0.004}}"
+        let first = "{\"id\": \"pinion\", \"shape\": \(shape), \(spin), \"drive\": {\"input\": 1}}"
+        func wheel(_ id: String, _ x: Double) -> String { "{\"id\": \"\(id)\", \"at\": [\(x), 0, 0], \"shape\": \(shape), \(spin)}" }
+        let meaning = "The tooth outlines overlap by more than 0.01 module over one pitch (undercut or too small a tooth difference)."
+        assertRefusal(doc("\(first), \(wheel("wheel", 23.981))"), "constraint.gearMesh.interference", part: "wheel", meaning)
+        // The same gears at the standard distance pass, and do not vouch for a tighter pair in the same document.
+        let standard = try compile(doc("\(first), \(wheel("wheel", 24))")).get()
+        assertRefusal(doc("\(first), \(wheel("wheel", 24)), \(wheel("tight", -23.981))",
+                          Self.mesh + ", {\"gearMesh\": {\"a\": \"pinion\", \"b\": \"tight\"}}"),
+                      "constraint.gearMesh.interference", part: "tight", meaning)
+        XCTAssertNoThrow(try compile(doc("\(first), \(wheel("wheel", 24.019))")).get(), "a wider pair only gains clearance")
+        let a = try XCTUnwrap(standard.gears["pinion"]), b = try XCTUnwrap(standard.gears["wheel"])
+        XCTAssertEqual(MGSolidChecks.pairInterference(a, b, samples: 384, centreDistance: 23.981), 0.01633, accuracy: 1e-4)
+        XCTAssertGreaterThan(MGSolidChecks.pairInterference(a, b, centreDistance: 23.981), MGSolidLimits.toothOverlap, "the default sweep sees it")
+        XCTAssertLessThan(MGSolidChecks.pairInterference(a, b, samples: 384), 0, "no overlap at the standard distance")
+    }
 }

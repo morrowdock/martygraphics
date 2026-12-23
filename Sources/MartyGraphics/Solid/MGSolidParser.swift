@@ -956,8 +956,11 @@ public enum MGSolidParser {
             do {
                 // Sweep the real outlines over one pitch: internal pairs interfere when the ring has too few more teeth
                 // than the planet, and external pairs with small pinions or low pressure angles undercut each other.
-                let key = "\(ga.ring != nil ? "R" : "S"),\(ga.teeth),\(gb.teeth),\(ga.module),\(paA),\(ga.ring?.backlash ?? ga.spur?.backlash ?? 0),\(sb.backlash)"
-                let worst = interference[key] ?? MGSolidChecks.pairInterference(ga, gb)
+                // The sweep uses the pair's real spacing: inside the distance tolerance a tight pair can still overlap.
+                // Rounding it to 1e-9 mm lets the planets of one stage share a sweep.
+                let spacing = (planar.length * 1e9).rounded() / 1e9
+                let key = "\(ga.ring != nil ? "R" : "S"),\(ga.teeth),\(gb.teeth),\(ga.module),\(paA),\(ga.ring?.backlash ?? ga.spur?.backlash ?? 0),\(sb.backlash),\(spacing)"
+                let worst = interference[key] ?? MGSolidChecks.pairInterference(ga, gb, centreDistance: spacing)
                 interference[key] = worst
                 guard worst <= MGSolidLimits.toothOverlap * ga.module else { throw MGSolidIssue("constraint.gearMesh.interference", part: m.b) }
             }

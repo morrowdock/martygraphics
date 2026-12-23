@@ -213,8 +213,8 @@ separators (U+2028, U+2029). A text that breaks it is refused with the field's o
   same checks (`part.ringGear.teeth`, `.tip`, `.profile`, `.chamfer`). Without a
   `chamfer`, gears use 0.28 module (at most a quarter of the width) when that
   is valid, else half of it, else none.
-* **Every gear mesh** is swept over one tooth pitch with the real outlines and
-  refused when teeth overlap by more than 0.01 module
+* **Every gear mesh** is swept over one tooth pitch with the real outlines at the
+  pair's real centre distance and refused when teeth overlap by more than 0.01 module
   (`constraint.gearMesh.interference`). This catches a ring with too few more
   teeth than its planet, a planet too small for its ring, and external pinions
   that undercut their wheel (small tooth counts or low pressure angles, for
@@ -2010,7 +2010,7 @@ are close but not identical (the component planetary has no separate output key)
 `MGSolidChecks.gearMeshes` sweeps every gear pair over input angles and measures
 2D tooth overlap in the gears' plane (`maxPenetration`) and engagement
 (`minClearance`). `MGSolidChecks.pairInterference` sweeps one pair over a tooth
-pitch at its standard centre distance. `MGAssembly.gearResiduals` checks the
+pitch at a given centre distance (`centreDistance`; by default the standard one). `MGAssembly.gearResiduals` checks the
 tooth-ratio equations; each gear's turn is composed from its own joint and its
 revolute parents, signed by joint axis direction against the pair axis
 (`MGGearPair.axis`), relative to the carrier.

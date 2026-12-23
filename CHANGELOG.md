@@ -512,6 +512,11 @@
   than its smallest step of 1e-6 (`control.range`), a `MGTween.keyframes` step so small that the change needs more than
   72 frames (`animate.to`; 1e-12 gave 100 frames), `MGSolidLoop` options with a huge `targetTurns` (`period`) or
   `frameMultiple` (`frames`), and an `MGExportPreset` whose key-frame interval overflows (`keyframes`).
+- Gear meshes are swept for tooth overlap at the pair's real centre distance. A pair inside the 0.02-module distance
+  tolerance but closer than standard could overlap by more than 0.01 module and pass; it is now
+  `constraint.gearMesh.interference`. `MGSolidChecks.pairInterference` takes a `centreDistance`.
+- The angle of a `crankRod` joint is continuous over the whole turn (it was a full turn off in the second half), so a
+  part that follows the rod at another ratio no longer flips at bottom dead centre. The rod itself is drawn as before.
 - `tools/semantic_fixtures.py`: the Python patch model follows `MGPatch.parse` where it had drifted. It decodes with
   the shared model of `MGJSONDecode` (`tools/json_decode.py`): a repeated key keeps its first value, a leading U+FEFF is
   dropped, a trailing comma is allowed, and `1e999` is `patch.json` also in a value that is dropped. The 4 KiB bound
